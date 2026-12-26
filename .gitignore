@@ -1,0 +1,5 @@
+tools/src/
+tools/fonts/src/
+tools/music/dsp.so
+__pycache__/
+.DS_Store

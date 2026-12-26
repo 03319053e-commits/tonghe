@@ -1,0 +1,8 @@
+// 地理底图：海岸线、湖泊、国界（Natural Earth 1:50m，公有领域）与城市中文名
+import {gunzip} from '../scene/assets.js';
+let P=null,C=null;
+export function geo(){return P||(P=(async()=>{const r=await fetch('assets/geo.bin');const b=await gunzip(await r.arrayBuffer());const v=new DataView(b.buffer,b.byteOffset,b.byteLength);const n=v.getUint32(0,true);let p=4;const H=[];for(let i=0;i<n;i++){H.push([v.getUint16(p,true),v.getUint16(p+2,true)]);p+=4}const L=[];for(const[k,m]of H){const a=new Float32Array(m*2);let x0=999,x1=-999,y0=999,y1=-999;for(let j=0;j<m;j++){const x=v.getInt16(p,true)/100,y=v.getInt16(p+2,true)/100;p+=4;a[j*2]=x;a[j*2+1]=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}L.push({k,a,x0,x1,y0,y1})}return{lines:L,mask:b.subarray(p,p+480*240)}})().catch(e=>{P=null;throw e}))}
+export function places(){return C||(C=fetch('assets/places.json').then(r=>r.json()).then(a=>a.map(([n,la,lo,r,p])=>({n,lat:la,lon:lo,r,p}))).catch(e=>{C=null;throw e}))}
+// 方位等距投影（以站点为中心），返回 [东公里, 北公里]
+export function aeqd(lat0,lon0){const r=Math.PI/180,f=lat0*r,s=Math.sin(f),c=Math.cos(f);return(lat,lon)=>{const a=lat*r,l=(lon-lon0)*r,cc=s*Math.sin(a)+c*Math.cos(a)*Math.cos(l);const q=Math.acos(Math.max(-1,Math.min(1,cc))),k=q<1e-6?1:q/Math.sin(q);return[6371.0088*k*Math.cos(a)*Math.sin(l),6371.0088*k*(c*Math.sin(a)-s*Math.cos(a)*Math.cos(l)),q]}}
+export const inv=(lat0,lon0,x,y)=>{const r=Math.PI/180,d=Math.hypot(x,y)/6371.0088,b=Math.atan2(x,y),f=lat0*r,la=Math.asin(Math.sin(f)*Math.cos(d)+Math.cos(f)*Math.sin(d)*Math.cos(b)),lo=lon0*r+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(f),Math.cos(d)-Math.sin(f)*Math.sin(la));return[la/r,((lo/r+540)%360)-180]};

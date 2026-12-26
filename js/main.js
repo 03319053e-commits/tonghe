@@ -1,0 +1,113 @@
+// 砼核雷达站：启动、数据调度、场景与界面的连接
+import {loadScene} from './scene/assets.js';
+import {Scene} from './scene/engine.js';
+import {NAMES} from './scene/devices.js';
+import {$,h,setU,U,btn,toast,iconCanvas} from './ui/dom.js';
+import * as PA from './ui/panels-a.js';
+import * as PB from './ui/panels-b.js';
+import * as PC from './ui/panels-c.js';
+import * as D from './data/api.js';
+import * as RD from './data/radar.js';
+import * as A from './data/astro.js';
+import {wx,wxs,isRain,isSnow,wxAmt,dir8,bft,hm,loc,pad,sgn} from './data/words.js';
+import {guess} from './data/zones.js';
+import {Sound} from './audio/sound.js';
+
+const P={};for(const p of [PA.main,PA.recorder,PA.telex,PA.alert,PB.radar,PB.chart,PB.upper,PC.space,PC.astro,PC.air,PC.history,PC.map,PC.link,PC.tape,PC.window_,PC.station,PC.dir])P[p.id]=p;
+const app={place:null,now:null,
+  // 站点时区（秒）。预报还没到时先估：和本机所在时区相近就用本机的，否则按经度
+  get off(){const p=this.place;if(this.now)return this.now.off;if(p?.off!=null)return p.off;const b=-new Date().getTimezoneOffset()*60;return!p||Math.abs(p.lon/15-b/3600)<2.6?b:Math.round(p.lon/15)*3600},get offSure(){return!!(this.now||this.place?.off!=null)},
+  view:{time:'live',wx:'live',aurora:'live',...D.store.get('view',{})},rdR:D.store.get('rdR',150)};
+const sound=new Sound(),scene=new Scene($('#scene'));sound.auto=D.store.get('auto',true);
+let open=null,openId=null,powered=false,back=null;
+const inert=v=>{$('#bar').inert=v;const g=$('#gate');if(g)g.inert=!!openId};
+
+// ================= 界面 =================
+const ui={scene,sound,
+  save(){D.store.set('view',app.view);D.store.set('rdR',app.rdR);D.store.set('mix',sound.mix);D.store.set('auto',sound.auto)},
+  sfx:(n,v)=>sound.sfx(n,v),
+  open(id,again){if(!openId)back=document.activeElement;if(id==='board')id='station';if(id==='clocks')id='astro';const p=P[id];if(!p)return;if(id==='cat')return;open?.close?.();openId=id;scene.hl=null;const dock=innerWidth>=1000&&innerHeight>=560?Math.min(540*U,innerWidth*.54)+12*U:0;$('#panel').classList.toggle('left',!!scene.focus(id,dock/2/scene.px));if(!again)sound.sfx('open');const b=$('#body');b.replaceChildren();b.scrollTop=0;$('#ptitle').textContent=p.title;const nav=PC.ORDER.includes(id);$('#pprev').style.display=$('#pnext').style.display=nav?'':'none';$('#veil').classList.add('on');$('#panel').classList.add('on');document.body.classList.add('paneled');inert(true);open=p.build(app,ui);b.append(open.el);if(!again)$('#pclose').focus({preventScroll:true})},
+  close(){if(!openId)return;open?.close?.();open=null;openId=null;$('#veil').classList.remove('on');$('#panel').classList.remove('on');document.body.classList.remove('paneled');$('#body').replaceChildren();inert(!powered);if(back?.isConnected&&back!==document.body)back.focus({preventScroll:true});back=null;sound.sfx('close');if(fitH!==innerHeight)fit()},
+  step(d){const i=PC.ORDER.indexOf(openId);if(i>=0)ui.open(PC.ORDER[(i+d+PC.ORDER.length)%PC.ORDER.length])},
+  quiet(){document.body.classList.add('quiet');toast('点一下画面恢复界面',2600)},
+  setPlace(p){setPlace(p);ui.close()},need:k=>need(k),refresh:f=>refresh(f),applyView,mini(){app.mini=PB.mini(app);live()}};
+const update=()=>{try{open?.update?.()}catch(e){console.error(e)}live()};
+
+function buildChrome(){const bar=$('#bar');const st=btn('',()=>ui.open('station'),{icon:'station'});st.id='bst';const mu=btn('配乐',()=>{if(!sound.on){sound.start();sound.pickAuto(true)}ui.open('tape')},{icon:'note'});bar.append(st,btn('仪器',()=>ui.open('dir'),{icon:'list'}),mu,btn('窗景',()=>ui.open('window'),{icon:'win'}));
+  $('#phead').append(h('h2',h('span#ptitle')),Object.assign(btn('',()=>ui.step(-1),{cls:'dk ic',icon:'left',title:'上一台仪器'}),{id:'pprev'}),Object.assign(btn('',()=>ui.step(1),{cls:'dk ic',icon:'right',title:'下一台仪器'}),{id:'pnext'}),Object.assign(btn('',ui.close,{cls:'rd ic',icon:'x',title:'关闭'}),{id:'pclose'}));$('#veil').addEventListener('click',ui.close)}
+const barName=()=>{const b=$('#bst span');if(b)b.textContent=app.place.name;else $('#bst').append(h('span',app.place.name))};
+
+// ================= 站点与数据 =================
+function setPlace(p){const c={name:p.name,lat:+(+p.lat).toFixed(4),lon:+(+p.lon).toFixed(4),cc:p.cc||'',country:p.country||'',admin:p.admin||'',off:p.off};const same=app.place&&app.place.lat===c.lat&&app.place.lon===c.lon;if(app.place&&!same){const r=[app.place,...(D.store.get('recent')||[])].filter((x,i,a)=>x.name!==c.name&&a.findIndex(y=>y.name===x.name)===i).slice(0,8);D.store.set('recent',r)}app.place=c;D.store.set('place',c);if(!same)for(const k of['fc','now','obs','met','air','up','fd','ov2','hist','mini'])app[k]=null;if(!same){for(const k of['err','upErr','airErr','histErr','fdErr'])app[k]='';scene.live.radar=null;scopeK=''}barName();flaps();live();if(!same){refresh(true);if(powered)toast('正在切换到'+c.name)}else applyView()}
+const tasks={};
+const run=(k,fn,ms)=>{const t=tasks[k];const key=app.place.lat+','+app.place.lon;if(t&&t.key===key&&t.busy)return t.p;if(t&&t.key===key&&ms&&Date.now()-t.at<ms)return t.p;const pl=app.place;const o=tasks[k]={key,busy:true,at:Date.now()};o.p=(async()=>{try{await fn(pl,()=>app.place===pl)}catch(e){if(app.place===pl){o.at=0;return Promise.resolve(e)}}finally{o.busy=false}if(app.place===pl)update()})();return o.p};
+const T={
+  fc:(p,ok)=>D.forecast(p).then(r=>{if(!ok())return;app.fc=r.v;app.now=D.nowFrom(r.v);app.fcStale=!!r.stale;app.fcAt=r.t;app.err='';applyView();flaps()}).catch(e=>{if(ok())app.err=e.message;throw e}),
+  obs:(p,ok)=>D.observe(p).then(r=>{if(ok())app.obs=r}),met:(p,ok)=>D.metNo(p).then(r=>{if(ok())app.met=r}),
+  air:(p,ok)=>D.air(p).then(r=>{if(ok()){app.air=r;app.airErr=''}}).catch(e=>{if(ok())app.airErr=e.message;throw e}),
+  upper:(p,ok)=>D.upper(p).then(r=>{if(ok()){app.up=r;app.upErr=''}}).catch(e=>{if(ok())app.upErr=e.message;throw e}),
+  field:(p,ok)=>D.field(p).then(r=>{if(ok()){app.fd=r;app.fdErr='';app.mini=PB.mini(app)}}).catch(e=>{if(ok())app.fdErr=e.message;throw e}),
+  history:(p,ok)=>D.history(p,Date.now(),app.off).then(r=>{if(ok()){app.hist=r;app.histErr=''}}).catch(e=>{if(ok())app.histErr=e.message;throw e}),
+  space:()=>D.space().then(r=>{app.sp=r;app.spErr=''}).catch(e=>{app.spErr=e.message;throw e}),ovation:()=>D.ovation().then(r=>{app.ov=r}),
+  world:()=>D.world().then(r=>{app.wd=r;app.wdErr=''}).catch(e=>{app.wdErr=e.message;throw e}),
+  scope:(p,ok)=>scope(ok)};
+const GAP={fc:28e4,obs:28e4,met:18e5,air:18e5,upper:18e5,field:36e5,history:6*36e5,space:28e4,ovation:6e5,world:85e4,scope:28e4};
+const need=k=>run(k,T[k],GAP[k]);
+function refresh(force){if(force)for(const k in tasks)tasks[k].at=0;need('fc').then(()=>{need('met');need('obs')});need('scope');need('space').then(()=>need('ovation'));need('world');clearTimeout(refresh.t);refresh.t=setTimeout(()=>{need('air');need('upper');setTimeout(()=>need('field'),2500);if(openId==='history')need('history')},force?1800:0)}
+// 雷达示波管（60×60 像素）
+let scopeK='';
+async function scope(ok=()=>true){const p=app.place;try{await RD.manifest();const f=RD.frames().at(-1);if(!f)return;const k=[p.lat,p.lon,app.rdR,f.path].join();if(k===scopeK)return;const g=await RD.frame(f,p.lat,p.lon,app.rdR,60);if(!ok())return;scopeK=k;let n=0,m=0;for(let j=0;j<60;j++)for(let i=0;i<60;i++){if(Math.hypot(i-29.5,j-29.5)>29)continue;m++;if(g[j*60+i]===255)n++}const o=new Uint8Array(3600);for(let i=0;i<3600;i++){const v=g[i];o[i]=v===255?255:v&127}scene.live.radar={scope:o,t:f.time*1000,cov:1-n/m}}catch(e){if(ok()&&!scene.live.radar)scene.live.radar={none:'无信号'};throw e}}
+
+// ================= 场景联动 =================
+function flaps(){const p=app.place,n=app.now;if(!p)return;const off=app.off,t=hm(Date.now(),off);const nm=[...p.name].slice(0,8);const a=[...nm,...Array(8-nm.length).fill(' '),' ',...t];while(a.length<14)a.push(' ');let b=Array(14).fill(' ');if(n){const s=[...sgn(n.temp)];if(s.length<5)s.push('℃');s.slice(0,5).forEach((c,i)=>b[i]=c);const w=[...wxs(n.code)].slice(0,3);w.forEach((c,i)=>b[6+i]=c);const d=n.wspd<.3?[...'静风']:[...dir8(n.wdir),...String(bft(n.wspd)),'级'];d.slice(-4).forEach((c,i)=>b[14-d.slice(-4).length+i]=c)}else[...'接收资料'].forEach((c,i)=>b[5+i]=c);scene.dev?.setBoard(a,b)}
+function live(){const L=scene.live,p=app.place,n=app.now;if(!p)return;const now=Date.now(),off=app.off;L.place=p;L.tzOffset=off;L.clock=hm(now,off);L.now=n?{...n,text:wxs(n.code),windText:n.wspd<.3?'静风':dir8(n.wdir)+bft(n.wspd)+'级'}:null;L.kp=app.sp?.last?.k;L.kpHist=app.sp?.hist?.map(x=>x.k);L.aqi=app.air?.v?.current?.european_aqi;L.pm25=app.air?.v?.current?.pm2_5;L.feeds=D.FEEDS.map(f=>f.ok);L.cities=app.wd?D.CITIES.map((c,i)=>({...c,T:app.wd.v[i]?.T})):[];L.chartMini=app.mini||null;L.upper=app.up?D.sounding(app.up.v,0):null;L.alertLevel=n?Math.max(0,...PA.screen(app).map(a=>a.lv))-0:0;if(L.alertLevel===1)L.alertLevel=1;
+  if(app.fc){const h=app.fc.hourly,i=h.time.findIndex(t=>t>now/1000),a=Math.max(0,i-25);const g=k=>h[k].slice(a,i);L.strip=[g('temperature_2m'),g('pressure_msl'),g('precipitation')]}
+  sky()}
+function sky(){const L=scene.live,p=app.place,now=Date.now();const s=A.sun(now,p.lat,p.lon),m=A.moon(now,p.lat,p.lon);L.sun={elev:s.elev,az:s.az};L.moon=m;const d=loc(now,L.tzOffset);L.localHour=d.getUTCHours()+d.getUTCMinutes()/60;L.moonHour=((m.H/15+12)%24+24)%24;const d0=Math.floor((now+L.tzOffset*1000)/864e5)*864e5-L.tzOffset*1000;L.sunElevAt=h=>A.sun(d0+h*36e5,p.lat,p.lon).elev;return s}
+function applyView(){const v=app.view,n=app.now,p=app.place;if(!p||!scene.L)return;const s=sky(),m=scene.live.moon;const T={dawn:-3.2,day:18,dusk:-1.5,night:-22}[v.time];const e={elev:T??s.elev,cloud:n?n.cloud/100:.7,vis:n?.vis??15,precip:0,moon:Math.max(0,Math.sin(Math.max(0,m.alt)*Math.PI/180))*m.illum};scene.manual=v.time!=='live';scene.manualSun=v.time==='day'?{elev:14,az:p.lat>=0?192:12}:v.time==='dawn'?{elev:-.6,az:p.lat>=0?152:28}:v.time==='dusk'?{elev:1.2,az:p.lat>=0?212:-32}:null;
+  const F=p.lat>=0?180:0;let wind=n?n.wspd*Math.cos(((n.wdir??0)+180-(F+90))*Math.PI/180):2,kind='snow',N=70,am=0;if(n){am=wxAmt(n.code)||(n.precip>.15?1:0);const wet=n.temp>1.8;kind=isSnow(n.code)?(n.temp>1.2?'sleet':'snow'):isRain(n.code)||am?(n.temp<=.2?'snow':wet?'rain':'sleet'):'snow';N=am?[0,330,680,1150][am]:n.temp<2?70:26}
+  const W={clear:{cloud:.08,vis:45,am:0,kind:'snow',N:26},snow:{cloud:.9,vis:12,am:1,kind:'snow',N:380},heavy:{cloud:1,vis:4,am:2,kind:'snow',N:950},storm:{cloud:1,vis:1.6,am:3,kind:'snow',N:1500,wind:(Math.sign(wind)||-1)*17},fog:{cloud:1,vis:.7,am:0,kind:'snow',N:30},rain:{cloud:1,vis:7,am:2,kind:'rain',N:620}}[v.wx];if(W){e.cloud=W.cloud;e.vis=W.vis;am=W.am;kind=W.kind;N=W.N;if(W.wind)wind=W.wind}
+  e.precip=am/3;let au=0;if(v.aurora==='on')au=.9;else if(v.aurora==='live'&&app.ov){const q=D.ovAt(app.ov,p.lat,p.lon);au=Math.min(1,Math.max(q.here,q.best*.6)/38);if(au<.05)au=0}
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)N=Math.min(N,120);Object.assign(scene.wx,{wind,n:N,kind,aurora:au});scene.setEnv(e,!powered&&!applyView.done);applyView.done=1;
+  const ws=v.wx==='storm'?17:v.wx==='live'?(n?.wspd??3):n?.wspd??3;const tg=new Set();const el=e.elev;tg.add(el<-7?'night':el<4?(d12(p)?'dawn':'dusk'):'day');if(kind==='snow'&&am)tg.add('snow');if(kind==='rain'&&am)tg.add('rain');if(ws>10||am>2)tg.add('storm');if(e.vis<2)tg.add('fog');if(au>.15)tg.add('aurora');if(e.cloud<.3)tg.add('clear');if(ws<4&&!am)tg.add('calm');if(n&&n.temp<-15)tg.add('cold');sound.tags=tg;sound.weather({wind:ws,kind:am?kind:'none',amt:am/3});if(n){const mt=app.obs?.metar;sound.morseText=`VVV DE STN7 ${mt?.id||''} T ${n.temp<0?'M':''}${Math.abs(Math.round(n.temp))} QNH ${Math.round(n.pmsl)} AR`}}
+const d12=p=>loc(Date.now(),scene.live.tzOffset||0).getUTCHours()<12;
+
+// ================= 操作 =================
+function input(){const st=$('#stage');let d=null;const XY=e=>{const r=st.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  addEventListener('pointerup',()=>sound.nudge(),true);st.addEventListener('pointerdown',e=>{if(e.button)return;d={x:e.clientX,y:e.clientY,c:scene.cam,t:performance.now(),m:0,v:0,lx:e.clientX,lt:performance.now()};scene.drag=true;scene.camT=scene.cam;st.setPointerCapture?.(e.pointerId)});
+  st.addEventListener('pointermove',e=>{if(!d){if(e.pointerType==='mouse'){const k=powered&&!document.body.classList.contains('quiet')?scene.hit(...XY(e)):null;scene.hl=k&&k!=='window'?k:null;st.classList.toggle('hot',!!k)}return}const dx=e.clientX-d.x;d.m=Math.max(d.m,Math.hypot(dx,e.clientY-d.y));if(d.m>5){st.classList.add('drag');scene.hl=null;const n=performance.now();if(n-d.lt>8){d.v=lerp(d.v,-(e.clientX-d.lx)/(n-d.lt)/scene.px*1000,.4);d.lx=e.clientX;d.lt=n}scene.camT=Math.max(-scene.camMax,Math.min(scene.camMax,d.c-dx/scene.px*1.25))}});
+  const up=e=>{if(!d)return;scene.drag=false;st.classList.remove('drag');const t=d;d=null;if(t.m<=7&&performance.now()-t.t<600){tap(...XY(e));return}if(performance.now()-t.lt<80)scene.camT=Math.max(-scene.camMax,Math.min(scene.camMax,scene.cam+t.v*.22))};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',()=>{d=null;scene.drag=false;st.classList.remove('drag')});st.addEventListener('pointerleave',()=>{if(!d)scene.hl=null});
+  st.addEventListener('wheel',e=>{e.preventDefault();scene.camT=Math.max(-scene.camMax,Math.min(scene.camMax,scene.camT+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)/scene.px*.9))},{passive:false});
+  addEventListener('keydown',e=>{if(!powered)return;if(e.key==='Escape'){openId?ui.close():document.body.classList.remove('quiet');return}if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(!openId&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){scene.camT=Math.max(-scene.camMax,Math.min(scene.camMax,scene.camT+(e.key==='ArrowLeft'?-90:90)));e.preventDefault()}});
+  // 面板打开时焦点留在面板里
+  $('#panel').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...$('#panel').querySelectorAll('button,a[href],input')].filter(x=>x.offsetParent);if(!f.length)return;if(e.shiftKey&&document.activeElement===f[0]){f.at(-1).focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===f.at(-1)){f[0].focus();e.preventDefault()}})}
+const lerp=(a,b,t)=>a+(b-a)*t;
+function tap(x,y){if(document.body.classList.contains('quiet')){document.body.classList.remove('quiet');return}if(!powered)return;const k=scene.hit(x,y);if(k==='cat'){const c=scene.kitty;c.st='up';c.t=9;c.love=2.2;sound.sfx('meow');return}if(k){scene.hl=k;setTimeout(()=>{scene.hl=null},260);setTimeout(()=>ui.open(k),110)}}
+
+// ================= 主循环 =================
+let lt=0,acc=0,slow=0;
+function loop(t){requestAnimationFrame(loop);const dt=t-lt;const busy=scene.drag||Math.abs(scene.camT-scene.cam)>.5;const small=innerWidth<=700&&openId;const gap=busy?14:small?95:slow>40?62:40;if(dt<gap)return;lt=t;acc+=dt;scene.playing=sound.playing;if(sound.on){scene.vu=sound.vu();const e=sound.time();scene.progress=e[1]?e[0]/e[1]:0;scene.counter=Math.floor(e[0]/60)+':'+pad(Math.floor(e[0]%60))}const a=performance.now();const ps=scene.dev.sweep;scene.frame(Math.min(.12,dt/1000));if(scene.hl&&powered)scene.dev.mark(scene.ctx,scene.hl,scene.time);const c=performance.now()-a;slow=lerp(slow,c,.05);if(powered&&ps>6&&scene.dev.sweep<1)sound.sfx('ping',.7)}
+let fitH=0;
+function fit(){fitH=innerHeight;setU();$('#bar').classList.toggle('tight',innerWidth/U<290);const g=$('#gate'),wu=innerWidth/U;if(g){g.classList.toggle('wide',innerHeight/U<385&&wu>370);g.classList.toggle('sm',wu<440)}const s=$('#stage');scene.resize(s.clientWidth,s.clientHeight,window.devicePixelRatio||1,$('#bar').offsetHeight)}
+
+// ================= 合闸 =================
+async function powerUp(audio){if(powered)return;const g=$('#gate');if(audio){sound.start();sound.sfx('breaker')}g.classList.add('go');setTimeout(()=>g.remove(),700);document.body.classList.remove('off');inert(!!openId);const Z=ms=>new Promise(r=>setTimeout(r,ms));const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;powered=true;
+  if(!rm){await Z(260);for(const[v,w]of[[.5,70],[.08,90],[.7,60],[.2,140],[.85,60],[.55,70]]){scene.setLamp(v);sound.sfx('tube');await Z(w)}sound.sfx('spin')}scene.setLamp(1);for(let i=0;i<=10;i++){scene.power=i/10;await Z(rm?0:90)}scene.power=1;flaps();if(audio){await Z(500);if(sound.auto)sound.pickAuto(true);else sound.play(sound.i)}if(!D.store.get('seen')){toast(matchMedia('(pointer:coarse)').matches?'左右拖动环视，点仪器查看':'拖动或按方向键环视，点仪器查看',5200);D.store.set('seen',1)}}
+
+async function boot(){setU();buildChrome();const log=$('#log'),say=s=>{log.append(h('div',s));while(log.children.length>3)log.firstElementChild.remove()},tell=()=>say(app.now?`${app.place.name}　${sgn(app.now.temp)} ℃　${wx(app.now.code)}`:'暂时连不上接口：'+(app.err||'未知原因'));app.place=null;
+  const sv=D.store.get('place');const p0=sv||guess();say('读取场景……');
+  const fonts=Promise.all(['12px FP12','10px FP10','8px FP8'].map(f=>document.fonts.load(f,'雷达07'))).catch(()=>{});
+  let d;try{d=await loadScene('assets/scene.bin')}catch(e){say('场景文件没有读到，请刷新重试。');throw e}await fonts;
+  scene.power=0;scene.lampI=.04;const s0=A.sun(Date.now(),p0.lat,p0.lon);scene.cur={elev:s0.elev,cloud:.8,vis:16,precip:.1,moon:0};scene.want={...scene.cur};scene.now=()=>Date.now();scene.init(d);scene.dev.onFlap=n=>powered&&sound.sfx('flap',n);fit();input();setPlace(p0);
+  $('#gname').textContent=p0.name;$('#gate').classList.add('ok');$('#knife').disabled=false;$('#mute').disabled=false;requestAnimationFrame(loop);window.ready=1;
+  say('连接气象接口……');await need('fc');tell();boot.tell=()=>{if(powered)return;log.lastElementChild?.remove();say('连接气象接口……');need('fc').then(()=>{log.lastElementChild?.remove();tell()})};
+  $('#knife').onclick=()=>powerUp(true);$('#mute').onclick=()=>powerUp(false)}
+$('#knife').onclick=()=>powerUp(true);$('#mute').onclick=()=>powerUp(false);$('#gchg').onclick=()=>{ui.open('station')};
+D.bus.addEventListener('feed',()=>{scene.live.feeds=D.FEEDS.map(f=>f.ok);if(openId==='link')open?.update?.()});
+// 手机弹出键盘只改变高度，这时不重排；关面板时再补一次
+let rz=0,lw=innerWidth;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const w=innerWidth!==lw;if(!w&&openId==='station')return;lw=innerWidth;fit();if(openId&&w&&openId!=='station'){const y=$('#body').scrollTop;ui.open(openId,true);$('#body').scrollTop=y}},120)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!sound.playing)sound.hush()}else{sound.wake();if(app.place)refresh()}});
+setInterval(()=>{if(document.hidden||!app.place)return;flaps();applyView();live()},30000);setInterval(()=>{if(!document.hidden&&app.place)refresh()},6e4);
+const oldSet=ui.setPlace;ui.setPlace=p=>{oldSet(p);const g=$('#gname');if(g){g.textContent=p.name;boot.tell?.()}};
+window.__st={app,scene,sound,ui};
+boot();

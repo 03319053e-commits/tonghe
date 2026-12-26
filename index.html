@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>砼核雷达站</title>
+<meta name="description" content="像素风混凝土雷达站控制室：窗外雪原松林与朦胧巨构，室内仪器显示真实的实时气象资料，配原创音乐。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101416">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23101416' d='M0 0h16v16H0z'/%3E%3Cpath fill='%235d776a' d='M2 1h12v14H2z'/%3E%3Cpath fill='%2306130c' d='M5 3h6v1h1v1h1v6h-1v1h-1v1H5v-1H4v-1H3V5h1V4h1z'/%3E%3Cpath fill='%238dffa8' d='M8 8h1V7h1V6h1V5h-1v1H9v1H8z'/%3E%3Cpath fill='%23ffb347' d='M5 9h2v2H5z'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="雷达站">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:title" content="砼核雷达站">
+<meta property="og:description" content="像素风混凝土雷达站控制室。窗外雪原松林与雾中巨构，仪器显示真实的实时气象资料，配原创音乐。">
+<meta property="og:image" content="https://03319053e-commits.github.io/tonghe/assets/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="off">
+<main id="stage" aria-label="雷达站控制室。所有仪器也可以从底部“仪器”目录打开。"><canvas id="scene" aria-hidden="true"></canvas></main>
+<nav id="bar" aria-label="工具条" inert></nav>
+<div id="veil"></div>
+<section id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle"><header id="phead"></header><div id="body"></div></section>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="gate">
+  <h1>砼核雷达站<small>第七气象雷达站 · 控制室</small></h1>
+  <div class="box">
+    <div id="log" aria-live="polite"></div>
+    <div class="at"><div>值守地点：<span id="gname">……</span></div><button class="btn dk" id="gchg" type="button">更换</button></div>
+    <button class="btn rd" id="knife" type="button" disabled>合闸</button>
+    <button class="btn dk" id="mute" type="button" disabled>不出声进入</button>
+  </div>
+</div>
+<noscript><p style="position:fixed;inset:20px;color:#ece4cb;z-index:99">这个页面需要 JavaScript。</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
