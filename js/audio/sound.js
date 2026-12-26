@@ -8,7 +8,7 @@ export class Sound{
   get track(){return this.list[this.i]}
   start(){if(this.ctx){this.ctx.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{} // iPhone 静音键打开时也照常放
     const c=this.ctx=new C({latencyHint:'playback'});c.resume?.();const G=(v,to)=>{const g=c.createGain();g.gain.value=v;g.connect(to);return g};
-    this.lim=c.createDynamicsCompressor();this.lim.threshold.value=-8;this.lim.ratio.value=6;this.lim.attack.value=.004;this.lim.release.value=.2;this.lim.connect(c.destination);this.out=G(0,this.lim);this.bus={};for(const k of['music','wind','rain','hum','tele','radio','radar','talk'])this.bus[k]=G(this.mix[k],this.out);this.fx=G(.5,this.out);
+    this.lim=c.createDynamicsCompressor();this.lim.threshold.value=-8;this.lim.ratio.value=6;this.lim.attack.value=.004;this.lim.release.value=.2;this.lim.connect(c.destination);this.out=G(0,this.lim);this.air=G(this.still?0:1,this.out);this.bus={music:G(this.mix.music,this.out)};for(const k of['wind','rain','hum','tele','radio','radar','talk'])this.bus[k]=G(this.mix[k],this.air);this.fx=G(.5,this.out);
     this.an=c.createAnalyser();this.an.fftSize=1024;this.an.smoothingTimeConstant=.78;this.bus.music.connect(this.an);const sp=c.createChannelSplitter(2);this.bus.music.connect(sp);this.anL=c.createAnalyser();this.anR=c.createAnalyser();this.anL.fftSize=this.anR.fftSize=512;sp.connect(this.anL,0);sp.connect(this.anR,1);this.tL=new Float32Array(512);this.tR=new Float32Array(512);this.fd=new Uint8Array(this.an.frequencyBinCount);
     this.dk=[0,1].map(()=>{const a=new Audio();a.preload='auto';a.playsInline=true;const s=c.createMediaElementSource(a),g=G(0,this.bus.music);s.connect(g);a.addEventListener('ended',()=>{if(a===this.cur?.a)this.next()});a.addEventListener('error',()=>{if(a===this.cur?.a&&a.src){this.playing=false;this.err=true;this.onchange?.()}});return{a,g}});this.di=0;
     this.noise=this.mkNoise(4);this.ambient();this.out.gain.setTargetAtTime(this.mix.master,c.currentTime,.6);this.on=true;
@@ -26,6 +26,9 @@ export class Sound{
   // 按时段与天气挑一首；连续播放时避开刚放过的
   pickAuto(go,avoid){const w=this.wx;const sc=this.list.map((t,i)=>{let s=Math.random()*2.6,m=0;for(const k of t.tags||[])if(this.tags?.has(k))s+=[2,1,.6][m++]||.3;if(avoid&&i===this.i)s-=99;if(this.hist?.includes(i))s-=2.5;return s});const b=sc.indexOf(Math.max(...sc));this.hist=[b,...(this.hist||[])].slice(0,4);if(go)this.play(b);else this.i=b}
   setMix(id,v){this.mix[id]=v;if(!this.ctx)return;const g=id==='master'?this.out:this.bus[id];g.gain.setTargetAtTime(v,this.ctx.currentTime,.05)}
+  // 接着电脑里的声音时，本站的环境声全部静下来：不抢别人的音乐，也免得把自己听进去
+  quiet(v){this.still=v;if(this.air)this.air.gain.setTargetAtTime(v?0:1,this.ctx.currentTime,v?.35:.9)}
+  fade(v){if(this.ctx)this.out.gain.setTargetAtTime(v?this.mix.master:0,this.ctx.currentTime,v?.4:1.8)}
   spectrum(){if(!this.an)return null;this.an.getByteFrequencyData(this.fd);return this.fd}
   vu(){if(!this.anL||!this.playing)return[0,0];return[[this.anL,this.tL],[this.anR,this.tR]].map(([a,t])=>{a.getFloatTimeDomainData(t);let s=0;for(let i=0;i<t.length;i++)s+=t[i]*t[i];const db=20*Math.log10(Math.sqrt(s/t.length)+1e-6);return cl((db+34)/30,0,1)})}
   // —— 环境声 ——

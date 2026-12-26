@@ -5,6 +5,7 @@ import {shadeExterior,shadeInterior,shadeSky,interiorCtx,pick,extRamp,pack,B4,sk
 import {Clouds,FogBank,Aurora,Precip,Steam,Dish,glow,mk,rgba,rng} from './fx.js';
 import {Devices} from './devices.js';
 import {Life} from './life.js';
+import {Pulse} from './pulse.js';
 import {setExterior} from './shade.js';
 import {ORDER,LP,DISH} from '../view/base.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
@@ -15,7 +16,7 @@ export class Scene{
   constructor(canvas){this.cv=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.cam=0;this.camT=0;this.vel=0;this.time=0;this.power=1;this.lampI=1;this.level=0;this.playing=false;this.hover=null;this.quality=1;
     this.want={elev:-20,cloud:.8,vis:18,precip:.2,moon:0};this.cur={...this.want};this.wx={wind:3,n:260,kind:'snow',aurora:0};this.live={};this.dirty=[];this.R=rng(77)}
   init(data){this.L=data.layers;this.A=data.anchors;for(const k in this.L){const l=this.L[k];const [c,g]=mk(l.w,l.h);l.c=c;l.g=g;l.im=g.createImageData(l.w,l.h);l.u=new Uint32Array(l.im.data.buffer)}
-    this.ext=[...ORDER];this.int=Object.keys(this.L).filter(k=>!this.ext.includes(k));this.shut=1;this.shutTo=1;this.S=null;this.nx=null;this.air={};this.life=new Life(this);
+    this.ext=[...ORDER];this.int=Object.keys(this.L).filter(k=>!this.ext.includes(k));this.shut=1;this.shutTo=1;this.S=null;this.nx=null;this.air={};this.life=new Life(this);this.pulse=new Pulse(this);this.veil=0;
     this.sky=mk(16,262);this.clouds=new Clouds();this.fog=new FogBank();this.aur=new Aurora();this.pre=new Precip();this.dish=new Dish(DISH.r);this.dishA=.6;
     this.steam=new Steam([]);
     this.stars=[];const R=rng(5);for(let i=0;i<150;i++)this.stars.push([R()*900,96+Math.pow(R(),1.4)*150,R(),R()*6.28]);
@@ -24,11 +25,12 @@ export class Scene{
     this.wk={x:-90,to:-90,st:'stand',pose:'clip',t:7,f:0,dir:1,box:false,bl:2,talk:0};this.flock=null;this.truck=null;this.nextTruck=14;this.nextFlock=9;
     this.dev=new Devices(this);this.shadeAll()}
   // —— 尺寸 ——
-  resize(cssW,cssH,dpr,bar=0){const dw=Math.round(cssW*dpr),dh=Math.round(cssH*dpr);let s=Math.max(Math.round(Math.sqrt(dw*dh/215000)),Math.ceil(dh/RH),Math.ceil(dw/1000),1);if(dw/s<250)s=Math.max(1,Math.floor(dw/250));if(dh/s>RH)s=Math.ceil(dh/RH);
-    this.s=s;this.V=Math.ceil(dw/s);this.H=Math.min(RH,Math.ceil(dh/s));this.cv.width=this.V;this.cv.height=this.H;this.cv.style.width=this.V*s/dpr+'px';this.cv.style.height=this.H*s/dpr+'px';this.px=s/dpr;this.ctx.imageSmoothingEnabled=false;
-    this.top=this.H>=560?0:Math.max(0,Math.min(466-this.H,106));if(this.H<360)this.top=466-this.H;if(cssH<480)this.top=446-this.H+Math.round(bar/this.px);this.boardDy=Math.max(0,this.top-84); // 画面较矮时翻牌屏往下挪，保证看得全
+  resize(cssW,cssH,dpr,bar=0,shot=null){const dw=Math.round(cssW*dpr),dh=Math.round(cssH*dpr);let s=Math.max(Math.round(Math.sqrt(dw*dh/215000)),Math.ceil(dh/RH),Math.ceil(dw/1000),1);if(dw/s<250)s=Math.max(1,Math.floor(dw/250));if(dh/s>RH)s=Math.ceil(dh/RH);this.s0=s;if(shot?.s)s=shot.s;const pd=shot?.pad||0; // 四边多画 pad 格，留给防烧屏的挪动
+    this.s=s;this.V=Math.ceil(dw/s)+pd*2;this.H=Math.min(RH,Math.ceil(dh/s)+pd*2);this.pd=pd;this.cv.width=this.V;this.cv.height=this.H;this.cv.style.width=this.V*s/dpr+'px';this.cv.style.height=this.H*s/dpr+'px';this.px=s/dpr;this.shift(this.sf||[0,0]);this.ctx.imageSmoothingEnabled=false;
+    this.top=this.H>=560?0:Math.max(0,Math.min(466-this.H,106));if(this.H<360)this.top=466-this.H;if(cssH<480)this.top=446-this.H+Math.round(bar/this.px);if(shot?.top)this.top=Math.round(cl(shot.top(this.H,this.V),0,Math.max(0,540-this.H)));this.boardDy=shot?.s?0:Math.max(0,this.top-84); // 画面较矮时翻牌屏往下挪，保证看得全
     
     [this.tmp,this.tg]=mk(this.V,this.H);[this.flo,this.fg]=mk(this.V,Math.max(1,this.H-(BASE-this.top)));[this.cei,this.cg]=mk(this.V,Math.max(1,82-this.top));this.floKey='';this.vig=null;this.camMax=(2000-this.V)/2-Math.max(0,(this.V-640)*.1);this.cam=cl(this.cam,-this.camMax,this.camMax);this.camT=cl(this.camT,-this.camMax,this.camMax);this.shadeSkyNow()}
+  shift(p){this.sf=p;const c=this.cv.style,d=this.pd||0;c.left=(p[0]*(d?1:0)-d)*this.px+'px';c.top=(p[1]*(d?1:0)-d)*this.px+'px'}
   // —— 坐标 ——
   sx(X,p){return Math.round(this.V/2+X-this.camW*p)}
   get camW(){return this.cam/PC}
@@ -38,7 +40,7 @@ export class Scene{
   // 窗台积雪随雪深增减：frame 层里的白色像素就是雪
   sills(l){if(!l.hh){const {w,h,m}=l,q=l.hh=new Uint8Array(w*h);for(let y=h-1;y>=0;y--)for(let x=0;x<w;x++){const i=y*w+x;if(m[i]===M.WHITEP)q[i]=y<h-1&&q[i+w]?q[i+w]+1:1}}const k=(this.S?.sg??0)*.5;if(k>=6)return;for(let i=0;i<l.hh.length;i++)if(l.hh[i]>k)l.u[i]=0}
   shadeAll(only){this.env=makeEnv(this.cur,this.air);this.ic=interiorCtx(this.env,this.lampI);this.shadeSkyNow();this.clouds.shade(this.env);this.fog.shade(this.env);for(const k of only||[...this.ext,...this.int])this.shadeOne(k);this.derive();this.dirty=[]}
-  derive(){const e=this.env,L4=this.L.mid4||LP.mid4;this.dw=extRamp(e,L4,DISH.y,M.WHITE);this.ds=extRamp(e,L4,DISH.y,M.STEEL);this.n5=m=>extRamp(e,this.L.near5||LP.near5,336,m);this.life.relight();
+  derive(){const e=this.env,L4=this.L.mid4||LP.mid4;this.dw=extRamp(e,L4,DISH.y,M.WHITE);this.ds=extRamp(e,L4,DISH.y,M.STEEL);this.n5=m=>extRamp(e,this.L.near5||LP.near5,336,m);this.life.relight();this.pulse.relight();
     const P=(m,s,a,b)=>css(pick(this.ic,m,s,a,b));this.P=P;this.floKey='';this.cSh=null;this.cReveal=[];for(let i=0;i<16;i++)this.cReveal.push(css(pick(this.ic,M.WALLC,9,cl(5+i*.7,0,15)|0,cl(7-i*.3,0,15)|0)));this.vig=null;this.dev&&this.dev.relight()}
   setEnv(o,instant){Object.assign(this.want,o);if(instant){this.cur={...this.want};this.shadeAll()}}
   // 光照向目标过渡：每步重算一部分图层，避免卡顿
@@ -53,16 +55,18 @@ export class Scene{
   shutter(to){if(this.shutTo===to)return;this.shutTo=to;if(this.power>.5&&Math.abs(this.shut-to)>.05)this.onShut?.(to)}
   // 只有积雪、干湿、配色变了，不用重画
   tint(S,pal,air){this.S=S;setExterior(pal);this.air=air;this.env=makeEnv(this.cur,air);this.shadeSkyNow();this.clouds.shade(this.env);this.fog.shade(this.env);this.dirty=[...new Set([...this.dirty,...this.ext,'frame'])]}
-  swap(){const n=this.nx;this.nx=null;for(const k in n.N)this.L[k]=n.N[k];this.lifeD=n.life;this.life.set(n.life,n.S);
+  swap(){const n=this.nx;this.nx=null;for(const k in n.N)this.L[k]=n.N[k];this.lifeD=n.life;this.life.set(n.life,n.S);for(const k of['far1','far2','mid3','mid4'])this.pulse.scan(k);
     this.steam=new Steam((n.life.steam||[]).map(([x,y,p,w])=>w>=14?{x,y,p,w:w*.8,every:.55,life:11,r:p<.1?8:7,grow:p<.1?20:18,up:6.4,dx:1,amp:.78}:p>=.2?{x,y,p,w,every:.8,life:3.6,r:1,grow:7,up:7,dx:1,amp:.7}:{x,y,p,w:Math.min(3,w),every:.75,life:8,r:2,grow:w>=10?16:11,up:5,dx:3,amp:.6}));this.tint(n.S,n.pal,n.air);this.fresh=1}
   // —— 主循环 ——
   frame(dt){dt=Math.min(dt,.1);this.time+=dt;const t=this.time;
     // 镜头：弹簧跟随
     const d=this.camT-this.cam;if(this.drag){this.cam=this.camT}else{this.cam+=d*(1-Math.exp(-dt*7));if(Math.abs(d)<.3)this.cam=this.camT}
-    this.cam=cl(this.cam,-this.camMax,this.camMax);if(this.nx&&this.shut>=1)this.swap();this.stepEnv(dt);if(this.fresh&&!this.dirty.length&&!this.nx){this.fresh=0;this.shutter(0)}if(this.shut!==this.shutTo){const q=this.shutTo?dt/.95:-dt/1.7;this.shut=this.still?this.shutTo:cl(this.shut+q,0,1)}this.act(dt);
+    this.cam=cl(this.cam,-this.camMax,this.camMax);if(this.nx&&this.shut>=1)this.swap();this.stepEnv(dt);if(this.fresh&&!this.dirty.length&&!this.nx){this.fresh=0;this.shutter(0)}if(this.shut!==this.shutTo){const q=this.shutTo?dt/.95:-dt/1.7;this.shut=this.still?this.shutTo:cl(this.shut+q,0,1)}this.pulse.step(dt);this.act(dt);
     const {ctx,V,H,top,env}=this,cw=this.camW;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     if(this.shut<1)this.outside(ctx,dt,t);this.windowWall(ctx,t,dt);this.floorAndCeiling(ctx);this.near(ctx,t,dt);
-    if(!this.vig)this.makeVig();ctx.drawImage(this.vig,0,0);this.crew?.draw(ctx)}
+    if(!this.vig)this.makeVig();ctx.drawImage(this.vig,0,0);this.crew?.draw(ctx);if(this.veil>0)this.dissolve(ctx,this.veil)}
+  // 换镜头：按抖动点阵逐级盖黑
+  dissolve(ctx,v){const n=Math.min(16,Math.ceil(v*16));this.dz??=[];let p=this.dz[n];if(!p){const [c,g]=mk(4,4);g.fillStyle='#030506';for(let i=0;i<16;i++)if(B4[i]*16<n)g.fillRect(i&3,i>>2,1,1);p=this.dz[n]=ctx.createPattern(c,'repeat')}ctx.fillStyle=p;ctx.fillRect(0,0,this.V,this.H)}
   // —— 窗外 ——
   outside(ctx,dt,t){const {V,H,top,env,A,L}=this,cw=this.camW,wx=this.wx;ctx.drawImage(this.sky[0],0,80-top);
     const clear=1-env.cloud;if(env.star*clear>.06){const s=env.star*clear;for(const q of this.stars){const x=Math.round(q[0]-cw*.01-(900-V)/2),y=Math.round(q[1]-top);if(x<0||x>=V)continue;const a=s*(.35+.65*q[2])*(.75+.25*Math.sin(t*2.3+q[3]));if(a<.12)continue;ctx.fillStyle=`rgba(214,226,246,${(Math.round(a*6)/6).toFixed(2)})`;ctx.fillRect(x,y,1,1);if(q[2]>.96){ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}}}
@@ -71,12 +75,12 @@ export class Scene{
     this.clouds.draw(ctx,V,top,cw,dt,wind);
     const LF=this.life,nt=this.S,boat=k=>LF.bt?.layer===k&&LF.boat(ctx,dt,t),put=k=>{const l=L[k];if(l)ctx.drawImage(l.c,this.sx(-l.ox,l.p),l.y0-top);if(LF.D.train?.layer===k)LF.train(ctx,dt);boat(k)},P=(L2)=>this.pre.draw(ctx,V,top,cw,dt,t,{...wx,wind,env},L2),St=(a,b)=>this.steam.draw(ctx,(x,p)=>this.sx(x,p),top,wind,env,a,b);
     this.steam.step(dt,wind);LF.step(dt);
-    put('far1');this.beacons(ctx,t,0);St(0,.05);this.searchlights(ctx,t);this.fog.draw(ctx,V,246-top,cw,.05,.4);put('far2');this.beacons(ctx,t,1);St(.05,.1);LF.lamps(ctx,t);this.fog.draw(ctx,V,262-top,cw,.09,.7);
+    put('far1');this.pulse.city(ctx,'far1');this.beacons(ctx,t,0);St(0,.05);this.searchlights(ctx,t);this.fog.draw(ctx,V,246-top,cw,.05,.4);put('far2');this.pulse.city(ctx,'far2');this.beacons(ctx,t,1);St(.05,.1);LF.lamps(ctx,t);this.fog.draw(ctx,V,262-top,cw,.09,.7);
     if(nt&&nt.T>30&&env.night<.2&&env.cloud<.6)this.shimmer(ctx,t,cl((nt.T-30)/8,.3,1));
-    put('ridge');LF.cable(ctx,t);if(LF.D.mist&&(env.cloud>.5||env.haze>1))this.fog.draw(ctx,V,270-top,cw,.13,1.6);put('mid3');St(.1,.2);this.beacons(ctx,t,2);this.fog.draw(ctx,V,276-top,cw,.18,1);LF.birds(ctx,dt,t);P([0]);
+    put('ridge');LF.cable(ctx,t);if(LF.D.mist&&(env.cloud>.5||env.haze>1))this.fog.draw(ctx,V,270-top,cw,.13,1.6);put('mid3');this.pulse.city(ctx,'mid3');St(.1,.2);this.beacons(ctx,t,2);this.fog.draw(ctx,V,276-top,cw,.18,1);LF.birds(ctx,dt,t);P([0]);
     // 转台天线
     const D=DISH;this.dishA+=dt*.42;const dk=Math.floor(t*12);if(dk!==this.dk){this.dk=dk;this.dish.render(this.dishA,.30,this.dw,this.ds)}ctx.drawImage(this.dish.c,this.sx(D.x,.22)-this.dish.n/2|0,D.y-top-this.dish.n/2|0);
-    put('mid4');St(.2,1);LF.herd(ctx,'mid4',t);P([1,2]);this.traffic(ctx,dt,t);put('near5');LF.herd(ctx,'near5',t);this.streetlamps(ctx,t);
+    put('mid4');this.pulse.city(ctx,'mid4');St(.2,1);LF.herd(ctx,'mid4',t);P([1,2]);this.traffic(ctx,dt,t);put('near5');LF.herd(ctx,'near5',t);this.streetlamps(ctx,t);
     if((wind>7||wind<-7)&&(this.S?.sg>4||wx.kind==='snow'&&wx.n>300))this.drift(ctx,t,wind);P([3]);put('close6');LF.air(ctx,dt,t);P([4])}
   // 热浪：地平线附近逐行轻轻错动
   shimmer(ctx,t,k){const {V,top}=this,y0=268-top;ctx.globalCompositeOperation='copy';ctx.globalCompositeOperation='source-over';for(let j=0;j<26;j++){const dx=Math.round(Math.sin(t*3.1+j*1.9)*1.3*k*Math.sin(Math.PI*j/26));if(dx)ctx.drawImage(this.cv,0,y0+j,V,1,dx,y0+j,V,1)}}
@@ -84,10 +88,10 @@ export class Scene{
     const s=live.sun;const day=this.manual?this.manualSun:s;if(day&&day.elev>-1.5){const [x,y,v]=f(day.elev,day.az);const vis=cl(1.15-env.cloud*1.05,0,1)*Math.exp(-Math.max(0,env.haze-1)*.8);if(v&&vis>.04){const low=cl(1-day.elev/10,0,1);const c=[255,lerp(246,196,low),lerp(222,132,low)];ctx.globalCompositeOperation='lighter';ctx.drawImage(glow(54,c,2.1,.5*vis),x-54|0,y-54|0);ctx.globalCompositeOperation='source-over';ctx.fillStyle=rgba(c.map(v=>Math.min(255,v+18)),cl(vis*1.3,0,1));this.pxDisc(ctx,x|0,y|0,6)}}
     const m=live.moon;if(m&&m.alt>-1&&!this.manual&&env.night>.05){const [x,y,v]=f(m.alt,m.az);const vis=cl(1.1-env.cloud,0,1)*(.4+.6*env.night);if(v&&vis>.05){const R=6;ctx.drawImage(glow(30,[170,196,232],2,.34*vis*m.illum),x-30|0,y-30|0);for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){if(i*i+j*j>R*R+2)continue;const w=Math.sqrt(R*R+2-j*j);const k=Math.cos(m.phase*2*Math.PI);const lit=m.phase<.5?i>w*k:i<-w*k;const cr=((i+1)*(i+1)+(j+2)*(j+2)<5)||((i-3)*(i-3)+(j-2)*(j-2)<3);ctx.fillStyle=lit?rgba(cr?[196,204,214]:[232,236,238],vis):rgba([40,54,78],vis*.5);ctx.fillRect((x|0)+i,(y|0)+j,1,1)}}}}
   pxDisc(ctx,x,y,r){for(let j=-r;j<=r;j++){const w=Math.floor(Math.sqrt(r*r+r*.8-j*j));ctx.fillRect(x-w,y+j,w*2+1,1)}}
-  beacons(ctx,t,g){const B=this.lifeD?.beacons?.[g]||[];const n=.25+.75*this.env.night;for(const [X,Y,p,ph] of B){const k=(t*.55+ph)%2.4;if(k>1.15)continue;const a=Math.sin(k/1.15*Math.PI);const x=this.sx(X,p),y=Y-this.top;if(x<-20||x>this.V+20)continue;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.round(a*4)/4;ctx.drawImage(glow(9,'#ff3a22',1.8,.5*n),x-9,y-9);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';if(a>.3){ctx.fillStyle=a>.7?'#ff7a5a':'#d63a26';ctx.fillRect(x,y,g===2?2:1,g===2?2:1)}}}
+  beacons(ctx,t,g){const B=this.lifeD?.beacons?.[g]||[];const U=this.pulse,wh=U.on&&this.env.night<.25,n=wh?1.7:.25+.75*this.env.night;let j=0;for(const [X,Y,p,ph] of B){j++;let a;if(U.on){a=(U.n+j)&1?0:U.hit;if(a<.1)continue}else{const k=(t*.55+ph)%2.4;if(k>1.15)continue;a=Math.sin(k/1.15*Math.PI)}const x=this.sx(X,p),y=Y-this.top;if(x<-20||x>this.V+20)continue;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.round(a*4)/4;const R=wh?13:9;ctx.drawImage(glow(R,wh?'#f4f8ff':'#ff3a22',1.8,.5*n),x-R,y-R);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';if(a>.3){ctx.fillStyle=wh?'#ffffff':a>.7?'#ff7a5a':'#d63a26';ctx.fillRect(x,y,g===2?2:1,g===2?2:1)}}}
   // 探照灯：夜里在雾中缓慢扫过
-  searchlights(ctx,t){const n=this.env.night;if(n<.35||!this.lifeD?.search)return;const k=(n-.35)/.65*cl(.55+this.env.haze*.35,.5,1.25);ctx.globalCompositeOperation='lighter';for(const [X,Y,p,a0,am,sp,ph] of [[-58,300,.07,-.30,.34,.11,0],[168,300,.07,.22,.30,.083,2]]){const a=a0+Math.sin(t*sp+ph)*am,x=this.sx(X,p),y=Y-this.top,c=Math.sin(a),s=-Math.cos(a),L=250;for(let i=0;i<4;i++){const w=[.075,.052,.032,.014][i];ctx.fillStyle=`rgba(150,186,214,${(.030*k).toFixed(3)})`;ctx.beginPath();ctx.moveTo(x-1,y);ctx.lineTo(x+(c*Math.cos(w)-s*Math.sin(w))*L,y+(s*Math.cos(w)+c*Math.sin(w))*L);ctx.lineTo(x+(c*Math.cos(w)+s*Math.sin(w))*L,y+(s*Math.cos(w)-c*Math.sin(w))*L);ctx.lineTo(x+1,y);ctx.fill()}ctx.drawImage(glow(12,'#bcd4e6',1.5,.4*k),x-12,y-12)}ctx.globalCompositeOperation='source-over'}
-  streetlamps(ctx,t){const n=this.env.night;if(n<.12)return;ctx.globalCompositeOperation='lighter';for(const [X,Y] of this.A.lamps){const x=this.sx(X+6,.36),y=Y-27-this.top;if(x<-40||x>this.V+40)continue;ctx.globalAlpha=n;ctx.drawImage(glow(13,'#ffc070',1.5,.5),x-13,y-13);ctx.drawImage(glow(20,'#e09a50',1.2,.34,5),x-20,y+22);ctx.globalAlpha=n*.5;ctx.drawImage(this.cone(9,26,3,'#ffc070',.30),x-9,y+1)}ctx.globalAlpha=n*.8;const gx=this.sx(-36,.36);ctx.drawImage(glow(18,'#ffb050',1.5,.42),gx-18,332-18-this.top);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
+  searchlights(ctx,t){const n=this.env.night;if(n<.35||!this.lifeD?.search)return;const K=(n-.35)/.65*cl(.55+this.env.haze*.35,.5,1.25);const U=this.pulse,B=[[-58,300,.07,-.30,.34,.11,0],[168,300,.07,.22,.30,.083,2]];if(U.k>0)B.push([-190,300,.07,-.12,.42,.09,1.2],[292,300,.07,.10,.42,.1,3.4]);ctx.globalCompositeOperation='lighter';let bi=0;for(const [X,Y,p,a0,am,sp,ph] of B){const own=bi++<2,k=K*(own?1+U.k*(U.ear?.level||0)*.5:U.k*cl(((U.ear?.level||0)-.35)*2,0,1));if(k<.02)continue;const a=lerp(a0+Math.sin(t*sp+ph)*am,a0*.5+Math.sin(U.sw*6.2832+ph*(own?1:1.6))*am*1.35,U.k),x=this.sx(X,p),y=Y-this.top,c=Math.sin(a),s=-Math.cos(a),L=250;for(let i=0;i<4;i++){const w=[.075,.052,.032,.014][i];ctx.fillStyle=`rgba(150,186,214,${(.030*k).toFixed(3)})`;ctx.beginPath();ctx.moveTo(x-1,y);ctx.lineTo(x+(c*Math.cos(w)-s*Math.sin(w))*L,y+(s*Math.cos(w)+c*Math.sin(w))*L);ctx.lineTo(x+(c*Math.cos(w)+s*Math.sin(w))*L,y+(s*Math.cos(w)-c*Math.sin(w))*L);ctx.lineTo(x+1,y);ctx.fill()}ctx.drawImage(glow(12,'#bcd4e6',1.5,.4*k),x-12,y-12)}ctx.globalCompositeOperation='source-over'}
+  streetlamps(ctx,t){const n0=this.env.night;if(n0<.12)return;ctx.globalCompositeOperation='lighter';const U=this.pulse,A=this.A.lamps;for(let i=0;i<A.length;i++){const [X,Y]=A[i],x=this.sx(X+6,.36),y=Y-27-this.top;if(x<-40||x>this.V+40)continue;const n=n0*U.lamp(i,A.length);ctx.globalAlpha=n;ctx.drawImage(glow(13,'#ffc070',1.5,.5),x-13,y-13);ctx.drawImage(glow(20,'#e09a50',1.2,.34,5),x-20,y+22);ctx.globalAlpha=n*.5;ctx.drawImage(this.cone(9,26,3,'#ffc070',.30),x-9,y+1)}ctx.globalAlpha=n0*.8;const gx=this.sx(-36,.36);ctx.drawImage(glow(18,'#ffb050',1.5,.42),gx-18,332-18-this.top);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
   cone(w,h,w0,color,amp){const k='c'+[w,h,w0,color,amp];this.cones??={};if(this.cones[k])return this.cones[k];const [c,g]=mk(w*2+1,h);const im=g.createImageData(c.width,h),d=new Uint32Array(im.data.buffer);const r=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));for(let y=0;y<h;y++){const hw=lerp(w0,w,y/h);for(let x=0;x<c.width;x++){const u=Math.abs(x-w)/hw;if(u>1)continue;const v=(1-u*u)*(1-y/h*.72)*amp*40,f=Math.floor(v),q=(f+((v-f)>B4[(y&3)*4+(x&3)]?1:0))/40;if(q>0)d[y*c.width+x]=(Math.round(q*255)<<24)|(r[2]<<16)|(r[1]<<8)|r[0]}}g.putImageData(im,0,0);return this.cones[k]=c}
   traffic(ctx,dt,t){ // 围墙后驶过的卡车
     this.nextTruck-=dt;if(!this.truck&&this.nextTruck<0){const r=this.R()<.5;this.truck={x:r?-420:420,d:r?1:-1,v:13+this.R()*7};this.nextTruck=38+this.R()*50}
@@ -150,15 +154,17 @@ export class Scene{
     this.cg.putImageData(im,0,0)}
   // —— 近处：吊灯、翻牌屏、控制台、值班员 ——
   near(ctx,t,dt){const {V,H,top,L,env}=this;
-    const lampA=env.lampOn*this.lampI;
+    const U=this.pulse,lampA=env.lampOn*this.lampI*(1-.26*U.k*U.hit*(U.ear?.level||0));
     // 灯光锥
     const LX=[-660,-490,-320,-150,150,320,490,660];
     if(lampA>.05){ctx.globalCompositeOperation='lighter';for(const X of LX){const x=this.sx(X,1.35);if(x<-90||x>V+90)continue;ctx.globalAlpha=lampA*(.35+.65*env.night);ctx.drawImage(this.cone(58,232,15,'#c8a468',.13),x-58,133-top);ctx.drawImage(glow(24,'#ffdca0',1.7,.5,16),x-24,132-16-top)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
     for(const X of LX){const l=L.lamp;this.spr(ctx,l,this.sx(X,1.35)-l.ox,-top)}
-    this.dev.board(ctx,t,dt);
+    // 关着灯放音乐：每盏吊灯的灯丝管一段频率，暗暗地亮
+    const fil=U.k*(1-Math.min(1,lampA*3));if(fil>.05)LX.forEach((X,i)=>{const x=this.sx(X,1.35),y=133-top;if(x<-70||x>V+70)return;const v=U.band(i,8);if(v<.1)return;const a=Math.round(fil*v*8)/8;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;ctx.drawImage(glow(19,'#ff9c44',1.7,.62),x-19,y-19);ctx.globalAlpha=a*(.25+.45*env.night);ctx.drawImage(this.cone(40,120,12,'#d08a48',.13),x-40,y+1);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle=a>.7?'#ffe0a0':a>.35?'#ffb45c':'#c8702c';ctx.fillRect(x-5,y-1,10,1);if(a>.5)ctx.fillRect(x-3,y,6,1)});
+    if(!this.noBoard)this.dev.board(ctx,t,dt);
     const C=L.cons;ctx.drawImage(C.c,this.sx(-C.ox,PC),C.y0-top);this.dev.cons(ctx,t,dt);
     // 台灯光
-    if(lampA>.05){ctx.globalCompositeOperation='lighter';for(const [X,Y,r] of this.A.desklamps){const x=this.sx(X,PC),y=Y-top;if(x<-60||x>V+60)continue;ctx.globalAlpha=lampA*(.3+.7*env.night);ctx.drawImage(glow(r/2|0,'#ffcf80',1.5,.42),x-(r/2|0),y-(r/2|0)+6);ctx.drawImage(this.cone(r*.62|0,44,9,'#ffc878',.26),x-(r*.62|0),y+1)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
+    {ctx.globalCompositeOperation='lighter';for(const [X,Y,r] of this.A.desklamps){const x=this.sx(X,PC),y=Y-top,dl=Math.max(lampA,X<0?(this.desk||0)*.95:0);if(dl<.05||x<-60||x>V+60)continue;ctx.globalAlpha=dl*(.3+.7*env.night);ctx.drawImage(glow(r/2|0,'#ffcf80',1.5,.42),x-(r/2|0),y-(r/2|0)+6);ctx.drawImage(this.cone(r*.62|0,44,9,'#ffc878',.26),x-(r*.62|0),y+1)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
     // 猫
     const k=this.kitty,cs=L['cat_'+(k.st==='sleep'?'sleep'+(Math.floor(t*.75)%2):(t%3.4<.16?'up1':'up0'))];this.spr(ctx,cs,this.sx(this.catAt[0],PC)-13,this.catAt[1]-cs.h+1-top);
     if(k.st==='sleep'&&!(k.love>0)){const u=(t*.42)%3;if(u<2.2){ctx.fillStyle=`rgba(236,230,206,${(.75*Math.min(1,(2.2-u)*1.4)).toFixed(2)})`;const x=this.sx(this.catAt[0],PC)-3+Math.round(u*4+Math.sin(u*4)*1.5),y=Math.round(this.catAt[1]-13-u*7-top),n=u>1.1?4:3;ctx.fillRect(x,y,n,1);ctx.fillRect(x,y+n-1,n,1);for(let i=1;i<n-1;i++)ctx.fillRect(x+n-1-i,y+i,1,1)}}
@@ -172,18 +178,19 @@ export class Scene{
     if(!this.motes){const R=rng(12);this.motes=Array.from({length:46},()=>[R()*900,120+R()*320,R()*6.28,.4+R()])}ctx.fillStyle=rgba([255,236,200],.10+.16*lampA*env.night+.10*(1-env.night));for(const m of this.motes){const x=Math.round(((m[0]+Math.sin(t*.12*m[3]+m[2])*20-this.cam*1.1)%900+900)%900-20),y=Math.round(m[1]+Math.sin(t*.2*m[3]+m[2]*2)*9-top);if(x<V)ctx.fillRect(x,y,1,1)}}
   opX(o){return Math.round(this.V/2+o.off+(o.at/PC-this.camW)*POP)}
   drawOp(ctx,o){const L=this.L,B=L[o.n+'_body'],hd=L[o.n+'_'+o.h],x=this.opX(o),y=474-this.top;if(x<-50||x>this.V+50)return;
-    const br=Math.sin(this.time*1.3+o.at)>.4?1:0,nod=o.talk?(Math.floor(this.time*6.5)%2):o.id==='lin'&&this.playing&&o.h==='head0'?(Math.sin(this.time*3.6)>.55?1:0):0;
+    const br=Math.sin(this.time*1.3+o.at)>.4?1:0,U=this.pulse,nod=o.talk?(Math.floor(this.time*6.5)%2):U.on?U.nod(o.id):o.id==='lin'&&this.playing&&o.h==='head0'?(Math.sin(this.time*3.6)>.55?1:0):0;
     const al=L[o.n+'_arm'+o.l],ar=L[o.n+'_arm'+o.r];this.spr(ctx,ar,x+13-ar.ox,y-26-br-ar.oy);this.spr(ctx,al,x-13-(al.w-al.ox),y-26-br-al.oy,true);
     ctx.drawImage(B.c,x-B.ox,y-B.oy-br+1);ctx.drawImage(hd.c,x-hd.ox,y-57-hd.oy-br+1+nod)}
   // 实习生：在控制台前走来走去
   drawWalker(ctx,t){const w=this.wk,x=this.sx(w.x,PW),y=458-this.top;if(x<-40||x>this.V+40)return;const L=this.L,side=w.st==='walk',k=side?'wk_'+(w.box?'box':'walk')+(Math.floor(w.f)&7):'wk_'+w.pose+(w.talk===1?(Math.floor(t*7.3)%3===0?'u':Math.floor(t*7.3)%3===1?'t':'0'):w.bl<.13?'b':Math.floor(t*.7)%2),s=L[k];if(!s)return;
-    const f=side&&w.dir<0;ctx.fillStyle='rgba(6,9,10,.34)';for(let j=-2;j<=3;j++){const q=Math.round(Math.sqrt(1-(j-.5)*(j-.5)/12)*17);ctx.fillRect(x-q,y+j,q*2,1)}this.spr(ctx,s,x-(f?s.w-s.ox:s.ox),y-s.oy,f)}
+    const f=side&&w.dir<0,bob=!side&&!w.talk&&this.pulse.on&&this.pulse.hit>.45?1:0;ctx.fillStyle='rgba(6,9,10,.34)';for(let j=-2;j<=3;j++){const q=Math.round(Math.sqrt(1-(j-.5)*(j-.5)/12)*17);ctx.fillRect(x-q,y+j,q*2,1)}this.spr(ctx,s,x-(f?s.w-s.ox:s.ox),y-s.oy+bob,f)}
   walkTo(sx){const w=this.wk;w.to=cl(sx-this.V/2+this.camW*PW,-1010,1010);w.st='walk'}
   walkStop(){const w=this.wk;if(w.st==='walk'){w.st='stand';w.pose=w.box?'st':w.pose;w.box=false}w.t=Math.max(w.t,4)}
   // 某个人在画面里的位置：头顶、半宽、身高
   person(id){const o=this.ops?.find(o=>o.id===id);if(o)return{x:this.opX(o),y:391-this.top,w:19,h:62};if(id==='eino')return{x:this.sx(this.pt.x,1.05),y:320-this.top,w:9,h:46};if(id==='lu')return{x:this.sx(this.wk.x,PW),y:356-this.top,w:14,h:98};if(id==='cat')return{x:this.sx(this.catAt[0],PC),y:this.catAt[1]-13-this.top,w:14,h:13};return null}
   // —— 角色行为 ——
-  act(dt){for(const o of this.ops){o.t-=dt;if(o.t<0){const r=this.R();o.h=r<.5?'head0':r<.75?'headL':'headR';o.t=o.h==='head0'?3+this.R()*6:1+this.R()*2.5}o.ta-=dt;if(o.ta<0){if(o.l||o.r){o.l=o.r=0;o.ta=3+this.R()*7}else{if(this.R()<.5)o.l=1;else o.r=1;o.ta=.8+this.R()*1.8}}}
+  act(dt){const U=this.pulse;if(U.on&&U.tick)for(const o of this.ops){if(o.talk)continue;const n=U.n;if(o.id==='lin'||o.id==='vera'){o.l=n&1;o.r=1-(n&1);o.ta=1.1}else if(o.id==='qin'&&!(n&1)){o.r=o.r?0:1;o.l=0;o.ta=2}}if(U.k>0&&!this.wasU&&this.kitty.st==='sleep'){this.kitty.st='up';this.kitty.t=7}this.wasU=U.k>0;
+    for(const o of this.ops){o.t-=dt;if(o.t<0){const r=this.R();o.h=r<.5?'head0':r<.75?'headL':'headR';o.t=o.h==='head0'?3+this.R()*6:1+this.R()*2.5}o.ta-=dt;if(o.ta<0){if(o.l||o.r){o.l=o.r=0;o.ta=3+this.R()*7}else{if(this.R()<.5)o.l=1;else o.r=1;o.ta=.8+this.R()*1.8}}}
     const w=this.wk;w.bl-=dt;if(w.bl<0)w.bl=2.4+this.R()*3.6;if(w.st==='walk'){const d=w.to-w.x,v=Math.min(Math.abs(d),62*dt);w.dir=d<0?-1:1;w.x+=v*w.dir;w.f+=v/10.2;if(Math.abs(d)<1){w.st='stand';w.t=6+this.R()*11;w.pose=w.box?'st':['st','mug','clip'][this.R()*3|0];w.box=false}}else{w.t-=dt;if(w.t<0&&!w.talk){const c=this.camW*PW;let q;for(let i=0;i<6;i++){q=cl(c+(this.R()-.5)*this.V*1.5,-1010,1010);if(Math.abs(q-w.x)>70)break}w.to=q;w.st='walk';w.box=this.R()<.3}}
     const p=this.pt;p.t-=dt;if(p.talk)p.t=Math.max(p.t,1.5);else if(p.st==='walk'){p.f+=dt*7.2;p.x+=p.dir*dt*11.5;if(p.x>330){p.x=330;p.dir=-1}if(p.x<-330){p.x=-330;p.dir=1}if(p.t<0){p.st='look';p.t=9+this.R()*15}}else if(p.t<0){p.st='walk';p.t=7+this.R()*16;if(this.R()<.4)p.dir*=-1}
     const k=this.kitty;k.mv-=dt;if(k.mv<0&&!(k.love>0)){k.mv=60+this.R()*90;const seen=c=>{const x=this.sx(c[0],PC);return x>-20&&x<this.V+20};const n=this.spots[this.R()*this.spots.length|0];if(!seen(this.catAt)&&!seen(n))this.catAt=n}k.t-=dt;if(k.t<0){k.st=k.st==='sleep'?'up':'sleep';k.t=k.st==='sleep'?26+this.R()*40:6+this.R()*8}}

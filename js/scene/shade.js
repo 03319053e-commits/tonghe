@@ -48,6 +48,11 @@ export function extRamp(env,layer,Y,mt){const a=XA[mt];let d=layer.depth*env.haz
   const F=Math.min(layer.maxFog??.94,1-Math.exp(-d)),sky=skyRow(env,Y),f=[0,1,2].map(i=>sky[i]*.68+env.fog[i]*.32),r=new Uint32Array(16);
   for(let lv=0;lv<16;lv++){const t=lv/15;r[lv]=pack([0,1,2].map(i=>{const c=a[i]*(env.amb[i]*(.30+.78*t)+env.key[i]*Math.pow(t,1.7)*.62);return q(c+(f[i]-c)*F)}))}return r}
 
+// 远处一扇窗在这个高度、这时的光线里是什么颜色：[灭, 亮, 冷光, 最亮]。白天的“亮”是玻璃反光
+export function winRamp(env,layer,Y){let d=layer.depth*env.haze*(1-.44*env.night);const g=layer.ground,tp=layer.top,n=env.night;if(g){const u=cl((Y-g[0])/(g[1]-g[0]),0,1);d+=g[2]*u*u*(3-2*u)*(.5+.5*env.haze)}if(tp){const u=cl((tp[1]-Y)/(tp[1]-tp[0]),0,1);d+=tp[2]*u*u*(.4+.6*env.cloud)}
+  const F=Math.min((layer.maxFog??.94)-.19*n,1-Math.exp(-d)),sky=skyRow(env,Y),f=[0,1,2].map(i=>sky[i]*.68+env.fog[i]*.32),dk=[env.amb[0]*.36,env.amb[1]*.38,env.amb[2]*.42],wm=cl(Math.max((env.haze-.75)/.5,(env.cloud-.3)/.4),0,1),day=[[255,250,232],[255,204,124]]; // 晴天是玻璃反光，阴天雪天是屋里开着灯
+  return[[dk,.66],[[255,196,112],.40],[[206,226,214],.44],[[255,236,190],.26]].map(([c,k],j)=>{const q0=j?c.map((v,i)=>v*n+(day[0][i]+(day[1][i]-day[0][i])*wm*(j===2?.55:1))*(1-n)):c,k0=k*n+(1-n)*[.5,.4,.4,.26][j];return'rgb('+[0,1,2].map(i=>q(q0[i]+(f[i]-q0[i])*F*k0)).join()+')'})}
+
 // —— 室内层 ——
 // 每像素：材质 m、固有明暗 s、窗光 a、灯光 b
 const LV=14,WM=4;
@@ -57,7 +62,7 @@ export function interiorLUT(env,lampI=1){
   const lampC=[0,1,2].map(i=>la[i]*.55+lc[i]*.45);
   for(let mt=20;mt<64;mt++){const a=alb[mt];if(!a)continue;const row=new Uint32Array((LV+1)*(WM+1));
     for(let w=0;w<=WM;w++)for(let v=0;v<=LV;v++){const t=v/LV,wt=w/WM;let c;
-      if(mt>=50){c=[0,1,2].map(i=>a[i]*255*(.12+.88*t)+(t>.8?(t-.8)*160:0))}
+      if(mt>=50){const o=mt===M.E_WARM?.07+.93*Math.min(1,lampI):1;c=[0,1,2].map(i=>(a[i]*255*(.12+.88*t)+(t>.8?(t-.8)*160:0))*o)}
       else{ // 暗部偏蓝，亮部偏光源色
         const Lc=[0,1,2].map(i=>(win[i]/255)*(1-wt)+(lampC[i]/255)*wt);const sh=[.20,.27,.36];
         c=[0,1,2].map(i=>{const col=Lc[i]*t+sh[i]*(1-t)*.42;return a[i]*255*Math.pow(t,1.12)*col*1.35+ (6+i*3)*(1-t)})}

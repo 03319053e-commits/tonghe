@@ -1,5 +1,9 @@
 // 曲目表。全部为本站原创，源码在 tools/music。tags 供“随天气选曲”使用
-const T=(n,f,name,note,dur,tags)=>({id:'t'+n,name,note,src:`assets/audio/${f}.mp3`,dur,tags:tags.split(' ')});
+// bpm 是写曲子时定的速度，屏保里的灯和人按它打拍子
+const BPM=[66,104,74,63,92,58,84,60,150,138,62,122,138,110,90,148,126,100,88];
+// 拍子不是一拍一拍走的几首。pat：一小节里各组有几拍；poly：谁数哪个圈 [几拍一圈, 错开几拍, 第几拍加入, 几拍重新对齐]
+const METER={7:{poly:{lin:[1.25,0,16,16],vera:[1.75,.75,32,16]}},9:{pat:[3]},16:{pat:[1,1,1.5]},17:{pat:[1.5,1.5,1.5,1]},18:{poly:{lin:[3,0,0],vera:[4,0,20],qin:[5,0,60],shen:[7,0,98]}}};
+const T=(n,f,name,note,dur,tags)=>({id:'t'+n,name,note,bpm:BPM[n-1],...METER[n],src:`assets/audio/${f}.mp3`,dur,tags:tags.split(' ')});
 export const TRACKS=[
  T(1,'01-chenguang','混凝土晨光','钢琴、弦乐、人声。天亮得很慢。',185,'dawn day calm snow'),
  T(2,'02-saomiaoxian','扫描线','琶音合成器，104 拍。天线转一圈，换一个和弦。',197,'day dusk clear night'),

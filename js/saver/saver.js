@@ -1,0 +1,90 @@
+// 屏保：收起界面、关灯，自己换镜头，到点换站点；有人动一下就回来。
+import {$,h,U} from '../ui/dom.js';
+import {store,prune} from '../data/api.js';
+import {hm,loc,pad,sgn,wx,wxs,dir8,bft,coord} from '../data/words.js';
+import {paint,size} from './clock.js';
+import {nextStop} from './tour.js';
+const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,ease=u=>u*u*(3-2*u),rnd=(a,b)=>a+Math.random()*(b-a);
+// shots 镜头；lamp 室内灯；clock 时钟；tour 巡回，every 每站几分钟；hear 跟着什么声音动；idle 几分钟没人动就开始（0 不自动）
+// sleep 开始几分钟后熄灯（0 不熄）；dim 夜里调暗；move 鼠标一动就退出；full 开始时进全屏
+export const DEF={shots:'auto',lamp:'off',clock:'small',tour:'none',every:15,hear:'own',idle:5,sleep:0,dim:true,move:true,full:true};
+const WEEK='日一二三四五六';
+export class Saver{
+  constructor(H){this.H=H;this.o={...DEF,...store.get('saver',{})};this.on=false;this.asleep=false;this.last=Date.now();this.eat=0;this.shot=null;this.mv=[];
+    for(const k of['pointermove','pointerdown','pointerup','click','keydown','wheel'])addEventListener(k,e=>this.input(k,e),{capture:true,passive:false});
+    setInterval(()=>this.watch(),4000)}
+  save(){store.set('saver',this.o)}
+  // —— 进与出 ——
+  watch(){const m=this.o.idle;if(m&&!this.on&&!document.hidden&&this.H.ready()&&Date.now()-this.last>m*6e4)this.start({by:'idle'})}
+  input(k,e){const t=performance.now();this.last=Date.now();if(!this.on){if(t<this.eat&&k!=='pointermove'&&k!=='keydown'){e.stopPropagation();e.preventDefault()}return}
+    if(t-this.t0<700)return;
+    if(k==='pointermove'){if(e.pointerType==='touch'||!this.o.move&&!this.asleep)return;const p=this.mp;this.mp=[e.screenX,e.screenY];if(!p)return;const d=Math.hypot(e.screenX-p[0],e.screenY-p[1]);this.mv=this.mv.filter(x=>t-x[0]<600);this.mv.push([t,d]);if(this.mv.reduce((a,x)=>a+x[1],0)>22)this.stop();return}
+    if(k==='wheel'){if(this.o.move)this.stop();return}
+    if(k==='keydown'){if(/^(Shift|Control|Alt|Meta|CapsLock|Fn|Media|Audio|Brightness|Launch|Unidentified|Dead)/.test(e.key))return;e.stopPropagation();e.preventDefault();if(e.key==='f'||e.key==='F'){this.own=false;this.H.full.toggle();return}if(!e.repeat)this.stop();return}
+    if(k==='pointerdown'){e.stopPropagation();e.preventDefault();this.eat=t+600;this.stop()}}
+  start({by='hand',full}={}){const H=this.H,S=H.scene;if(this.on||!H.ready(true))return;H.close();this.on=true;this.by=by;this.t0=performance.now();this.asleep=false;this.mp=null;this.mv=[];
+    this.keep={cam:S.cam,lamp:S.lampI,place:H.app.place,view:{...H.app.view},quiet:document.body.classList.contains('quiet')};
+    const c=document.body.classList;c.remove('quiet');c.add('saver');const want=full??(by==='hand'&&this.o.full);this.own=false;if(want&&!H.full.el()&&H.full.can()){this.own=true;Promise.resolve(H.full.enter()).catch(()=>{this.own=false})}
+    if(this.o.hear!=='off'&&H.ear.kind==='off')H.ear.open('own'); // 选了电脑里的声音但还没接上，就先跟站内配乐
+    this.build();this.lamps(this.o.lamp);this.seen=[H.app.place?.name];this.hopAt=this.t0+this.o.every*6e4*(this.o.tour==='none'?1/0:by==='url'?.02:.12);this.bag={};this.cut(this.pick('open'),true);H.wake();H.onstart?.()}
+  stop(){if(!this.on)return;const H=this.H,S=H.scene,K=this.keep;this.on=false;this.last=Date.now();this.shot=null;this.tr=null;S.veil=0;S.noBoard=false;S.pad=null;document.body.classList.remove('saver');if(this.asleep){this.asleep=false;H.sound.wake();H.sound.fade(1)}
+    this.el?.remove();this.el=null;clearTimeout(this.lt);S.desk=0;if(S.lampI!==K.lamp)this.light([[.4,60],[.1,90],[K.lamp,0]]);
+    if(H.ear.kind==='own')H.ear.open('off');if(this.touring){this.touring=false;Object.assign(H.app.view,K.view);H.setPlace(K.place,true)}
+    H.fit();S.cam=S.camT=K.cam;if(this.own&&H.full.el())H.full.leave();this.own=false;H.wake();H.onstop?.()}
+  // —— 灯 ——
+  light(L){clearTimeout(this.lt);const S=this.H.scene,[v,w]=L[0];S.setLamp(v);this.H.sound.sfx('tube');if(L.length>1)this.lt=setTimeout(()=>this.light(L.slice(1)),w)}
+  dark(){const o=this.o.lamp;return o==='off'||o==='night'&&(this.H.scene.env?.night??1)>.5}
+  lamps(){const S=this.H.scene,d=this.dark();this.isDark=d;S.desk=d?1:0;if(d&&S.lampI>.05)this.light([[.55,140],[.75,90],[.2,170],[0,0]]);else if(!d&&S.lampI<.95)this.light([[.4,60],[.1,90],[1,0]])}
+  // —— 镜头 ——
+  // 近景：放大到窗子或一台仪器占满画面。返回交给引擎的取景参数
+  frame(){const s=this.shot;return s?{s:s.s,top:s.top,pad:2,hide:s.hide}:null}
+  list(){const S=this.H.scene,st=$('#stage'),d=devicePixelRatio||1,dw=st.clientWidth*d,dh=st.clientHeight*d,s0=S.s0||S.s,tall=dh>dw*1.05,zoom=r=>cl(Math.round(dh/r),s0,Math.max(s0,Math.floor(dw/(tall?172:250))));
+    const near=zoom(tall?330:226),mid=zoom(tall?420:300),at=y=>H=>y-H/2,L=[],o=this.o.shots,mus=this.H.scene.pulse.on,dk=this.dark(),add=(id,w,x)=>L.push({id,w,...x});
+    const room=(id,w,a,b,t)=>add(id,w,{s:0,top:H=>H>=560?0:H>=400?Math.max(0,Math.min(466-H,60)):466-H,cam:[a,b],dur:t,talk:1});
+    if(o==='still')return[{id:'still',w:1,s:0,top:null,cam:[S.cam,S.cam],dur:1e9,talk:1}];
+    if(o!=='win'){room('room',3,-300,300,[46,64]);room('room2',2,330,-120,[40,56])}
+    if(o!=='room'){const c=tall?[-420,-120,140,420]:[-300,-60,120,360];c.forEach((x,i)=>add('win'+i,o==='win'?1:mus?1.5:1.1,{s:near,top:at(tall?214:231),cam:[x-70*(i%2?-1:1),x+70*(i%2?-1:1)],dur:[36,56],hide:1,out:1}));if(mid<near||o==='win')add('mid',2,{s:mid,top:at(258),cam:[-110,210],dur:[40,58],hide:1,talk:1})}
+    if(o==='auto'){const v=(id,w,x,y=386,k={})=>add(id,w,{s:near,top:at(tall?y-20:y),cam:[x-9,x+9],dur:[15,24],talk:1,hide:1,dev:1,...k});v('radar',1.3,0);v('main',1,-228);v('space',.8,-428);v('upper',.6,-566);v('paper',dk?.5:1,204);if(this.H.scene.live.chartMini)v('chart',dk?.4:.9,385);v('air',.5,706);if(mus)v('tape',1.6,886,380);v('map',.8,931,196,{talk:0})}
+    return L}
+  pick(why){const L=this.list(),B=this.bag,p=this.shot;for(const s of L){let w=s.w/(1+(B[s.id]||0)*1.6);if(p&&s.id===p.id)w=L.length>1?0:1;if(p?.dev&&s.dev)w*=.25;if(why==='open'||why==='hop')w=/room$|room2|win1|win2|still/.test(s.id)?w:0;s.q=w}
+    let r=Math.random()*L.reduce((a,s)=>a+s.q,0),x=L.find(s=>(r-=s.q)<0)||L[0];B[x.id]=(B[x.id]||0)+1;if(Object.values(B).reduce((a,b)=>a+b,0)>14)for(const k in B)B[k]*=.4;const T=Array.isArray(x.dur)?rnd(...x.dur):x.dur;return{...x,T,t:0,flip:Math.random()<.5&&!x.dev}}
+  cut(s,now){if(now){this.set(s);return}this.tr={to:s,t:0,a:1}}
+  set(s){const S=this.H.scene;this.shot=s;if(s.flip)s.cam=[s.cam[1],s.cam[0]];S.noBoard=!!s.hide;this.H.fit();const m=S.camMax;s.c=s.cam.map(x=>cl(x,-m,m));S.cam=S.camT=s.c[0]}
+  refit(){if(this.shot){const u=this.shot;this.list().forEach(s=>{if(s.id===u.id){u.s=s.s;u.top=s.top}})}}
+  // —— 每帧 ——
+  tick(dt){if(!this.on)return;const S=this.H.scene,s=this.shot,t=performance.now();
+    if(this.tr){const q=this.tr;q.t+=dt;if(q.a){S.veil=cl(q.t/.42,0,1);if(q.t>=.46){q.a=0;q.t=0;this.set(q.to)}}else{S.veil=1-cl(q.t/.7,0,1);if(q.t>=.7){this.tr=null;S.veil=0}}}
+    if(s){s.t+=dt;const u=S.still?.5:cl(s.t/s.T,0,1);if(s.c&&s.id!=='still')S.cam=S.camT=lerp(s.c[0],s.c[1],ease(u)*.7+u*.3);
+      // 有拍子就等到拍子上再切
+      if(s.t>s.T&&!this.tr&&(!S.pulse.b?.ok||S.pulse.tick||s.t>s.T+2))this.cut(this.pick())}
+    if(this.isDark!==this.dark())this.lamps();
+    if(t>this.nextUi){this.nextUi=t+500;this.ui(t)}
+    if(t>this.hopAt)this.hop(t)}
+  // —— 巡回 ——
+  hop(t){const H=this.H,a=H.app;this.hopAt=t+this.o.every*6e4;const p=nextStop(this.o.tour,a.wd?.v,this.seen);if(!p)return;if(!this.touring){this.touring=true;Object.assign(a.view,{time:'live',wx:'live',aurora:'live',rg:'auto',rv:'',se:-1})}
+    this.seen=[p.name,...this.seen].slice(0,40);prune(30);this.cut(this.pick('hop'));H.setPlace(p,true);this.wantCap=p.name}
+  // —— 画面上的字 ——
+  build(){this.el?.remove();const c=this.cv=h('canvas'),d=this.ln=h('div'),k=this.ck=h('div.ck',c,d),m=this.cap=h('div.cap');this.el=h('div#sv',{'aria-hidden':'true'},h('div.dim'),m,k);document.body.append(this.el);this.nextUi=0;this.corner=0;this.moveAt=performance.now()+rnd(3,4.5)*6e4;this.track=null;this.key='';this.place()}
+  place(){const k=this.ck,i=this.corner%4,x=Math.round(rnd(0,10)),y=Math.round(rnd(0,10));if(!k)return;const m=(v,q)=>`calc(max(var(--u)*${v},${q}) + var(--u)*${i?x:0})`;k.style.cssText=(i===0||i===3?'left:':'right:')+m(16,'5vw')+';'+(i<2?'bottom:':'top:')+`calc(max(var(--u)*16,5.5vh) + env(safe-area-inset-${i<2?'bottom':'top'},0px) + var(--u)*${i?y:0})`;k.classList.toggle('r',i===1||i===2);this.cap.classList.toggle('top',i<2)}
+  say(a,b,ms=8000){const c=this.cap;if(!c)return;c.replaceChildren(h('div',a),b?h('div.s',b):'');c.classList.add('on');clearTimeout(this.ct);this.ct=setTimeout(()=>c.classList.remove('on'),ms)}
+  ui(t){const H=this.H,a=H.app,o=this.o,n=a.now,p=a.place,now=Date.now(),D=new Date(now),off=-D.getTimezoneOffset()*60,T=hm(now,off),night=H.scene.env?.night??1;
+    // 防烧屏：钟隔几分钟换个角，整幅画面每分钟挪一个像素
+    if(t>this.moveAt){this.moveAt=t+rnd(3.5,5)*6e4;this.ck.classList.add('off');setTimeout(()=>{if(!this.on)return;this.corner++;this.place();this.ck.classList.remove('off')},900)}
+    const m=Math.floor((t-this.t0)/6e4);if(m!==this.pm){this.pm=m;const P=[[0,0],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[2,-1],[2,0],[2,1],[2,2],[1,2],[0,2],[-1,2],[-2,2],[-2,1],[-2,0],[-2,-1],[-2,-2],[-1,-2],[0,-2],[1,-2],[2,-2]],L=P.length,i=m%(2*L-2);H.scene.shift(P[i<L?i:2*L-2-i])}
+    const big=o.clock==='big',dot=Math.floor(now/1000)%2===0;this.ck.style.display=o.clock==='off'?'none':'';
+    if(o.clock!=='off'){const k=big?innerWidth/U<300?7:9:3,q=T+big+Math.round(night*4)+U+dot;if(q!==this.key){this.key=q;paint(this.cv,T,k,{dot,night});const z=size(k);this.cv.style.width=z.w*U+'px';this.cv.style.height=z.h*U+'px'}
+      const other=n&&Math.abs(a.off-off)>=900?'　当地 '+hm(now,a.off):'';const L1=`${D.getMonth()+1}月${D.getDate()}日 星期${WEEK[D.getDay()]}`,L2=p?p.name+(n?`　${sgn(n.temp)}℃　${wxs(n.code)}`:'')+other:'';const s=big?[L1,L2]:[L1+(p&&n&&!other?'　'+sgn(n.temp)+'℃ '+wxs(n.code):''),other?L2:''];const j=s.join('|');if(j!==this.lk){this.lk=j;this.ln.replaceChildren(...s.filter(Boolean).map(x=>h('div',x)))}}
+    // 曲名、到站
+    const tr=H.sound.playing?H.sound.track:null;if(tr?.id!==this.track){this.track=tr?.id;if(tr&&!this.wantCap)this.say('♪ '+tr.name,tr.note)}
+    if(this.wantCap&&n&&p?.name===this.wantCap&&H.scene.shut<.4){this.wantCap='';this.say(p.name+'　'+hm(now,a.off),`${wx(n.code)}　${sgn(n.temp)} ℃　${n.wspd<.3?'静风':dir8(n.wdir)+'风 '+bft(n.wspd)+' 级'}　${coord(p.lat,p.lon)}`,11000)}
+    // 夜里调暗：看本机时间
+    const hr=D.getHours()+D.getMinutes()/60,dm=o.dim&&(hr>=22.5||hr<6.5);this.el.firstChild.style.opacity=dm?.26:0;
+    if(o.sleep&&!this.asleep&&t-this.t0>o.sleep*6e4)this.rest()}
+  // 定时熄灯：画面全黑、声音淡出、放开屏幕常亮，让系统自己关屏
+  rest(){this.asleep=true;this.el.classList.add('gone');this.H.sound.fade(0);this.H.wake();setTimeout(()=>{if(this.asleep)this.H.ear.kind==='own'&&this.H.sound.hush()},7000)}
+}
+// —— 直接打开就是屏保的网址 ——
+const KEYS={shots:'auto',lamp:'off',clock:'small',tour:'none',every:15,dim:true};
+export function link(o,place,view){const u=new URL(location.href);u.search='';u.hash='';const q=u.searchParams;q.set('saver','1');for(const k in KEYS){const v=o[k];if(v!==KEYS[k])q.set(k,v===true?1:v===false?0:v)}if(place)q.set('at',[place.lat.toFixed(3),place.lon.toFixed(3),place.name,place.cc||''].join(','));if(view&&view.rg!=='auto'){q.set('rg',view.rg+(view.rv?'.'+view.rv:''));if(view.se>=0)q.set('se',view.se)}return u.href}
+export function parse(){const q=new URLSearchParams(location.search);if(!q.has('saver'))return null;const o={};for(const k in KEYS)if(q.has(k)){const v=q.get(k),d=KEYS[k];o[k]=typeof d==='number'?cl(+v||d,2,240):typeof d==='boolean'?v!=='0':v}const a=(q.get('at')||'').split(','),la=+a[0],lo=+a[1],r=(q.get('rg')||'').split('.');
+  return{o,place:a.length>=3&&isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180?{lat:la,lon:lo,name:a[2].slice(0,20)||'站点',cc:/^[A-Z]{2}$/.test(a[3]||'')?a[3]:''}:null,rg:r[0]||'',rv:r[1]||'',se:q.has('se')?+q.get('se'):-1}}

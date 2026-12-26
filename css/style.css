@@ -131,3 +131,14 @@ input[type=range]::-moz-range-thumb{width:calc(var(--u)*12);height:calc(var(--u)
 #gate.wide.sm h1{font-size:calc(var(--u)*24);line-height:calc(var(--u)*30)}#gate.wide.sm h1 small{font:calc(var(--u)*10)/calc(var(--u)*15) FP10,FP12,FP12X,monospace}#gate.wide.sm .box{width:calc(var(--u)*200)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* —— 屏保 —— */
+#bar #bsv{width:calc(var(--u)*30);padding:0}#bar #bsv span{display:none}#bar.tiny #bsv{display:none}@media(min-width:620px){#bar #bsv{width:auto;flex:1 1 0;max-width:calc(var(--u)*110)}#bar #bsv span{display:inline}}
+body.saver #bar{transform:translateY(110%)}body.saver #toast{display:none}body.saver,body.saver *{cursor:none!important}
+#sv{position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden;color:#efe7d0}
+#sv .dim{position:absolute;inset:0;background:#02040a;opacity:0;transition:opacity 4s steps(24)}
+#sv.gone:after{content:"";position:absolute;inset:0;background:#000;animation:gone 6s steps(20) both}@keyframes gone{from{opacity:0}}
+#sv .ck,#sv .cap{position:absolute;text-shadow:var(--u) 0 #0a0c0d,calc(var(--u)*-1) 0 #0a0c0d,0 var(--u) #0a0c0d,0 calc(var(--u)*-1) #0a0c0d,var(--u) var(--u) #0a0c0d,calc(var(--u)*-1) var(--u) #0a0c0d,var(--u) calc(var(--u)*-1) #0a0c0d,calc(var(--u)*-1) calc(var(--u)*-1) #0a0c0d;white-space:nowrap}
+#sv .ck{display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*5);transition:opacity .8s steps(8)}#sv .ck.r{align-items:flex-end;text-align:right}#sv .ck.off{opacity:0}
+#sv .cap{left:max(calc(var(--u)*16),5vw);bottom:calc(max(var(--u)*16,5.5vh) + env(safe-area-inset-bottom,0px));opacity:0;transition:opacity .8s steps(8);max-width:90vw;white-space:normal}#sv .cap.top{bottom:auto;top:calc(max(var(--u)*16,5.5vh) + env(safe-area-inset-top,0px))}#sv .cap.on{opacity:1}#sv .cap>:first-child{font-size:calc(var(--u)*24);line-height:calc(var(--u)*30)}
+#body ol.steps{margin:calc(var(--u)*4) 0 calc(var(--u)*4) calc(var(--u)*18);padding:0;color:var(--dim,#a9b5ab)}#body ol.steps li{margin-bottom:calc(var(--u)*3)}
