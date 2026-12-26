@@ -79,7 +79,7 @@ export class Saver{
     const tr=H.sound.playing?H.sound.track:null;if(tr?.id!==this.track){this.track=tr?.id;if(tr&&!this.wantCap)this.say('♪ '+tr.name,tr.note)}
     if(this.wantCap&&n&&p?.name===this.wantCap&&H.scene.shut<.4){this.wantCap='';this.say(p.name+'　'+hm(now,a.off),`${wx(n.code)}　${sgn(n.temp)} ℃　${n.wspd<.3?'静风':dir8(n.wdir)+'风 '+bft(n.wspd)+' 级'}　${coord(p.lat,p.lon)}`,11000)}
     // 夜里调暗：看本机时间
-    const hr=D.getHours()+D.getMinutes()/60,dm=o.dim&&(hr>=22.5||hr<6.5);this.el.firstChild.style.opacity=dm?.26:0;
+    const hr=D.getHours()+D.getMinutes()/60,dm=o.dim&&(hr>=22.5||hr<6.5);this.el.firstChild.style.opacity=dm?.2:0;
     if(o.sleep&&!this.asleep&&t-this.t0>o.sleep*6e4)this.rest()}
   // 定时熄灯：画面全黑、声音淡出、放开屏幕常亮，让系统自己关屏
   rest(){this.asleep=true;this.el.classList.add('gone');this.H.sound.fade(0);this.H.wake();setTimeout(()=>{if(this.asleep)this.H.ear.kind==='own'&&this.H.sound.hush()},7000)}

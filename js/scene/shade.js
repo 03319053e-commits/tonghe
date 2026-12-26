@@ -72,7 +72,7 @@ export function interiorLUT(env,lampI=1){
 // 大面积粗糙表面抖动多一点，表盘、纸张、铭牌少抖动
 const DA=new Float32Array(64).fill(.16);DA[20]=.42;DA[21]=.34;DA[24]=.6;DA[25]=.3;DA[22]=.26;
 export function interiorCtx(env,lampI=1){ // 供逐像素与单点取色共用
-  const WI=env.wi,LI=lampI*(.38+.74*env.lampOn),AMB=.11+.10*env.wi;
+  const WI=env.wi,LI=lampI*(.38+.74*env.lampOn),AMB=.11+.10*env.wi+.07*(1-Math.min(1,lampI)); // 关了灯，眼睛适应以后多看见一点
   const tp=new Float32Array(256),wm=new Float32Array(256),sh=new Float32Array(16);
   for(let a=0;a<16;a++)for(let b=0;b<16;b++){const lw=a/15*WI,ll=b/15*LI,t=lw+ll+AMB;tp[a<<4|b]=Math.pow(t,.80)*LV*.92;wm[a<<4|b]=(ll+AMB*.35)/t*WM}
   for(let i=0;i<16;i++)sh[i]=.22+i/15*1.02;
