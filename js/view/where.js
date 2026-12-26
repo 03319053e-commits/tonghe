@@ -91,6 +91,9 @@ export const seasonsOf=(rg,v)=>seas(rg,v).map(x=>x[0]);
 // 某一天的典型气温与雪深：在几个代表日之间插值
 function clim(rg,v,lat,d){const L=seas(rg,v).map(([,q,T,sd])=>[dayOf(q,rg,v,lat,0),T,sd]).sort((a,b)=>a[0]-b[0]);if(L.length<2)return{T:L[0][1],sd:L[0][2]};let i=L.findIndex(x=>x[0]>d);if(i<0)i=0;const b=L[i],a=L[(i+L.length-1)%L.length],w=((b[0]-a[0])%365+365)%365||365,t=(((d-a[0])%365+365)%365)/w,u=t*t*(3-2*t);return{T:lerp(a[1],b[1],u),sd:lerp(a[2],b[2],u)}}
 
+// 同一个区里，雪的厚薄差得很远：没有雪深资料时按纬度和离海的方向再修一道（只是估计）
+function snowK(rg,v,la,lo){const k=(a,b,c,d)=>clamp((la-a)/b,c,d);if(rg==='japan')return(la>41.3?55:la>36&&lo<139.4+(la-37.5)*.45?(la>39?24:14):la>38.5?10:la>36?1:.2)/2;if(v==='ne')return rg==='huabei'?k(42,9,.25,1):k(39.5,3.5,.1,1.8);if(rg==='taiga'&&!v)return k(58,4,.35,1.5);if(rg==='steppe'&&v==='pr')return k(37,8,0,1.5);return 1}
+
 // 物候：展叶、变色、落叶、花期、草色、庄稼
 const bump=(d,c,w)=>{let x=Math.abs(((d-c)%365+547.5)%365-182.5);return x>w*2?0:smooth(w*2,w*.55,x)};
 export function pheno(rg,v,{lat,dN,T,elev=0}){
@@ -178,7 +181,7 @@ export function describe(p,o={},sel={}){
   const lat=own?p.lat:(LATS[rg+':'+v]??LATS[rg]??p.lat),elev=own?(p.elev||0):0,now=o.doy||1,Q=seas(rg,v),se=sel.se>=0&&sel.se<Q.length?+sel.se:-1;
   // 同一天，南半球算作半年之后；热带按当地历法
   const d=se>=0?dayOf(Q[se][1],rg,v,lat,elev):raw(rg,v)||(own&&p.lat>=0)||!own&&lat>=0&&p.lat>=0?now:own?(now+182)%365||1:p.lat>=0?now:(now+182)%365||1;
-  const c=se>=0?{T:Q[se][2],sd:Q[se][3]}:clim(rg,v,lat,d),live=own&&se<0,T=live&&o.T!=null?o.T:c.T,sd=live?(o.sd??c.sd*clamp((1.5-T)/3,0,1)):c.sd,rh=live?(o.rh??70):70;
+  const c=se>=0?{T:Q[se][2],sd:Q[se][3]}:clim(rg,v,lat,d),live=own&&se<0,T=live&&o.T!=null?o.T:c.T,sd=live?(o.sd??c.sd*snowK(rg,v,p.lat,p.lon)*clamp((1.5-T)/3,0,1)):c.sd,rh=live?(o.rh??70):70;
   const P=pheno(rg,v,{lat,dN:d,T,elev}),rain=live?(o.rain||0):P.wet>.6?5:0,wet=clamp(rain/8,0,1)*(T>1?1:0),rime=T<-12&&rh>84?1:0;
   let S=0;for(const [x,y]of[[0,0],[.5,2],[2,5],[5,8],[15,11],[40,13],[80,15]])if(sd>=x)S=y;if(sd>0&&S===0)S=1;let st=T<.5?Math.round(S*.9):T>2?Math.round(S*.3):Math.round(S*.6);if(rime)st=Math.max(st,13);if(rg==='antarctic'){S=15;st=15}
   return{rg,v,lat,lon:own?p.lon:null,dN:d,se,own,real:live&&o.sd!=null,T,sd,sg:S,st,rime,wetg:wet,...P,name:label(rg,v),seed:own?Math.abs(Math.round(p.lat*131)*7919+Math.round(p.lon*131))%99991:4242}}

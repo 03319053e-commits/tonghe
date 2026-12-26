@@ -64,7 +64,7 @@ const T={
   // 主来源不可用、存档又超过一个半小时，就换 MET Norway 顶上
   fc:async(p,ok)=>{let r,why='';try{r=await D.forecast(p);if(r.stale){why=r.err;if(Date.now()-r.t>54e5)throw Error(why)}}catch(e){why=e.message;const v=await D.standby(p,app.off).catch(()=>null);if(v)r={v,t:Date.now(),alt:true};else if(!r){if(ok())app.err=why;throw e}}
     if(!ok())return;app.fc=r.v;app.now=D.nowFrom(r.v);app.fcAlt=!!r.alt;app.fcStale=!!r.stale;app.fcWhy=why;app.fcAt=r.t;app.err='';applyView();flaps();if(moved){moved=false;setTimeout(()=>scene.crew.event('move'),1500)}},
-  obs:(p,ok)=>D.observe(p).then(r=>{if(ok())app.obs=r}),met:(p,ok)=>D.metNo(p).then(r=>{if(ok())app.met=r}),
+  obs:(p,ok)=>D.observe(p).then(r=>{if(!ok())return;app.obs=r;if(r?.aws?.sn)View.sync()}),met:(p,ok)=>D.metNo(p).then(r=>{if(ok())app.met=r}),
   air:(p,ok)=>D.air(p).then(r=>{if(ok()){app.air=r;app.airErr=''}}).catch(e=>{if(ok())app.airErr=e.message;throw e}),
   upper:(p,ok)=>D.upper(p).then(r=>{if(ok()){app.up=r;app.upErr=''}}).catch(e=>{if(ok())app.upErr=e.message;throw e}),
   field:(p,ok)=>D.field(p).then(r=>{if(ok()){app.fd=r;app.fdErr='';app.mini=PB.mini(app)}}).catch(e=>{if(ok())app.fdErr=e.message;throw e}),
@@ -104,7 +104,7 @@ const View={key:'',tk:'',id:0,until:0,S:null,
   hold(){if(this.S&&app.view.rg!=='auto'&&app.view.se>=0)return;this.until=Date.now()+5000;this.key='';this.id++;if(scene.L)scene.shutter(1);clearTimeout(this.tm);this.tm=setTimeout(()=>this.sync(),5100)},
   spec(){const p=app.place,v=app.view,n=app.now,d=loc(Date.now(),app.off),doy=Math.floor((Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-Date.UTC(d.getUTCFullYear(),0,1))/864e5)+1;let T=n?.temp??null,rain=null;const H=app.fc?.hourly;
     if(H?.time){let b=H.time.findIndex(t=>t>Date.now()/1000);if(b<0)b=H.time.length;const cut=(a,k)=>(a||[]).slice(Math.max(0,b-k),b).filter(x=>x!=null),t=cut(H.temperature_2m,48),q=cut(H.precipitation,18);if(t.length>5)T=t.reduce((a,c)=>a+c,0)/t.length;if(q.length)rain=q.reduce((a,c)=>a+c,0)}
-    return describe({lat:p.lat,lon:p.lon,cc:p.cc,elev:n?.elev??null},{doy,T,rain,sd:n?.snowDepth!=null?n.snowDepth*100:null,rh:n?.rh},{rg:v.rg,v:v.rv,se:v.se})},
+    return describe({lat:p.lat,lon:p.lon,cc:p.cc,elev:n?.elev??null},{doy,T,rain,sd:app.obs?.aws?.sn?.cm??(n?.snowDepth!=null?n.snowDepth*100:null),rh:n?.rh},{rg:v.rg,v:v.rv,se:v.se})},
   sync(){if(!app.place||!scene.L)return;const v=app.view;if(!app.now&&Date.now()<this.until&&!(v.rg!=='auto'&&v.se>=0))return;const S=this.spec(),f=x=>x.toFixed(1);this.S=app.scn=S;
     const key=[S.rg,S.v,S.own?S.seed:0,f(S.leaf),f(S.turn),f(S.fresh),f(S.green),f(S.bloom),f(S.plum),S.crop,f(S.ice),f(S.wet),Math.round(S.dN/10)].join(),pal=()=>palette(S.rg,S.v,S,{wet:S.wetg}),air={tint:TINT[S.rg],hz:HAZE[S.rg]},tk=[S.sg,S.st,f(S.wetg)].join();
     if(key===this.key){if(tk!==this.tk&&scene.S&&!scene.nx){this.tk=tk;scene.tint(S,pal(),air)}else if(scene.S)scene.S.T=S.T;return}
