@@ -22,12 +22,12 @@ export class Clouds{
       const cols=[];for(let i=0;i<6;i++){const t=i/5;const c=[0,1,2].map(j=>{const base=env.fog[j]*.55+env.mid[j]*.45;return base*(1-.24*(1-t)*(.4+.6*(1-env.night)))+env.key[j]*.22*t*(1-env.night*.7)+(env.glow?[20,12,4][j]*env.glow*(1-t):0)});cols.push(c)}
       for(let y=0;y<H;y++){const fade=cl(y/16,0,1)*cl((H-y)/46,0,1);for(let x=0;x<W;x++){const v=(f[y*W+x]-th)*4.2*fade;const b=B4[(y&3)*4+(x&3)];const al=cl(v,0,1)*(.42+.38*cov);const st=Math.floor(al*12+b*.999)/12;if(st<=0)continue;const up=f[Math.max(0,y-3)*W+x];const t=cl(.5+(f[y*W+x]-up)*7,0,1)*5;const ci=cl(Math.floor(t+b),0,5);const c=cols[ci];d[y*W+x]=(Math.round(st*255)<<24)|(cl(c[2]|0,0,255)<<16)|(cl(c[1]|0,0,255)<<8)|cl(c[0]|0,0,255)}}
       g.putImageData(im,0,0)})}
-  draw(ctx,V,top,camW,dt,wind){this.x[0]+=dt*(.5+wind*.16);this.x[1]+=dt*(1+wind*.34);[[0,.01,84],[1,.025,104]].forEach(([k,p,y])=>{let x=-(((this.x[k]+camW*p)%this.W)+this.W)%this.W;x=Math.round(x);for(;x<V;x+=this.W)ctx.drawImage(this.c[k][0],x,y-top)})}
+  draw(ctx,V,top,camW,dt,wind,rq=Math.round){this.x[0]+=dt*(.5+wind*.16);this.x[1]+=dt*(1+wind*.34);[[0,.01,84],[1,.025,104]].forEach(([k,p,y])=>{let x=-(((this.x[k]+camW*p)%this.W)+this.W)%this.W;x=rq(x);for(;x<V;x+=this.W)ctx.drawImage(this.c[k][0],x,y-top)})}
 }
 export class FogBank{
   constructor(){this.W=512;this.H=64;const a=this.f=new Float32Array(this.W*this.H);for(let y=0;y<this.H;y++)for(let x=0;x<this.W;x++)a[y*this.W+x]=tfbm(x/this.W*7,y/22,7,77,4);[this.c,this.g]=mk(this.W,this.H);this.x=0}
   shade(env){const {W,H}=this,im=this.g.createImageData(W,H),d=new Uint32Array(im.data.buffer);const amp=cl(.10+env.haze*.15,0,.8);for(let y=0;y<H;y++){const e=Math.sin(Math.PI*y/(H-1));const c=skyRow(env,250+y*.8).map((v,i)=>v*.5+env.fog[i]*.5);for(let x=0;x<W;x++){const v=cl((this.f[y*W+x]-.34)*2.4,0,1)*e*amp*14,f=Math.floor(v),q=(f+((v-f)>B4[(y&3)*4+(x&3)]?1:0))/14;if(q>0)d[y*W+x]=(Math.round(q*255)<<24)|(cl(c[2]|0,0,255)<<16)|(cl(c[1]|0,0,255)<<8)|cl(c[0]|0,0,255)}}this.g.putImageData(im,0,0)}
-  draw(ctx,V,y,camW,p,k){let x=-(((this.x*k+camW*p+k*137)%this.W)+this.W)%this.W;x=Math.round(x);for(;x<V;x+=this.W)ctx.drawImage(this.c,x,y)}
+  draw(ctx,V,y,camW,p,k,rq=Math.round){let x=-(((this.x*k+camW*p+k*137)%this.W)+this.W)%this.W;x=rq(x);for(;x<V;x+=this.W)ctx.drawImage(this.c,x,y)}
 }
 export class Aurora{
   constructor(){this.t=0;this.last=-1}
@@ -41,13 +41,13 @@ export class Precip{
   constructor(){this.R=rng(9);this.fl=[];for(let i=0;i<1500;i++)this.fl.push({x:this.R()*900,y:this.R()*300,d:Math.floor(this.R()*5),v:.8+this.R()*.5,w:this.R()*6.28,q:this.R()});this.fl.sort((a,b)=>a.q-b.q);
     this.P=[.12,.2,.34,.5,.8];this.S=[9,14,22,33,52]}
   // n: 可见粒子数；wind: 有符号横风 m/s；kind: snow/rain/sleet
-  draw(ctx,V,top,camW,dt,time,o,layers){const {n,wind,kind,env}=o;const W=900,H=262,Y0=96;const N=Math.min(this.fl.length,n|0);
+  draw(ctx,V,top,camW,dt,time,o,layers){const {n,wind,kind,env,rq}=o;const W=900,H=262,Y0=96;const N=Math.min(this.fl.length,n|0);
     const base=[0,1,2].map(i=>cl(env.fog[i]*.35+[235,241,248][i]*(.34+.66*(1-env.night*.62)),0,255));
     for(const L of layers){const p=this.P[L];const c=base.map((v,i)=>lerp(env.fog[i],v,.42+L*.145));const rain=kind==='rain'||(kind==='sleet'&&L%2===0);
       ctx.fillStyle=rain?rgba(c,.30+L*.07):rgba(c,.62+L*.09);
       for(let i=0;i<N;i++){const f=this.fl[i];if(f.d!==L)continue;const sp=this.S[L]*f.v*(rain?7.5:1);f.y+=sp*dt;f.x+=(wind*(rain?5.5:3.4)*(.35+p)+(rain?0:Math.sin(time*1.1+f.w)*3.5))*dt;if(f.y>H){f.y-=H;f.x=this.R()*W}
-        const x=Math.round(((f.x-camW*p)%W+W)%W-40),y=Math.round(f.y+Y0-top);if(x>=V||x<-8)continue;
-        if(rain){const l=3+L;const sl=cl(wind*.09,-1.2,1.2);for(let k=0;k<l;k++)ctx.fillRect(Math.round(x+sl*k),y+k,1,1)}
+        const x=rq(((f.x-camW*p)%W+W)%W-40),y=rq(f.y+Y0-top);if(x>=V||x<-8)continue;
+        if(rain){const l=3+L;const sl=cl(wind*.09,-1.2,1.2);for(let k=0;k<l;k++)ctx.fillRect(x+Math.round(sl*k),y+k,1,1)}
         else{const st=Math.abs(wind)>9&&L>1?2+(L>3?1:0):1,sz=L>3?(f.q*97%1<.5?3:2):L>2?2:1;ctx.fillRect(x,y,sz+st-1,sz);if(sz===3){ctx.clearRect}}}}
   }
 }
@@ -55,9 +55,9 @@ export class Steam{
   constructor(src){this.src=src;this.p=[];this.R=rng(4)}
   step(dt,wind){for(const s of this.src){s.t=(s.t||0)-dt;if(s.t<=0){s.t=s.every*(.8+this.R()*.4);this.p.push({s,x:s.x+(this.R()-.5)*s.w,y:s.y,a:0,l:s.life*(.8+this.R()*.4),r:s.r})}}
     this.p=this.p.filter(q=>q.a<q.l);for(const q of this.p){q.a+=dt;const u=q.a/q.l;q.y-=dt*q.s.up*(1-u*.55);q.x+=dt*(wind*.55*(.25+u)+q.s.dx)}}
-  draw(ctx,toX,top,wind,env,p0=0,p1=1){if(!this.p.length)return;
+  draw(ctx,toX,top,wind,env,p0=0,p1=1,rq=Math.round){if(!this.p.length)return;
     const c=[0,1,2].map(i=>cl(env.fog[i]*.62+(env.key[i]*.24+env.amb[i]*.26)*(1-env.night*.3)+(env.night>.5?[14,9,3][i]:0),0,255));const cs=c.map(v=>Math.min(255,Math.round(v/8)*8));
-    for(const q of this.p){if(q.s.p<p0||q.s.p>=p1)continue;const u=q.a/q.l;const r=Math.max(2,Math.round((q.r+u*q.s.grow)/2)*2);const amp=Math.round((q.s.amp*(1-u)*Math.min(1,u*6+.25))*8)/8;if(amp<=0)continue;const im=glow(r,cs,.75,amp);ctx.drawImage(im,Math.round(toX(q.x,q.s.p)-r),Math.round(q.y-r-top))}}
+    for(const q of this.p){if(q.s.p<p0||q.s.p>=p1)continue;const u=q.a/q.l;const r=Math.max(2,Math.round((q.r+u*q.s.grow)/2)*2);const amp=Math.round((q.s.amp*(1-u)*Math.min(1,u*6+.25))*8)/8;if(amp<=0)continue;const im=glow(r,cs,.75,amp);ctx.drawImage(im,toX(q.x,q.s.p)-r,rq(q.y-top)-r)}}
 }
 // 转台抛物面天线：每像素解析求交，平滑转动
 export class Dish{

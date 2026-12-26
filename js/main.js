@@ -138,13 +138,16 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 function tap(x,y){if(document.body.classList.contains('quiet')){document.body.classList.remove('quiet');return}if(!powered)return;const k=scene.hit(x,y);if(k==='cat'){const c=scene.kitty;c.st='up';c.t=9;c.love=2.2;sound.sfx('meow');scene.crew.tap('cat');return}if(k?.startsWith('p:')){scene.crew.tap(k.slice(2));return}if(k){scene.hl=k;setTimeout(()=>{scene.hl=null},260);setTimeout(()=>ui.open(k),110)}}
 
 // ================= 主循环 =================
-let lt=0,acc=0,slow=0;
-function loop(t){requestAnimationFrame(loop);ear.tick(t);if(saver.asleep&&t-lt<1000)return;const dt=t-lt;const busy=scene.drag||Math.abs(scene.camT-scene.cam)>.5;const small=innerWidth<=700&&openId;const gap=busy?14:small?95:slow>40?62:slow<14&&scene.pulse.on?30:40;if(dt<gap)return;lt=t;acc+=dt;scene.playing=sound.playing;if(sound.on){scene.vu=sound.vu();const e=sound.time();scene.progress=e[1]?e[0]/e[1]:0;scene.counter=Math.floor(e[0]/60)+':'+pad(Math.floor(e[0]%60))}const a=performance.now();saver.tick(Math.min(.12,dt/1000));const ps=scene.dev.sweep;if(powered&&scene.crew)scene.crew.update(Math.min(.12,dt/1000),crewView()&&!document.body.classList.contains('quiet'));scene.frame(Math.min(.12,dt/1000));if(scene.hl&&powered)scene.dev.mark(scene.ctx,scene.hl,scene.time);const c=performance.now()-a;slow=lerp(slow,c,.05);if(powered&&ps>6&&scene.dev.sweep<1)sound.sfx('ping',.7)}
+let lt=0,acc=0,slow=0,lag=1,lagT=0,lag0=0;
+// 平移时跟不上就把格子画粗一点；画粗了也没变快，说明屏幕本来就只刷这么快，恢复原样，不再试
+function pace(t,dt,want){if(scene.q<2||dt>200){lag=1;lagT=t;return}lag=lerp(lag,dt/want,.05);if(t-lagT<2600)return;if(lag0){if(lag>lag0*.85){scene.qk=pace.k;pace.off=true}lag0=0;lag=1;lagT=t;return}
+  if(!pace.off&&(lag>1.6||slow>26)&&scene.qk>.03){pace.k=scene.qk;lag0=slow>26?9:lag;scene.qk*=.4;lag=1;lagT=t}}
+function loop(t){requestAnimationFrame(loop);ear.tick(t);if(saver.asleep&&t-lt<1000)return;const dt=t-lt;const busy=scene.drag||Math.abs(scene.camT-scene.cam)>.04;const small=innerWidth<=700&&openId;const glide=scene.glide&&!saver.asleep,gap=busy||glide&&slow<7&&!scene.touch||scene.fk>0&&!scene.glide?14:small?95:slow>40?62:glide||slow<14&&scene.pulse.on?30:40;if(dt<gap)return;pace(t,dt,gap<20?16.7:33.4);lt=t;acc+=dt;scene.playing=sound.playing;if(sound.on){scene.vu=sound.vu();const e=sound.time();scene.progress=e[1]?e[0]/e[1]:0;scene.counter=Math.floor(e[0]/60)+':'+pad(Math.floor(e[0]%60))}const a=performance.now();saver.tick(Math.min(.12,dt/1000));const ps=scene.dev.sweep;if(powered&&scene.crew)scene.crew.update(Math.min(.12,dt/1000),crewView()&&!document.body.classList.contains('quiet'));scene.frame(Math.min(.12,dt/1000));if(scene.hl&&powered)scene.dev.mark(scene.ctx,scene.hl,scene.time);const c=performance.now()-a;slow=lerp(slow,c,.05);if(powered&&ps>6&&scene.dev.sweep<1)sound.sfx('ping',.7)}
 let fitH=0;
 function fit(){fitH=innerHeight;setU();{const b=$('#bar').classList,n=innerWidth/U;b.toggle('tight',n<318);b.toggle('tiny',n<276)}const g=$('#gate'),wu=innerWidth/U;if(g){g.classList.toggle('wide',innerHeight/U<385&&wu>370);g.classList.toggle('sm',wu<440)}const s=$('#stage');if(saver.on)saver.refit();scene.resize(s.clientWidth,s.clientHeight,window.devicePixelRatio||1,saver.on?0:$('#bar').offsetHeight,saver.frame())}
 
 // ================= 屏保 =================
-const saver=new Saver({scene,sound,ear,app,close:()=>ui.close(),ready:m=>powered&&(m||!openId),fit:()=>fit(),wake:()=>Full.wake(),full:Full,setPlace,world:()=>need('world'),onstop(){applyView();if(openId)ui.open(openId,true)}});
+const saver=new Saver({scene,sound,ear,app,close:()=>ui.close(),ready:m=>powered&&(m||!openId),fit:()=>fit(),wake:()=>Full.wake(),full:Full,setPlace,world:()=>need('world'),flaps:()=>flaps(),onstop(){applyView();if(openId)ui.open(openId,true)}});
 ear.onchange=lost=>{if(lost)toast(ear.err,5000);if(openId==='saver')open?.update?.(true)};
 
 // ================= 合闸 =================
@@ -155,7 +158,7 @@ async function boot(){setU();buildChrome();const log=$('#log'),say=s=>{log.appen
   const SU=saverUrl();const sv=SU?.place||D.store.get('place');const p0=sv||guess();if(SU){Object.assign(saver.o,SU.o);if(SU.rg){app.view.rg=SU.rg;app.view.rv=SU.rv}app.view.se=SU.se}D.prune();say('读取场景……');
   const fonts=Promise.all(['12px FP12','10px FP10','8px FP8'].map(f=>document.fonts.load(f,'雷达07'))).catch(()=>{});
   let d;try{d=await loadScene('assets/scene.bin')}catch(e){say('场景文件没有读到，请刷新重试。');throw e}await fonts;
-  scene.power=0;scene.lampI=.04;const s0=A.sun(Date.now(),p0.lat,p0.lon);scene.cur={elev:s0.elev,cloud:.8,vis:16,precip:.1,moon:0};scene.want={...scene.cur};scene.now=()=>Date.now();scene.init(d);scene.pulse.ear=ear;scene.onShut=to=>powered&&sound.sfx('shutter',to);scene.still=matchMedia('(prefers-reduced-motion:reduce)').matches;scene.crew=new Crew(scene,crewCtx,voice);scene.dev.onFlap=n=>powered&&sound.sfx('flap',n);fit();input();setPlace(p0,!!SU);
+  scene.power=0;scene.lampI=.04;const s0=A.sun(Date.now(),p0.lat,p0.lon);scene.cur={elev:s0.elev,cloud:.8,vis:16,precip:.1,moon:0};scene.want={...scene.cur};scene.now=()=>Date.now();scene.init(d);scene.pulse.ear=ear;scene.onShut=to=>powered&&sound.sfx('shutter',to);scene.still=matchMedia('(prefers-reduced-motion:reduce)').matches;scene.touch=matchMedia('(pointer:coarse)').matches;scene.crew=new Crew(scene,crewCtx,voice);scene.dev.onFlap=n=>powered&&sound.sfx('flap',n);fit();input();setPlace(p0,!!SU);
   $('#gname').textContent=p0.name;$('#gate').classList.add('ok');$('#knife').disabled=false;$('#mute').disabled=false;requestAnimationFrame(loop);window.ready=1;if(SU){powerUp(false,1);saver.start({by:'url',full:false})}
   say('连接气象接口……');await need('fc');tell();boot.tell=()=>{if(powered)return;log.lastElementChild?.remove();say('连接气象接口……');need('fc').then(()=>{log.lastElementChild?.remove();tell()})};}
 $('#knife').onclick=()=>powerUp(true);$('#mute').onclick=()=>powerUp(false);$('#gchg').onclick=()=>{ui.open('station')};
@@ -163,7 +166,8 @@ D.bus.addEventListener('feed',()=>{scene.live.feeds=D.FEEDS.map(f=>f.ok);if(open
 // 手机弹出键盘只改变高度，这时不重排；关面板时再补一次
 let rz=0,lw=innerWidth;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const w=innerWidth!==lw;if(!w&&openId==='station')return;lw=innerWidth;fit();if(openId&&w&&openId!=='station'){const y=$('#body').scrollTop;ui.open(openId,true);$('#body').scrollTop=y}},120)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!sound.playing)sound.hush()}else{sound.wake();Full.wake();if(app.place)refresh()}});
-setInterval(()=>{if(document.hidden||!app.place)return;flaps();applyView();live()},30000);setInterval(()=>{if(!document.hidden&&app.place)refresh()},6e4);
+{const beat=()=>{setTimeout(beat,3e4-Date.now()%3e4+30);if(document.hidden||!app.place)return;flaps();applyView();live()};setTimeout(beat,3e4-Date.now()%3e4+30)} // 对着整分走，翻牌屏和钟一起翻
+setInterval(()=>{if(!document.hidden&&app.place)refresh()},6e4);
 const oldSet=ui.setPlace;ui.setPlace=p=>{oldSet(p);const g=$('#gname');if(g){g.textContent=p.name;boot.tell?.()}};
 window.__st={app,scene,sound,ui,ear,saver};
 boot();

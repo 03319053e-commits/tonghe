@@ -36,13 +36,13 @@ export class Crew{
     this.gap-=dt;if(this.gap>0)return;
     if(this.q.length){const l=this.q.shift();const g=this.S.ctx;const V=this.view?this.view[1]-this.view[0]:this.S.V;const L=wrap(g,l.s,Math.min(V-34,172));this.cur={...l,L,n:0,len:[...l.s].length,hold:.9+[...l.s].length*.075};this.cur.s=[...l.s];if(l.k)this.remember(l.k.id);this.face(l.w);if(l.w==='cat'){const k=this.S.kitty;if(/喵|咪/.test(l.s)){k.st='up';k.t=8}}this.log.push({w:l.w,s:l.s,t:Date.now()});if(this.log.length>40)this.log.shift();this.onlog?.();return}
     if(this.on){const t=this.pick();if(t)this.start(t);else this.gap=20}}
-  draw(g){const c=this.cur;if(!c)return;const S=this.S,a=S.person(c.w),P=BY[c.w];if(!a)return;const [L,R]=this.view||[0,S.V];g.font='12px FP12,FP12X,monospace';const nm=P.call,W=Math.max(...c.L.map(s=>Math.round(g.measureText(s).width)));g.font='10px FP10,FP12,FP12X,monospace';const nw=Math.round(g.measureText(nm).width)+8,w=Math.max(W+13,nw+14),h=c.L.length*LH+8;
-    const off=a.x<L+4?-1:a.x>R-4?1:0;let x=off<0?L+9:off>0?R-w-9:Math.round(cl(a.x-w*.42,L+5,R-w-5)),y=Math.round(off?S.H*.5-h/2:a.y-h-8);y=Math.max(y,14);
+  draw(g){const c=this.cur;if(!c)return;const S=this.S,a=S.person(c.w),P=BY[c.w];if(!a)return;S.home();const [L,R]=this.view||[0,S.V];g.font='12px FP12,FP12X,monospace';const nm=P.call,W=Math.max(...c.L.map(s=>Math.round(g.measureText(s).width)));g.font='10px FP10,FP12,FP12X,monospace';const nw=Math.round(g.measureText(nm).width)+8,w=Math.max(W+13,nw+14),h=c.L.length*LH+8;
+    const off=a.x<L+4?-1:a.x>R-4?1:0;let x=off<0?L+9:off>0?R-w-9:S.rq(cl(a.x-w*.42,L+5,R-w-5)),y=Math.round(off?S.H*.5-h/2:a.y-h-8);y=Math.max(y,14);
     const F=(c2,X,Y,A,B)=>{g.fillStyle=c2;g.fillRect(X,Y,A,B)};
     F('rgba(6,8,9,.38)',x+2,y+3,w,h);F('#16130e',x-1,y,w+2,h);F('#16130e',x,y-1,w,h+2);F('#efe7d0',x,y,w,h);F('#fffaea',x+1,y,w-2,1);F('#fffaea',x,y+1,1,h-2);F('#c6bb98',x+1,y+h-1,w-2,1);F('#c6bb98',x+w-1,y+1,1,h-2);
     // 尾巴：指向说话的人；人在画面外时指向那一侧
     if(off){for(let i=0;i<6;i++){const k=6-i,X=off<0?x-2-i:x+w+1+i,Y=y+(h>>1);F('#16130e',X,Y-k,1,k*2+1);if(k>1)F(i?'#efe7d0':'#efe7d0',X,Y-k+1,1,k*2-1)}F('#efe7d0',off<0?x-1:x+w,y+(h>>1)-5,1,11)}
-    else{const tx=Math.round(cl(a.x,x+9,x+w-10)),d=cl(a.x-tx,-6,6);for(let i=0;i<7;i++){const k=6-i,X=Math.round(tx+d*i/7);F('#16130e',X-k-1,y+h+i,k*2+3,1);F('#efe7d0',X-k,y+h+i-1,k*2+1,1)}}
+    else{const tx=x+Math.round(cl(a.x-x,9,w-10)),d=cl(a.x-tx,-6,6);for(let i=0;i<7;i++){const k=6-i,X=tx+Math.round(d*i/7);F('#16130e',X-k-1,y+h+i,k*2+3,1);F('#efe7d0',X-k,y+h+i-1,k*2+1,1)}}
     // 名牌
     F('#16130e',x+5,y-9,nw+2,13);F(P.c,x+6,y-8,nw,11);F('rgba(255,255,255,.28)',x+6,y-8,nw,1);text(g,nm,x+10,y-8,'#fff8e6',10);
     let n=Math.floor(c.n);c.L.forEach((s,i)=>{const q=[...s],t=q.slice(0,Math.max(0,n)).join('');n-=q.length;if(t)text(g,t,x+7,y+5+i*LH,'#231d14',12)})}

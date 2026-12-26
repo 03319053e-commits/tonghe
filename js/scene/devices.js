@@ -78,9 +78,9 @@ export class Devices{
     // —— 磁带机 ——
     this.tape(ctx,t,dt,sx);
     // —— 气球 ——
-    {const [x,y]=A.balloon,B=S.L.balloon,bx=Math.sin(t*.42)*5+Math.sin(t*.9)*1.6,by=Math.sin(t*.7)*2.4;const X=sx(x),Y=y-top,cx=X+Math.round(bx),cy=Math.round(322-top+by);if(X>-60&&X<V+60){ctx.fillStyle=P(M.PAPER,11,11,12);const y1=cy+34;for(let k=0;k<=Y-y1;k++){const u=k/(Y-y1);ctx.fillRect(Math.round(lerp(cx,X,u)+Math.sin(u*3.14)*2),y1+k,1,1)}ctx.drawImage(B.c,cx-B.ox,cy-B.oy)}}
+    {const [x,y]=A.balloon,B=S.L.balloon,bx=Math.sin(t*.42)*5+Math.sin(t*.9)*1.6,by=Math.sin(t*.7)*2.4;const X=sx(x),Y=y-top,cx=X+S.rq(bx),cy=S.rq(322-top+by);if(X>-60&&X<V+60){ctx.fillStyle=P(M.PAPER,11,11,12);const y1=cy+34;for(let k=0;k<=Y-y1;k++){const u=k/(Y-y1);ctx.fillRect(S.rq(lerp(cx,X,u)+Math.sin(u*3.14)*2),y1+k,1,1)}ctx.drawImage(B.c,cx-B.ox,cy-B.oy)}}
     // —— 茶杯热气 ——
-    {const [x,y]=A.tea,X=sx(x),Y=y-top;for(let i=0;i<7;i++){const u=((t*.35+i/7)%1);ctx.fillStyle=`rgba(230,236,236,${(.30*(1-u)).toFixed(2)})`;ctx.fillRect(X+Math.round(Math.sin(u*7+i*2+t*.6)*2.2),Y-Math.round(u*15),1,2)}}}
+    {const [x,y]=A.tea,X=sx(x),Y=y-top;for(let i=0;i<7;i++){const u=((t*.35+i/7)%1);ctx.fillStyle=`rgba(230,236,236,${(.30*(1-u)).toFixed(2)})`;ctx.fillRect(X+S.rq(Math.sin(u*7+i*2+t*.6)*2.2),Y-S.rq(u*15),1,2)}}}
   radar(ctx,t,dt,sx){const S=this.S,[x,y]=S.A.screens.radar,X=sx(x),Y=y-S.top;if(X>S.V||X+60<0||S.power<.35)return;this.sweep=(this.sweep+dt*1.05)%6.28319;const k=Math.floor(t*15);if(k!==this.rk){this.rk=k;const d=new Uint32Array(this.rpI.data.buffer),g=S.live.radar?.scope,sw=this.sweep;
       for(let j=0;j<60;j++)for(let i=0;i<60;i++){const u=i-29.5,v=29.5-j,r=Math.hypot(u,v),o=j*60+i;if(r>29.6){d[o]=0;continue}let a=Math.atan2(u,v);if(a<0)a+=6.28319;let df=sw-a;if(df<0)df+=6.28319;const af=Math.exp(-df*.55);let c=[5+af*10,20+af*26,14+af*12];if(Math.abs(r-9.8)<.5||Math.abs(r-19.6)<.5||r>28.6)c=[14,62,38];if((i===29||i===30)||(j===29||j===30))c=[12,44,28];if(g){const q=g[o];if(q===255){if(((i+j)&3)===0)c=[24,30,34]}else if(q>0){const w=dbzColor(q-32),m=.38+.62*af;c=w.map((v,e)=>c[e]*.2+v*m)}}if(df<.05)c=[150,255,170];d[o]=(255<<24)|((c[2]|0)<<16)|((c[1]|0)<<8)|(c[0]|0)}
       this.rp[1].putImageData(this.rpI,0,0)}
