@@ -1,5 +1,5 @@
 // 面板（一）：综合实况、自记仪器、电传天气报、预警电话
-import {h,put,add,Px,tx,tw,ln,disc,btn,plate,head,drawIcon,iconCanvas,toast,U} from './dom.js';
+import {h,put,add,Px,tx,tw,ln,disc,btn,plate,head,drawIcon,iconCanvas,toast} from './dom.js';
 import {wx,wxs,icon,dir8,dir16,bft,bftName,sgn,span,num,visText,hm,md,wk,ago,coord,pad,loc,isRain,isSnow} from '../data/words.js';
 import {wxText} from '../data/metar.js';
 import {metNow,officialAlerts} from '../data/api.js';
@@ -14,7 +14,7 @@ export const main={id:'main',title:'综合实况台',build(app,ui){const el=h('d
     const d=app.fc.daily,off=n.off,di=d.time.findIndex((t,i)=>loc(t*1000,off).getUTCDate()===loc(Date.now(),off).getUTCDate()&&Math.abs(t*1000-Date.now())<2*864e5);const c=h('canvas');c.width=c.height=16;drawIcon(c.getContext('2d'),icon(n.code,!n.isDay),0,0,'#ffb347');c.style.cssText=`width:calc(var(--u)*48);height:calc(var(--u)*48);flex:none`;c.setAttribute('aria-hidden','true');
     add(el,h('div.crt',h('div.row.nw',{style:'justify-content:space-between'},h('div.l',p.name),h('div.d',hm(Date.now(),off)+' '+wk(Date.now(),off))),
       h('div.s.d',[p.country,p.admin].filter(Boolean).join(' · ')+(p.country?' · ':'')+coord(p.lat,p.lon)+' · 海拔 '+num(n.elev)+' 米'),
-      h('div.row.nw',{style:'margin:calc(var(--u)*5) 0;gap:calc(var(--u)*10)'},c,h('div.x4.l',sgn(n.temp)),h('div.x2','℃'),h('div.grow',{style:'text-align:right'},h('div.l',wx(n.code)),h('div','体感 '+sgn(n.feels)))),
+      h('div.nowt',c,h('div.x4.l',sgn(n.temp)),h('div.x2','℃'),h('div.w',h('div.l',wx(n.code)),h('div','体感 '+sgn(n.feels)))),
       di>=0?h('div',(app.fcAlt?'今天余下时段 ':'今日 ')+span(d.temperature_2m_min[di],d.temperature_2m_max[di])+' ℃，降水 '+num(d.precipitation_sum[di],1)+' mm'):null,
       h('div.s.d',app.fcAlt?'Open-Meteo：'+(app.fcWhy||'暂不可用')+'。现在显示的是挪威气象研究所的预报值，'+hm(n.t,off)+'（当地）':app.fcStale?'接口暂不可用（'+(app.fcWhy||'连接失败')+'）。这是 '+md(n.t,off)+' '+hm(n.t,off)+'（当地）存下的资料，不是现在':'资料时刻 '+hm(n.t,off)+'（当地），每 15 分钟更新一次')));
     const tr=n.dp3==null?'':n.dp3>.4?'，3 小时升 '+n.dp3.toFixed(1):n.dp3<-.4?'，3 小时降 '+(-n.dp3).toFixed(1):'，近 3 小时平稳';

@@ -170,6 +170,6 @@ export class Scene{
     return null}
   devRect(k){const A=this.A,V=this.V;if(A.dev[k]){const [a,b,w,h]=A.dev[k];return[this.sx(a,PC),b-this.top,w,h]}if(k==='map'){const m=A.map;return[this.sx(m[0]-6,1),m[1]-8-this.top,m[2]+12,m[3]+30]}if(k==='board')return[this.sx(-101,1.25),88-this.top+this.boardDy,202,46];if(k==='clocks')return[this.sx(-568,1),152-this.top,184,54];if(k==='cat')return[this.sx(A.cat[0]-14,PC),A.cat[1]-13-this.top,28,14];return null}
   // 让某台仪器进入画面中央
-  // d：面板靠边停时让出的半宽（场景像素）。返回面板该不该停在左边
-  focus(k,d=0){const A=this.A;let X=null,q=1;if(A.dev[k]){const [a,,w]=A.dev[k];X=a+w/2}else if(k==='map'){X=(A.map[0]+A.map[2]/2)*PC;q=PC}else if(k==='clocks'){X=-476*PC;q=PC}else if(k==='board')X=0;else if(k==='window'){this.camT=d?cl(this.camT,-60,520):cl(this.camT,-380,380);return false}if(X===null)return false;const L=d>0&&X+d*q>this.camMax;this.camT=cl(X+(L?-d:d)*q,-this.camMax,this.camMax);return L}
+  // d：面板靠边停时让出的半宽（场景像素）；side：面板已经停在左边（true）或右边（false），不给就自己定。返回面板该不该停在左边
+  focus(k,d=0,side){const A=this.A;let X=null,q=1;if(A.dev[k]){const [a,,w]=A.dev[k];X=a+w/2}else if(k==='map'){X=(A.map[0]+A.map[2]/2)*PC;q=PC}else if(k==='clocks'){X=-476*PC;q=PC}else if(k==='board')X=0;else if(k==='window'){this.camT=d?cl(this.camT,-60,520):cl(this.camT,-380,380);return false}if(X===null)return false;const L=side??(d>0&&X+d*q>this.camMax);this.camT=cl(X+(L?-d:d)*q,-this.camMax,this.camMax);return L}
 }

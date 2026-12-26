@@ -1,5 +1,5 @@
 // 面板（二）：气象雷达、天气图、高空探测
-import {h,put,add,Px,tx,tw,msg,ln,disc,btn,plate,head,U} from './dom.js';
+import {h,put,add,Px,tx,tw,msg,ln,disc,btn,plate,head,PU} from './dom.js';
 import {dir8,dir16,num,sgn,hm,md,wk,loc,pad,visText} from '../data/words.js';
 import * as RD from '../data/radar.js';
 import {geo,places,aeqd,inv} from '../data/geo.js';
@@ -16,7 +16,7 @@ export const radar={id:'radar',title:'气象雷达',build(app,ui){const el=h('di
   const sl=h('input#rdt',{type:'range',min:0,max:12,value:12,'aria-label':'回波时刻',oninput:()=>{playing=false;ctl();show(+sl.value)}});const seg=h('div.seg'),bar=h('div.row.nw');
   const off=()=>app.off;
   const ctl=()=>{put(seg,...RS.map(r=>btn(r+' 公里',()=>{app.rdR=r;ui.save();cur=null;load();ctl()},{cls:'dk',pressed:app.rdR===r})));put(bar,btn('',()=>{playing=!playing;ctl()},{cls:'dk ic',icon:playing?'pause':'play',title:playing?'暂停':'播放过去两小时'}),h('div.grow',sl))};
-  const size=()=>{const w=Math.floor(el.parentElement?.clientWidth/U)-22;const n=Math.max(200,Math.min(360,w))&~1;if(n!==N){N=n;cv.width=cv.height=N;cv.style.width=cv.style.height=N*U+'px';return true}};
+  const size=()=>{const w=Math.floor(el.parentElement?.clientWidth/PU)-22;const n=Math.max(132,Math.min(420,w))&~1,ch=n!==N;if(ch){N=n;cv.width=cv.height=N}cv.style.width=cv.style.height=N*PU+'px';return ch};
   const load=async()=>{const k=++tk;err='';try{await RD.manifest();FR=RD.frames();sl.max=FR.length-1;if(dead||k!==tk)return;await show(FR.length-1);for(const f of FR.slice(0,-1).reverse()){if(dead||k!==tk)return;await RD.frame(f,app.place.lat,app.place.lon,app.rdR,N).catch(()=>{})}}catch(e){err=e.message;read.textContent='雷达资料暂时取不到（'+e.message+'）';info.textContent='稍后会自动重试。'}};
   const show=async i=>{fi=i;sl.value=i;const f=FR[i];if(!f)return;let g;try{g=await RD.frame(f,app.place.lat,app.place.lon,app.rdR,N)}catch(e){if(!grid)throw e;return}if(dead||fi!==i)return;grid=g;await paint();text()};
   let ov=null,ovk='';
@@ -36,8 +36,8 @@ export const radar={id:'radar',title:'气象雷达',build(app,ui){const el=h('di
   let hold=0;const loop=t=>{if(dead)return;raf=requestAnimationFrame(loop);if(t-last<66)return;const dt=Math.min(.2,(t-last)/1000);last=t;sw=(sw+dt*1.05)%6.28319;if(playing&&FR.length){hold-=dt;if(hold<0){const n=(fi+1)%FR.length;hold=n===FR.length-1?1.4:.32;show(n)}}draw()};
   ctl();const leg=h('div.legend.s',[[5,'5'],[15,'15'],[25,'25'],[35,'35'],[40,'40'],[45,'45'],[50,'50'],[55,'55+']].map(([z,t])=>h('span',h('i',{style:`background:rgb(${dbzColor(z)})`}),t)),h('span','dBZ（雨）'),[5,15,22,30].map(z=>h('span',h('i',{style:`background:rgb(${snowColor(z)})`}))),h('span','雪，由弱到强'),h('span',h('i',{style:'background:repeating-linear-gradient(90deg,#2c3638 0 calc(var(--u)*1),#0a1210 calc(var(--u)*1) calc(var(--u)*4))'}),'无覆盖'));
   add(el,wrap,box,bar,seg,leg,h('div.note.s','拼图来自 RainViewer，汇集各国天气雷达，最细约 1 公里。回波强度按色表还原成 dBZ，雨强用 Z=200R¹·⁶ 换算，只是量级参考。地物、海浪和飞鸟也会留下弱回波。'),h('div.s',h('a',{href:'https://www.rainviewer.com/',target:'_blank',rel:'noopener'},'雷达数据：RainViewer')));
-  const ro=new ResizeObserver(()=>requestAnimationFrame(()=>{if(el.isConnected&&size()){ovk='';load()}}));setTimeout(()=>{ro.observe(el.parentElement);if(size())load()},0);raf=requestAnimationFrame(loop);let mt=RD.frames().at(-1)?.time;
-  return{el,update(){ctl();const t=RD.frames().at(-1)?.time;if(app.place.name!==radar.pn||err||(t&&t!==mt&&!playing&&fi===FR.length-1)){radar.pn=app.place.name;mt=t;ovk='';load()}},close(){dead=true;cancelAnimationFrame(raf);ro.disconnect()}}}};
+  const re=()=>{if(el.isConnected&&size()){ovk='';load()}};const ro=new ResizeObserver(()=>requestAnimationFrame(re));setTimeout(()=>{if(dead)return;ro.observe(el.parentElement);el.parentElement.addEventListener('refit',re);if(size())load()},0);raf=requestAnimationFrame(loop);let mt=RD.frames().at(-1)?.time;
+  return{el,update(){ctl();const t=RD.frames().at(-1)?.time;if(app.place.name!==radar.pn||err||(t&&t!==mt&&!playing&&fi===FR.length-1)){radar.pn=app.place.name;mt=t;ovk='';load()}},close(){dead=true;cancelAnimationFrame(raf);ro.disconnect();el.parentElement?.removeEventListener('refit',re)}}}};
 
 // ================= 天气图 =================
 const BX=1250,BY=1000;

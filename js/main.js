@@ -3,6 +3,7 @@ import {loadScene} from './scene/assets.js';
 import {Scene} from './scene/engine.js';
 import {NAMES} from './scene/devices.js';
 import {$,h,setU,U,btn,toast,iconCanvas,Px} from './ui/dom.js';
+import * as FR from './ui/frame.js';
 import * as PA from './ui/panels-a.js';
 import * as PB from './ui/panels-b.js';
 import * as PC from './ui/panels-c.js';
@@ -26,15 +27,28 @@ const inert=v=>{$('#bar').inert=v;const g=$('#gate');if(g)g.inert=!!openId};
 const ui={scene,sound,
   save(){D.store.set('view',app.view);D.store.set('rdR',app.rdR);D.store.set('mix',sound.mix);D.store.set('auto',sound.auto)},
   sfx:(n,v)=>sound.sfx(n,v),
-  open(id,again){if(!openId)back=document.activeElement;if(id==='board')id='station';if(id==='clocks')id='astro';const p=P[id];if(!p)return;if(id==='cat')return;open?.close?.();openId=id;scene.hl=null;const dock=innerWidth>=1000&&innerHeight>=560?Math.min(540*U,innerWidth*.54)+12*U:0;$('#panel').classList.toggle('left',!!scene.focus(id,dock/2/scene.px));if(!again)sound.sfx('open');const b=$('#body');b.replaceChildren();b.scrollTop=0;$('#ptitle').textContent=p.title;const nav=PC.ORDER.includes(id);$('#pprev').style.display=$('#pnext').style.display=nav?'':'none';$('#veil').classList.add('on');$('#panel').classList.add('on');document.body.classList.add('paneled');inert(true);open=p.build(app,ui);b.append(open.el);Px.settle();if(!again)$('#pclose').focus({preventScroll:true})},
+  open(id,again){if(!openId)back=document.activeElement;if(id==='board')id='station';if(id==='clocks')id='astro';const p=P[id];if(!p)return;if(id==='cat')return;open?.close?.();openId=id;scene.hl=null;const dock=FR.layout();$('#panel').classList.toggle('left',!!scene.focus(id,dock/2/scene.px));fontBtns();if(!again)sound.sfx('open');const b=$('#body');b.replaceChildren();b.scrollTop=0;$('#ptitle').textContent=p.title;const nav=PC.ORDER.includes(id);$('#pprev').style.display=$('#pnext').style.display=nav?'':'none';$('#veil').classList.add('on');{const c=$('#panel').classList;if(!c.contains('on')){c.add('in');setTimeout(()=>c.remove('in'),320)}c.add('on')}document.body.classList.add('paneled');inert(true);open=p.build(app,ui);b.append(open.el);Px.settle();if(!again)$('#pclose').focus({preventScroll:true})},
   close(){if(!openId)return;open?.close?.();open=null;openId=null;$('#veil').classList.remove('on');$('#panel').classList.remove('on');document.body.classList.remove('paneled');$('#body').replaceChildren();inert(!powered);if(back?.isConnected&&back!==document.body)back.focus({preventScroll:true});back=null;sound.sfx('close');if(fitH!==innerHeight)fit()},
   step(d){const i=PC.ORDER.indexOf(openId);if(i>=0)ui.open(PC.ORDER[(i+d+PC.ORDER.length)%PC.ORDER.length])},
   quiet(){document.body.classList.add('quiet');toast('点一下画面恢复界面',2600)},
-  setPlace(p){setPlace(p);ui.close()},need:k=>need(k),refresh:f=>refresh(f),applyView,mini(){app.mini=PB.mini(app);live()}};
+  setPlace(p){setPlace(p);ui.close()},need:k=>need(k),refresh:f=>refresh(f),applyView,full:()=>Full.toggle(),mini(){app.mini=PB.mini(app);live()}};
 const update=()=>{try{open?.update?.()}catch(e){console.error(e)}live()};
 
-function buildChrome(){const bar=$('#bar');const st=btn('',()=>ui.open('station'),{icon:'station'});st.id='bst';const mu=btn('配乐',()=>{if(!sound.on){sound.start();sound.pickAuto(true)}ui.open('tape')},{icon:'note'});bar.append(st,btn('仪器',()=>ui.open('dir'),{icon:'list'}),mu,btn('窗景',()=>ui.open('window'),{icon:'win'}));
-  $('#phead').append(h('h2',h('span#ptitle')),Object.assign(btn('',()=>ui.step(-1),{cls:'dk ic',icon:'left',title:'上一台仪器'}),{id:'pprev'}),Object.assign(btn('',()=>ui.step(1),{cls:'dk ic',icon:'right',title:'下一台仪器'}),{id:'pnext'}),Object.assign(btn('',ui.close,{cls:'rd ic',icon:'x',title:'关闭'}),{id:'pclose'}));$('#veil').addEventListener('click',ui.close)}
+// ================= 全屏 =================
+// 标准接口之外兼顾 iPad 的 webkit 前缀；iPhone 的浏览器不给网页全屏，只能从主屏幕图标打开
+const Full={el:()=>document.fullscreenElement||document.webkitFullscreenElement||null,app:()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches&&!Full.can(),can(){const e=document.documentElement;return!!(e.requestFullscreen||e.webkitRequestFullscreen)&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true)},
+  async toggle(){const e=document.documentElement;if(!Full.can()){toast(/iPhone|iPod/.test(navigator.userAgent)?'iPhone 的浏览器不允许网页全屏。点“分享”，选“添加到主屏幕”，从桌面图标打开就是全屏':'这个浏览器或窗口不允许网页全屏',7000);return}
+    try{if(Full.el())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);else await(e.requestFullscreen?e.requestFullscreen({navigationUI:'hide'}):e.webkitRequestFullscreen())}catch{toast('没能进入全屏，再点一次试试')}},
+  lock:null,async wake(){try{if(Full.el()&&!document.hidden)Full.lock=await navigator.wakeLock?.request('screen');else{await Full.lock?.release();Full.lock=null}}catch{}},
+  t:0,stir(){const c=document.body.classList;c.remove('idle');clearTimeout(Full.t);if(Full.el())Full.t=setTimeout(()=>{if(!document.activeElement?.matches('#bar :focus-visible'))c.add('idle')},4200)},
+  change(){const on=!!Full.el();document.body.classList.toggle('fs',on);const b=$('#bfs');if(b){b.replaceChildren(iconCanvas(on?'unfull':'full'),h('span',on?'退出':'全屏'));b.title=on?'退出全屏（F）':'全屏（F）';b.setAttribute('aria-label',b.title)}Full.stir();Full.wake();if(scene.L)fit()}};
+for(const k of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(k,()=>Full.change());
+for(const k of['pointermove','pointerdown','keydown'])addEventListener(k,()=>{if(document.body.classList.contains('fs'))Full.stir()},{capture:true,passive:true});
+
+function buildChrome(){const bar=$('#bar');const st=btn('',()=>ui.open('station'),{icon:'station'});st.id='bst';const mu=btn('配乐',()=>{if(!sound.on){sound.start();sound.pickAuto(true)}ui.open('tape')},{icon:'note'});bar.append(st,btn('仪器',()=>ui.open('dir'),{icon:'list'}),mu,btn('窗景',()=>ui.open('window'),{icon:'win'}));if(!Full.app())bar.append(Object.assign(btn('全屏',Full.toggle,{icon:'full',title:'全屏（F）'}),{id:'bfs'}));
+  const fb=(id,t,l,s)=>Object.assign(btn(t,()=>FR.font(s),{cls:'dk',title:l}),{id});FR.initFrame({onsize:()=>{if(openId)scene.focus(openId,FR.layout()/2/scene.px,$('#panel').classList.contains('left'))},onfont:fontBtns,onclose:ui.close});
+  $('#phead').append(h('h2',h('span#ptitle')),fb('psml','字-','字小一点',-1),fb('pbig','字+','字大一点',1),Object.assign(btn('',()=>ui.step(-1),{cls:'dk ic',icon:'left',title:'上一台仪器'}),{id:'pprev'}),Object.assign(btn('',()=>ui.step(1),{cls:'dk ic',icon:'right',title:'下一台仪器'}),{id:'pnext'}),Object.assign(btn('',ui.close,{cls:'rd ic',icon:'x',title:'关闭'}),{id:'pclose'}));$('#veil').addEventListener('click',ui.close)}
+const fontBtns=()=>{const f=FR.fontState();$('#psml').setAttribute('aria-disabled',f.small);$('#pbig').setAttribute('aria-disabled',f.big)};
 const barName=()=>{const b=$('#bst span');if(b)b.textContent=app.place.name;else $('#bst').append(h('span',app.place.name))};
 
 // ================= 站点与数据 =================
@@ -82,9 +96,9 @@ function input(){const st=$('#stage');let d=null;const XY=e=>{const r=st.getBoun
   st.addEventListener('pointermove',e=>{if(!d){if(e.pointerType==='mouse'){const k=powered&&!document.body.classList.contains('quiet')?scene.hit(...XY(e)):null;scene.hl=k&&k!=='window'?k:null;st.classList.toggle('hot',!!k)}return}const dx=e.clientX-d.x;d.m=Math.max(d.m,Math.hypot(dx,e.clientY-d.y));if(d.m>5){st.classList.add('drag');scene.hl=null;const n=performance.now();if(n-d.lt>8){d.v=lerp(d.v,-(e.clientX-d.lx)/(n-d.lt)/scene.px*1000,.4);d.lx=e.clientX;d.lt=n}scene.camT=Math.max(-scene.camMax,Math.min(scene.camMax,d.c-dx/scene.px*1.25))}});
   const up=e=>{if(!d)return;scene.drag=false;st.classList.remove('drag');const t=d;d=null;if(t.m<=7&&performance.now()-t.t<600){tap(...XY(e));return}if(performance.now()-t.lt<80)scene.camT=Math.max(-scene.camMax,Math.min(scene.camMax,scene.cam+t.v*.22))};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',()=>{d=null;scene.drag=false;st.classList.remove('drag')});st.addEventListener('pointerleave',()=>{if(!d)scene.hl=null});
   st.addEventListener('wheel',e=>{e.preventDefault();scene.camT=Math.max(-scene.camMax,Math.min(scene.camMax,scene.camT+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)/scene.px*.9))},{passive:false});
-  addEventListener('keydown',e=>{if(!powered)return;if(e.key==='Escape'){openId?ui.close():document.body.classList.remove('quiet');return}if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(!openId&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){scene.camT=Math.max(-scene.camMax,Math.min(scene.camMax,scene.camT+(e.key==='ArrowLeft'?-90:90)));e.preventDefault()}});
+  addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){Full.toggle();return}if(openId&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT/.test(e.target.tagName)&&['+','=','-','_'].includes(e.key)){FR.font('+='.includes(e.key)?1:-1);return}if(!powered)return;if(e.key==='Escape'){openId?ui.close():document.body.classList.remove('quiet');return}if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(!openId&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){scene.camT=Math.max(-scene.camMax,Math.min(scene.camMax,scene.camT+(e.key==='ArrowLeft'?-90:90)));e.preventDefault()}});
   // 面板打开时焦点留在面板里
-  $('#panel').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...$('#panel').querySelectorAll('button,a[href],input')].filter(x=>x.offsetParent);if(!f.length)return;if(e.shiftKey&&document.activeElement===f[0]){f.at(-1).focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===f.at(-1)){f[0].focus();e.preventDefault()}})}
+  $('#panel').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...$('#panel').querySelectorAll('button:not(:disabled),a[href],input,[tabindex="0"]')].filter(x=>x.offsetParent);if(!f.length)return;if(e.shiftKey&&document.activeElement===f[0]){f.at(-1).focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===f.at(-1)){f[0].focus();e.preventDefault()}})}
 const lerp=(a,b,t)=>a+(b-a)*t;
 function tap(x,y){if(document.body.classList.contains('quiet')){document.body.classList.remove('quiet');return}if(!powered)return;const k=scene.hit(x,y);if(k==='cat'){const c=scene.kitty;c.st='up';c.t=9;c.love=2.2;sound.sfx('meow');return}if(k){scene.hl=k;setTimeout(()=>{scene.hl=null},260);setTimeout(()=>ui.open(k),110)}}
 
@@ -92,7 +106,7 @@ function tap(x,y){if(document.body.classList.contains('quiet')){document.body.cl
 let lt=0,acc=0,slow=0;
 function loop(t){requestAnimationFrame(loop);const dt=t-lt;const busy=scene.drag||Math.abs(scene.camT-scene.cam)>.5;const small=innerWidth<=700&&openId;const gap=busy?14:small?95:slow>40?62:40;if(dt<gap)return;lt=t;acc+=dt;scene.playing=sound.playing;if(sound.on){scene.vu=sound.vu();const e=sound.time();scene.progress=e[1]?e[0]/e[1]:0;scene.counter=Math.floor(e[0]/60)+':'+pad(Math.floor(e[0]%60))}const a=performance.now();const ps=scene.dev.sweep;scene.frame(Math.min(.12,dt/1000));if(scene.hl&&powered)scene.dev.mark(scene.ctx,scene.hl,scene.time);const c=performance.now()-a;slow=lerp(slow,c,.05);if(powered&&ps>6&&scene.dev.sweep<1)sound.sfx('ping',.7)}
 let fitH=0;
-function fit(){fitH=innerHeight;setU();$('#bar').classList.toggle('tight',innerWidth/U<290);const g=$('#gate'),wu=innerWidth/U;if(g){g.classList.toggle('wide',innerHeight/U<385&&wu>370);g.classList.toggle('sm',wu<440)}const s=$('#stage');scene.resize(s.clientWidth,s.clientHeight,window.devicePixelRatio||1,$('#bar').offsetHeight)}
+function fit(){fitH=innerHeight;setU();{const b=$('#bar').classList,n=innerWidth/U;b.toggle('tight',n<318);b.toggle('tiny',n<276)}const g=$('#gate'),wu=innerWidth/U;if(g){g.classList.toggle('wide',innerHeight/U<385&&wu>370);g.classList.toggle('sm',wu<440)}const s=$('#stage');scene.resize(s.clientWidth,s.clientHeight,window.devicePixelRatio||1,$('#bar').offsetHeight)}
 
 // ================= 合闸 =================
 async function powerUp(audio){if(powered)return;const g=$('#gate');if(audio){sound.start();sound.sfx('breaker')}g.classList.add('go');setTimeout(()=>g.remove(),700);document.body.classList.remove('off');inert(!!openId);const Z=ms=>new Promise(r=>setTimeout(r,ms));const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;powered=true;
@@ -110,7 +124,7 @@ $('#knife').onclick=()=>powerUp(true);$('#mute').onclick=()=>powerUp(false);$('#
 D.bus.addEventListener('feed',()=>{scene.live.feeds=D.FEEDS.map(f=>f.ok);if(openId==='link')open?.update?.()});
 // 手机弹出键盘只改变高度，这时不重排；关面板时再补一次
 let rz=0,lw=innerWidth;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const w=innerWidth!==lw;if(!w&&openId==='station')return;lw=innerWidth;fit();if(openId&&w&&openId!=='station'){const y=$('#body').scrollTop;ui.open(openId,true);$('#body').scrollTop=y}},120)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!sound.playing)sound.hush()}else{sound.wake();if(app.place)refresh()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!sound.playing)sound.hush()}else{sound.wake();Full.wake();if(app.place)refresh()}});
 setInterval(()=>{if(document.hidden||!app.place)return;flaps();applyView();live()},30000);setInterval(()=>{if(!document.hidden&&app.place)refresh()},6e4);
 const oldSet=ui.setPlace;ui.setPlace=p=>{oldSet(p);const g=$('#gname');if(g){g.textContent=p.name;boot.tell?.()}};
 window.__st={app,scene,sound,ui};

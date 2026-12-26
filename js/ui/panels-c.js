@@ -1,5 +1,5 @@
 // 面板（三）：空间天气、日月钟、大气采样、历史同日、全球站网、数据链路、磁带机、观景窗、选站、仪器目录
-import {h,put,add,Px,tx,tw,msg,ln,disc,btn,plate,head,drawIcon,iconCanvas,toast,U} from './dom.js';
+import {h,put,add,Px,tx,tw,msg,ln,disc,btn,plate,head,drawIcon,iconCanvas,toast} from './dom.js';
 import {wx,wxs,icon,dir8,num,sgn,span,hm,md,wk,loc,pad,ago,coord,bft} from '../data/words.js';
 import {FEEDS,CITIES,ovAt,search,reverse,store} from '../data/api.js';
 import * as A from '../data/astro.js';
@@ -76,7 +76,7 @@ export const tape={id:'tape',title:'磁带机 · 配乐',build(app,ui){const S=u
 // ================= 观景窗 =================
 export const window_={id:'window',title:'观景窗',build(app,ui){const el=box(),a=h('div.seg'),b=h('div.seg'),c=h('div.seg'),say=h('div.crt.b');const T=[['live','随实况'],['dawn','黎明'],['day','白昼'],['dusk','黄昏'],['night','深夜']],W=[['live','随实况'],['clear','晴'],['snow','小雪'],['heavy','大雪'],['storm','暴风雪'],['fog','浓雾'],['rain','冷雨']],X=[['live','随实况'],['on','点亮'],['off','关闭']];
   const draw=()=>{const v=app.view;const S=(e,L,k)=>put(e,...L.map(([i,n])=>btn(n,()=>{v[k]=i;ui.save();ui.applyView();draw()},{cls:'dk',pressed:v[k]===i})));S(a,T,'time');S(b,W,'wx');S(c,X,'aurora');const n=app.now,live=v.time==='live'&&v.wx==='live';put(say,h('div',live?'窗外跟着'+app.place.name+'的实况走。':'现在是手动布景，和实况无关。'),n?h('div.s.d',`实况：${wx(n.code)}，云量 ${num(n.cloud)}%，风 ${dir8(n.wdir)} ${num(n.wspd,1)} 米/秒。窗子朝${app.place.lat>=0?'南':'北'}，风从左右哪边来、日月停在哪里，都按真实方位换算。`):null)};draw();
-  add(el,say,head('时刻'),a,head('天气'),b,head('极光'),c,h('div.row',btn('隐藏界面，静静看窗',()=>{ui.close();ui.quiet()},{icon:'win'})),head('窗外有什么'),h('div.paper',[['未完工的巨环','塔吊停在缺口上，环里的灯还亮着'],['看不到顶的塔','云层以上的部分没人见过'],['超视距天线阵','两排桁架，挂满振子笼'],['金字塔雷达','四面相控阵，坐在雪里'],['转台天线','一直在转，和室内的扫描线不同步'],['热电厂','两座冷却塔，烟往下风方向飘']].map(([t,d])=>h('div',{style:'margin-bottom:calc(var(--u)*4)'},t,h('div.s.d',d)))),h('div.note.s','建筑、松林和积雪是虚构的布景，一年四季都是冬天。光线、云、风、降水、能见度、太阳月亮的位置和极光来自真实资料。'));return{el,update:draw,close(){}}}};
+  add(el,say,head('时刻'),a,head('天气'),b,head('极光'),c,h('div.row',btn('隐藏界面，静静看窗',()=>{ui.close();ui.quiet()},{icon:'win'}),btn('全屏',()=>{ui.close();ui.full()},{icon:'full'})),head('窗外有什么'),h('div.paper',[['未完工的巨环','塔吊停在缺口上，环里的灯还亮着'],['看不到顶的塔','云层以上的部分没人见过'],['超视距天线阵','两排桁架，挂满振子笼'],['金字塔雷达','四面相控阵，坐在雪里'],['转台天线','一直在转，和室内的扫描线不同步'],['热电厂','两座冷却塔，烟往下风方向飘']].map(([t,d])=>h('div',{style:'margin-bottom:calc(var(--u)*4)'},t,h('div.s.d',d)))),h('div.note.s','建筑、松林和积雪是虚构的布景，一年四季都是冬天。光线、云、风、降水、能见度、太阳月亮的位置和极光来自真实资料。'));return{el,update:draw,close(){}}}};
 
 // ================= 选站 =================
 const PRE=[['赫尔辛基',60.17,24.94,'FI'],['索丹屈莱',67.42,26.59,'FI'],['特罗姆瑟',69.65,18.96,'NO'],['雷克雅未克',64.15,-21.94,'IS'],['伦敦',51.51,-.13,'GB'],['北京',39.9,116.4,'CN'],['上海',31.23,121.47,'CN'],['漠河',52.97,122.53,'CN'],['拉萨',29.65,91.1,'CN'],['札幌',43.06,141.35,'JP'],['雅库茨克',62.03,129.73,'RU'],['纽约',40.71,-74.01,'US']];
