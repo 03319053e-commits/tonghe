@@ -8,7 +8,9 @@ export const add=(e,...k)=>e.append(...flat(k)),put=(e,...k)=>e.replaceChildren(
 export let U=1.3333;
 export function setU(){const d=window.devicePixelRatio||1,w=innerWidth;const t=w>=900?1.5:1.36;let k=Math.max(1,Math.round(t*d));if(w*d/k<246)k=Math.max(1,Math.floor(w*d/246));U=k/d;document.documentElement.style.setProperty('--u',U+'px');return U}
 // 按容器宽度取整的像素画布：draw(ctx,W,H)
-export class Px{constructor(H,draw,{cls='cv',label}={}){this.H=H;this.fn=draw;this.c=document.createElement('canvas');if(label){this.c.setAttribute('role','img');this.c.setAttribute('aria-label',label)}this.el=h('div.'+cls,this.c);this.ro=new ResizeObserver(()=>this.fit());this.ro.observe(this.el)}
+export class Px{constructor(H,draw,{cls='cv',label}={}){this.H=H;this.fn=draw;this.c=document.createElement('canvas');if(label){this.c.setAttribute('role','img');this.c.setAttribute('aria-label',label)}this.el=h('div.'+cls,this.c);this.ro=new ResizeObserver(()=>{if(this.W===undefined)this.fit();else if(Math.floor(this.el.clientWidth/U)!==this.W)requestAnimationFrame(()=>this.fit())});this.ro.observe(this.el);Px.fresh.add(this)}
+  // 刚装进页面的画布马上定尺寸，不等下一帧
+  static fresh=new Set();static settle(){for(const p of Px.fresh)if(p.el.isConnected)p.fit();Px.fresh.clear()}
   fit(){const w=Math.floor(this.el.clientWidth/U);if(!w)return;const H=typeof this.H==='function'?this.H(w):this.H;if(w!==this.W||H!==this.c.height){this.W=w;this.c.width=w;this.c.height=H;this.c.style.width=w*U+'px';this.c.style.height=H*U+'px'}this.draw()}
   draw(){if(!this.W)return;const g=this.c.getContext('2d');g.imageSmoothingEnabled=false;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';this.fn(g,this.W,this.c.height)}
   at(e){const r=this.c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*this.c.width,(e.clientY-r.top)/r.height*this.c.height]}

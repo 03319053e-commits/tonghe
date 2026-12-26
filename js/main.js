@@ -2,7 +2,7 @@
 import {loadScene} from './scene/assets.js';
 import {Scene} from './scene/engine.js';
 import {NAMES} from './scene/devices.js';
-import {$,h,setU,U,btn,toast,iconCanvas} from './ui/dom.js';
+import {$,h,setU,U,btn,toast,iconCanvas,Px} from './ui/dom.js';
 import * as PA from './ui/panels-a.js';
 import * as PB from './ui/panels-b.js';
 import * as PC from './ui/panels-c.js';
@@ -26,7 +26,7 @@ const inert=v=>{$('#bar').inert=v;const g=$('#gate');if(g)g.inert=!!openId};
 const ui={scene,sound,
   save(){D.store.set('view',app.view);D.store.set('rdR',app.rdR);D.store.set('mix',sound.mix);D.store.set('auto',sound.auto)},
   sfx:(n,v)=>sound.sfx(n,v),
-  open(id,again){if(!openId)back=document.activeElement;if(id==='board')id='station';if(id==='clocks')id='astro';const p=P[id];if(!p)return;if(id==='cat')return;open?.close?.();openId=id;scene.hl=null;const dock=innerWidth>=1000&&innerHeight>=560?Math.min(540*U,innerWidth*.54)+12*U:0;$('#panel').classList.toggle('left',!!scene.focus(id,dock/2/scene.px));if(!again)sound.sfx('open');const b=$('#body');b.replaceChildren();b.scrollTop=0;$('#ptitle').textContent=p.title;const nav=PC.ORDER.includes(id);$('#pprev').style.display=$('#pnext').style.display=nav?'':'none';$('#veil').classList.add('on');$('#panel').classList.add('on');document.body.classList.add('paneled');inert(true);open=p.build(app,ui);b.append(open.el);if(!again)$('#pclose').focus({preventScroll:true})},
+  open(id,again){if(!openId)back=document.activeElement;if(id==='board')id='station';if(id==='clocks')id='astro';const p=P[id];if(!p)return;if(id==='cat')return;open?.close?.();openId=id;scene.hl=null;const dock=innerWidth>=1000&&innerHeight>=560?Math.min(540*U,innerWidth*.54)+12*U:0;$('#panel').classList.toggle('left',!!scene.focus(id,dock/2/scene.px));if(!again)sound.sfx('open');const b=$('#body');b.replaceChildren();b.scrollTop=0;$('#ptitle').textContent=p.title;const nav=PC.ORDER.includes(id);$('#pprev').style.display=$('#pnext').style.display=nav?'':'none';$('#veil').classList.add('on');$('#panel').classList.add('on');document.body.classList.add('paneled');inert(true);open=p.build(app,ui);b.append(open.el);Px.settle();if(!again)$('#pclose').focus({preventScroll:true})},
   close(){if(!openId)return;open?.close?.();open=null;openId=null;$('#veil').classList.remove('on');$('#panel').classList.remove('on');document.body.classList.remove('paneled');$('#body').replaceChildren();inert(!powered);if(back?.isConnected&&back!==document.body)back.focus({preventScroll:true});back=null;sound.sfx('close');if(fitH!==innerHeight)fit()},
   step(d){const i=PC.ORDER.indexOf(openId);if(i>=0)ui.open(PC.ORDER[(i+d+PC.ORDER.length)%PC.ORDER.length])},
   quiet(){document.body.classList.add('quiet');toast('点一下画面恢复界面',2600)},

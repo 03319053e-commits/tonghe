@@ -36,7 +36,7 @@ export const radar={id:'radar',title:'气象雷达',build(app,ui){const el=h('di
   let hold=0;const loop=t=>{if(dead)return;raf=requestAnimationFrame(loop);if(t-last<66)return;const dt=Math.min(.2,(t-last)/1000);last=t;sw=(sw+dt*1.05)%6.28319;if(playing&&FR.length){hold-=dt;if(hold<0){const n=(fi+1)%FR.length;hold=n===FR.length-1?1.4:.32;show(n)}}draw()};
   ctl();const leg=h('div.legend.s',[[5,'5'],[15,'15'],[25,'25'],[35,'35'],[40,'40'],[45,'45'],[50,'50'],[55,'55+']].map(([z,t])=>h('span',h('i',{style:`background:rgb(${dbzColor(z)})`}),t)),h('span','dBZ（雨）'),[5,15,22,30].map(z=>h('span',h('i',{style:`background:rgb(${snowColor(z)})`}))),h('span','雪，由弱到强'),h('span',h('i',{style:'background:repeating-linear-gradient(90deg,#2c3638 0 calc(var(--u)*1),#0a1210 calc(var(--u)*1) calc(var(--u)*4))'}),'无覆盖'));
   add(el,wrap,box,bar,seg,leg,h('div.note.s','拼图来自 RainViewer，汇集各国天气雷达，最细约 1 公里。回波强度按色表还原成 dBZ，雨强用 Z=200R¹·⁶ 换算，只是量级参考。地物、海浪和飞鸟也会留下弱回波。'),h('div.s',h('a',{href:'https://www.rainviewer.com/',target:'_blank',rel:'noopener'},'雷达数据：RainViewer')));
-  const ro=new ResizeObserver(()=>{if(size()){ovk='';load()}});setTimeout(()=>{ro.observe(el.parentElement);if(size())load()},0);raf=requestAnimationFrame(loop);let mt=RD.frames().at(-1)?.time;
+  const ro=new ResizeObserver(()=>requestAnimationFrame(()=>{if(el.isConnected&&size()){ovk='';load()}}));setTimeout(()=>{ro.observe(el.parentElement);if(size())load()},0);raf=requestAnimationFrame(loop);let mt=RD.frames().at(-1)?.time;
   return{el,update(){ctl();const t=RD.frames().at(-1)?.time;if(app.place.name!==radar.pn||err||(t&&t!==mt&&!playing&&fi===FR.length-1)){radar.pn=app.place.name;mt=t;ovk='';load()}},close(){dead=true;cancelAnimationFrame(raf);ro.disconnect()}}}};
 
 // ================= 天气图 =================
