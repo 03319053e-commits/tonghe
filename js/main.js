@@ -144,7 +144,7 @@ let fitH=0;
 function fit(){fitH=innerHeight;setU();{const b=$('#bar').classList,n=innerWidth/U;b.toggle('tight',n<318);b.toggle('tiny',n<276)}const g=$('#gate'),wu=innerWidth/U;if(g){g.classList.toggle('wide',innerHeight/U<385&&wu>370);g.classList.toggle('sm',wu<440)}const s=$('#stage');if(saver.on)saver.refit();scene.resize(s.clientWidth,s.clientHeight,window.devicePixelRatio||1,saver.on?0:$('#bar').offsetHeight,saver.frame())}
 
 // ================= 屏保 =================
-const saver=new Saver({scene,sound,ear,app,close:()=>ui.close(),ready:m=>powered&&(m||!openId),fit:()=>fit(),wake:()=>Full.wake(),full:Full,setPlace,onstop(){applyView();if(openId)ui.open(openId,true)}});
+const saver=new Saver({scene,sound,ear,app,close:()=>ui.close(),ready:m=>powered&&(m||!openId),fit:()=>fit(),wake:()=>Full.wake(),full:Full,setPlace,world:()=>need('world'),onstop(){applyView();if(openId)ui.open(openId,true)}});
 ear.onchange=lost=>{if(lost)toast(ear.err,5000);if(openId==='saver')open?.update?.(true)};
 
 // ================= 合闸 =================

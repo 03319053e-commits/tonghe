@@ -26,7 +26,7 @@ export class Saver{
     this.keep={cam:S.cam,lamp:S.lampI,place:H.app.place,view:{...H.app.view},quiet:document.body.classList.contains('quiet')};
     const c=document.body.classList;c.remove('quiet');c.add('saver');const want=full??(by==='hand'&&this.o.full);this.own=false;if(want&&!H.full.el()&&H.full.can()){this.own=true;Promise.resolve(H.full.enter()).catch(()=>{this.own=false})}
     if(this.o.hear!=='off'&&H.ear.kind==='off')H.ear.open('own'); // 选了电脑里的声音但还没接上，就先跟站内配乐
-    this.build();this.lamps(this.o.lamp);this.seen=[H.app.place?.name];this.hopAt=this.t0+this.o.every*6e4*(this.o.tour==='none'?1/0:by==='url'?.02:.12);this.bag={};this.cut(this.pick('open'),true);H.wake();H.onstart?.()}
+    this.build();this.lamps(this.o.lamp);this.seen=[H.app.place?.name];this.hopAt=this.t0+this.o.every*6e4*(this.o.tour==='none'?1/0:by==='url'?.02:.12);this.bag={};this.wt=0;this.cut(this.pick('open'),true);H.wake();H.onstart?.()}
   stop(){if(!this.on)return;const H=this.H,S=H.scene,K=this.keep;this.on=false;this.last=Date.now();this.shot=null;this.tr=null;S.veil=0;S.noBoard=false;S.pad=null;document.body.classList.remove('saver');if(this.asleep){this.asleep=false;H.sound.wake();H.sound.fade(1)}
     this.el?.remove();this.el=null;clearTimeout(this.lt);S.desk=0;if(S.lampI!==K.lamp)this.light([[.4,60],[.1,90],[K.lamp,0]]);
     if(H.ear.kind==='own')H.ear.open('off');if(this.touring){this.touring=false;Object.assign(H.app.view,K.view);H.setPlace(K.place,true)}
@@ -61,7 +61,8 @@ export class Saver{
     if(t>this.nextUi){this.nextUi=t+500;this.ui(t)}
     if(t>this.hopAt)this.hop(t)}
   // —— 巡回 ——
-  hop(t){const H=this.H,a=H.app;this.hopAt=t+this.o.every*6e4;const p=nextStop(this.o.tour,a.wd?.v,this.seen);if(!p)return;if(!this.touring){this.touring=true;Object.assign(a.view,{time:'live',wx:'live',aurora:'live',rg:'auto',rv:'',se:-1})}
+  // 追雨雪要先有全球站网的资料：没到就等，等一分半钟还没有，先按各地轮流
+  hop(t){const H=this.H,a=H.app;if(this.o.tour==='wet'&&!a.wd?.v&&this.wt++<6){H.world?.();this.hopAt=t+15e3;return}this.wt=0;this.hopAt=t+this.o.every*6e4;const p=nextStop(this.o.tour,a.wd?.v,this.seen);if(!p)return;if(!this.touring){this.touring=true;Object.assign(a.view,{time:'live',wx:'live',aurora:'live',rg:'auto',rv:'',se:-1})}
     this.seen=[p.name,...this.seen].slice(0,40);prune(30);this.cut(this.pick('hop'));H.setPlace(p,true);this.wantCap=p.name}
   // —— 画面上的字 ——
   build(){this.el?.remove();const c=this.cv=h('canvas'),d=this.ln=h('div'),k=this.ck=h('div.ck',c,d),m=this.cap=h('div.cap');this.el=h('div#sv',{'aria-hidden':'true'},h('div.dim'),m,k);document.body.append(this.el);this.nextUi=0;this.corner=0;this.moveAt=performance.now()+rnd(3,4.5)*6e4;this.track=null;this.key='';this.place()}
