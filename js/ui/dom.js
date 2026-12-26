@@ -56,7 +56,7 @@ storm:['......####......','.....######.....','...##########...','..############.
 const ic=new Map();
 export function iconCanvas(n,color='#23201a',k=1){const key=n+color+k;const r=I[n]||I.cloud;const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');g.fillStyle=color;r.forEach((s,y)=>{for(let x=0;x<16;x++)if(s[x]==='#')g.fillRect(x,y,1,1)});c.style.width=c.style.height=`calc(var(--u)*${16*k})`;c.setAttribute('aria-hidden','true');return c}
 export function drawIcon(g,n,x,y,color,k=1){const r=I[n]||I.cloud;g.fillStyle=color;r.forEach((s,j)=>{for(let i=0;i<16;i++)if(s[i]==='#')g.fillRect(x+i*k,y+j*k,k,k)})}
-export const btn=(label,on,{cls='',icon,pressed,title}={})=>h('button.btn'+(cls?'.'+cls.split(' ').join('.'):''),{type:'button',onclick:on,'aria-pressed':pressed==null?null:String(!!pressed),'aria-label':title||null,title:title||null},icon?iconCanvas(icon,/dk|rd/.test(cls)?'#ece4cb':'#23201a'):null,label?h('span',label):null);
+export const btn=(label,on,{cls='',icon,pressed,title,data}={})=>h('button.btn'+(cls?'.'+cls.split(' ').join('.'):''),{type:'button','data-k':data||null,onclick:on,'aria-pressed':pressed==null?null:String(!!pressed),'aria-label':title||null,title:title||null},icon?iconCanvas(icon,/dk|rd/.test(cls)?'#ece4cb':'#23201a'):null,label?h('span',label):null);
 export const plate=(k,v,unit,cls='')=>h('div.plate',h('div.k.s',k),h('div.v'+(cls?'.'+cls:''),v,unit?h('i',' '+unit):null));
 export const head=t=>h('div.h',t);
 let tT=0;export function toast(s,ms=3200){const e=$('#toast');e.textContent=s;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),ms)}

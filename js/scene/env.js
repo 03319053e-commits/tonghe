@@ -25,14 +25,16 @@ const mixK=(a,b,t)=>{const o={};for(const k in a)o[k]=Array.isArray(a[k])?L(a[k]
 function pick(T,e){if(e<=T[0].e)return T[0];for(let i=0;i<T.length-1;i++)if(e<T[i+1].e)return mixK(T[i],T[i+1],(e-T[i].e)/(T[i+1].e-T[i].e));return T[T.length-1]}
 
 // elev 太阳高度角(度)；cloud 0..1；vis 能见度(公里)；precip 0..1 降水强度；moon 0..1 月光
-export function makeEnv({elev=-20,cloud=.7,vis=20,precip=0,moon=0}={}){
+// air：各地空气的底色与通透程度 {tint:[r,g,b],hz}
+export function makeEnv({elev=-20,cloud=.7,vis=20,precip=0,moon=0}={},air={}){
   const c=cl(cloud*1.05,0,1);const cc=c*c*(3-2*c);
   const k=mixK(pick(CLEAR,elev),pick(OVER,elev),cc);
   const night=cl((2-elev)/8,0,1);
   if(moon>0&&elev<-4){const t=moon*(1-cc*.8)*.5;k.key=L(k.key,[150,180,225],t*.55);k.amb=L(k.amb,[92,120,165],t*.35)}
   // 雾：能见度换算成消光系数，再加一点常年的薄霾，保证远处建筑始终朦胧
   const beta=cl(3.0/Math.max(vis,.15),0,14);
-  const haze=.62+beta*.9+precip*.9;
+  const haze=.62*(air.hz??1)+beta*.9+precip*.9;
+  if(air.tint){const tn=(c,a)=>c.map((v,i)=>Math.min(255,v*(1+(air.tint[i]-1)*a)));k.fog=tn(k.fog,1);k.hor=tn(k.hor,.9);k.mid=tn(k.mid,.4)}
   // 夜里厂区灯火把低空的雾映亮
   const glow=night*(.35+.65*cc);
   return{...k,elev,cloud:c,vis,precip,moon,night,haze,glow,lampOn:k.lamp}

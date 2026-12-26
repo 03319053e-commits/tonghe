@@ -53,9 +53,11 @@ export class Precip{
 }
 export class Steam{
   constructor(src){this.src=src;this.p=[];this.R=rng(4)}
-  draw(ctx,toX,top,dt,wind,env){for(const s of this.src){s.t=(s.t||0)-dt;if(s.t<=0){s.t=s.every*(.8+this.R()*.4);this.p.push({s,x:s.x+(this.R()-.5)*s.w,y:s.y,a:0,l:s.life*(.8+this.R()*.4),r:s.r})}}
-    const c=[0,1,2].map(i=>cl(env.fog[i]*.62+(env.key[i]*.24+env.amb[i]*.26)*(1-env.night*.3)+(env.night>.5?[14,9,3][i]:0),0,255));const cs=c.map(v=>Math.round(v/8)*8);
-    this.p=this.p.filter(q=>q.a<q.l);for(const q of this.p){q.a+=dt;const u=q.a/q.l;q.y-=dt*q.s.up*(1-u*.55);q.x+=dt*(wind*.55*(.25+u)+q.s.dx);const r=Math.max(2,Math.round((q.r+u*q.s.grow)/2)*2);const amp=Math.round((q.s.amp*(1-u)*Math.min(1,u*6+.25))*8)/8;if(amp<=0)continue;const im=glow(r,cs,.75,amp);ctx.drawImage(im,Math.round(toX(q.x,q.s.p)-r),Math.round(q.y-r-top))}}
+  step(dt,wind){for(const s of this.src){s.t=(s.t||0)-dt;if(s.t<=0){s.t=s.every*(.8+this.R()*.4);this.p.push({s,x:s.x+(this.R()-.5)*s.w,y:s.y,a:0,l:s.life*(.8+this.R()*.4),r:s.r})}}
+    this.p=this.p.filter(q=>q.a<q.l);for(const q of this.p){q.a+=dt;const u=q.a/q.l;q.y-=dt*q.s.up*(1-u*.55);q.x+=dt*(wind*.55*(.25+u)+q.s.dx)}}
+  draw(ctx,toX,top,wind,env,p0=0,p1=1){if(!this.p.length)return;
+    const c=[0,1,2].map(i=>cl(env.fog[i]*.62+(env.key[i]*.24+env.amb[i]*.26)*(1-env.night*.3)+(env.night>.5?[14,9,3][i]:0),0,255));const cs=c.map(v=>Math.min(255,Math.round(v/8)*8));
+    for(const q of this.p){if(q.s.p<p0||q.s.p>=p1)continue;const u=q.a/q.l;const r=Math.max(2,Math.round((q.r+u*q.s.grow)/2)*2);const amp=Math.round((q.s.amp*(1-u)*Math.min(1,u*6+.25))*8)/8;if(amp<=0)continue;const im=glow(r,cs,.75,amp);ctx.drawImage(im,Math.round(toX(q.x,q.s.p)-r),Math.round(q.y-r-top))}}
 }
 // 转台抛物面天线：每像素解析求交，平滑转动
 export class Dish{

@@ -4,6 +4,9 @@ import {makeEnv} from './env.js';
 import {shadeExterior,shadeInterior,shadeSky,interiorCtx,pick,extRamp,pack,B4,skyRow} from './shade.js';
 import {Clouds,FogBank,Aurora,Precip,Steam,Dish,glow,mk,rgba,rng} from './fx.js';
 import {Devices} from './devices.js';
+import {Life} from './life.js';
+import {setExterior} from './shade.js';
+import {ORDER,LP,DISH} from '../view/base.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 export const YH=292,HE=74,TOP=112,BOT=352,BASE=366,KG=.955,PC=1.9,PW=2.25,POP=2.46,RH=640;
 const css=u=>`rgb(${u&255},${u>>8&255},${u>>16&255})`;
@@ -12,9 +15,9 @@ export class Scene{
   constructor(canvas){this.cv=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.cam=0;this.camT=0;this.vel=0;this.time=0;this.power=1;this.lampI=1;this.level=0;this.playing=false;this.hover=null;this.quality=1;
     this.want={elev:-20,cloud:.8,vis:18,precip:.2,moon:0};this.cur={...this.want};this.wx={wind:3,n:260,kind:'snow',aurora:0};this.live={};this.dirty=[];this.R=rng(77)}
   init(data){this.L=data.layers;this.A=data.anchors;for(const k in this.L){const l=this.L[k];const [c,g]=mk(l.w,l.h);l.c=c;l.g=g;l.im=g.createImageData(l.w,l.h);l.u=new Uint32Array(l.im.data.buffer)}
-    this.ext=['far1','far2','ridge','mid3','mid4','near5','close6'];this.int=Object.keys(this.L).filter(k=>!this.ext.includes(k));
-    this.sky=mk(16,262);this.clouds=new Clouds();this.fog=new FogBank();this.aur=new Aurora();this.pre=new Precip();this.dish=new Dish(this.A.dish.r);this.dishA=.6;
-    this.steam=new Steam([{x:-286,y:222,p:.15,w:26,every:.55,life:11,r:7,grow:18,up:6.4,dx:1,amp:.78},{x:-222,y:234,p:.15,w:22,every:.6,life:10,r:6,grow:16,up:6,dx:1,amp:.74},{x:-250,y:182,p:.15,w:2,every:.7,life:8,r:2,grow:12,up:5,dx:3,amp:.6},{x:-176,y:204,p:.15,w:2,every:.9,life:7,r:2,grow:10,up:5,dx:3,amp:.5},{x:66,y:312,p:.22,w:2,every:.8,life:3.6,r:1,grow:7,up:7,dx:1,amp:.7}]);
+    this.ext=[...ORDER];this.int=Object.keys(this.L).filter(k=>!this.ext.includes(k));this.shut=1;this.shutTo=1;this.S=null;this.nx=null;this.air={};this.life=new Life(this);
+    this.sky=mk(16,262);this.clouds=new Clouds();this.fog=new FogBank();this.aur=new Aurora();this.pre=new Precip();this.dish=new Dish(DISH.r);this.dishA=.6;
+    this.steam=new Steam([]);
     this.stars=[];const R=rng(5);for(let i=0;i<150;i++)this.stars.push([R()*900,96+Math.pow(R(),1.4)*150,R(),R()*6.28]);
     this.ops=[{id:'qin',n:'op1',off:-52,at:-230},{id:'lin',n:'op2',off:-66,at:0},{id:'shen',n:'op3',off:86,at:375},{id:'vera',n:'op4',off:-74,at:-428}].map((o,i)=>({...o,h:'head0',l:0,r:0,t:1+i*1.7,ta:2+i*2.1}));
     this.pt={x:-120,dir:1,st:'walk',t:9,f:0};this.kitty={st:'sleep',t:22,mv:90};this.spots=[this.A.cat,[8,332],[-244,360]];this.catAt=this.A.cat;
@@ -31,24 +34,34 @@ export class Scene{
   get camW(){return this.cam/PC}
   // —— 着色 ——
   shadeSkyNow(){if(!this.env)return;const w=this.V||640;if(this.sky[0].width!==w)this.sky=mk(w,300);const g=this.sky[1],im=g.createImageData(w,300);shadeSky(w,300,80,this.env,new Uint32Array(im.data.buffer));g.putImageData(im,0,0)}
-  shadeOne(k){const l=this.L[k];if(this.ext.includes(k))shadeExterior(l,this.env,l.u,{litFrac:this.litFrac??.8});else shadeInterior(l,this.env,l.u,this.lampI,this.ic);l.g.putImageData(l.im,0,0)}
-  shadeAll(only){this.env=makeEnv(this.cur);this.ic=interiorCtx(this.env,this.lampI);this.shadeSkyNow();this.clouds.shade(this.env);this.fog.shade(this.env);for(const k of only||[...this.ext,...this.int])this.shadeOne(k);this.derive();this.dirty=[]}
-  derive(){const e=this.env,L4=this.L.mid4;this.dw=extRamp(e,L4,this.A.dish.y,M.WHITE);this.ds=extRamp(e,L4,this.A.dish.y,M.STEEL);this.n5=m=>extRamp(e,this.L.near5,336,m);
-    const P=(m,s,a,b)=>css(pick(this.ic,m,s,a,b));this.P=P;this.floKey='';this.cReveal=[];for(let i=0;i<16;i++)this.cReveal.push(css(pick(this.ic,M.WALLC,9,cl(5+i*.7,0,15)|0,cl(7-i*.3,0,15)|0)));this.vig=null;this.dev&&this.dev.relight()}
+  shadeOne(k){const l=this.L[k];if(!l)return;if(this.ext.includes(k))shadeExterior(l,this.env,l.u,{litFrac:this.litFrac??.8,sg:this.S?.sg??0,st:this.S?.st??0});else{shadeInterior(l,this.env,l.u,this.lampI,this.ic);if(k==='frame')this.sills(l)}l.g.putImageData(l.im,0,0)}
+  // 窗台积雪随雪深增减：frame 层里的白色像素就是雪
+  sills(l){if(!l.hh){const {w,h,m}=l,q=l.hh=new Uint8Array(w*h);for(let y=h-1;y>=0;y--)for(let x=0;x<w;x++){const i=y*w+x;if(m[i]===M.WHITEP)q[i]=y<h-1&&q[i+w]?q[i+w]+1:1}}const k=(this.S?.sg??0)*.5;if(k>=6)return;for(let i=0;i<l.hh.length;i++)if(l.hh[i]>k)l.u[i]=0}
+  shadeAll(only){this.env=makeEnv(this.cur,this.air);this.ic=interiorCtx(this.env,this.lampI);this.shadeSkyNow();this.clouds.shade(this.env);this.fog.shade(this.env);for(const k of only||[...this.ext,...this.int])this.shadeOne(k);this.derive();this.dirty=[]}
+  derive(){const e=this.env,L4=this.L.mid4||LP.mid4;this.dw=extRamp(e,L4,DISH.y,M.WHITE);this.ds=extRamp(e,L4,DISH.y,M.STEEL);this.n5=m=>extRamp(e,this.L.near5||LP.near5,336,m);this.life.relight();
+    const P=(m,s,a,b)=>css(pick(this.ic,m,s,a,b));this.P=P;this.floKey='';this.cSh=null;this.cReveal=[];for(let i=0;i<16;i++)this.cReveal.push(css(pick(this.ic,M.WALLC,9,cl(5+i*.7,0,15)|0,cl(7-i*.3,0,15)|0)));this.vig=null;this.dev&&this.dev.relight()}
   setEnv(o,instant){Object.assign(this.want,o);if(instant){this.cur={...this.want};this.shadeAll()}}
   // 光照向目标过渡：每步重算一部分图层，避免卡顿
   stepEnv(dt){const c=this.cur,w=this.want;let far=Math.abs(c.elev-w.elev)/6+Math.abs(c.cloud-w.cloud)*2+Math.abs(Math.log(c.vis/w.vis))+Math.abs(c.precip-w.precip)*2+Math.abs(c.moon-w.moon);
     if(this.dirty.length){const t0=performance.now();while(this.dirty.length&&performance.now()-t0<7)this.shadeOne(this.dirty.shift());if(!this.dirty.length)this.derive();return}
     if(far<.004&&!this.relamp)return;this.relamp=false;const k=far<.05?1:cl(.10+.05/far,.10,.5);c.elev=lerp(c.elev,w.elev,k);c.cloud=lerp(c.cloud,w.cloud,k);c.vis=Math.exp(lerp(Math.log(c.vis),Math.log(w.vis),k));c.precip=lerp(c.precip,w.precip,k);c.moon=lerp(c.moon,w.moon,k);
-    this.env=makeEnv(c);this.ic=interiorCtx(this.env,this.lampI);this.shadeSkyNow();this.clouds.shade(this.env);this.fog.shade(this.env);this.dirty=[...this.ext,...this.int]}
+    this.env=makeEnv(c,this.air);this.ic=interiorCtx(this.env,this.lampI);this.shadeSkyNow();this.clouds.shade(this.env);this.fog.shade(this.env);this.dirty=[...this.ext,...this.int]}
   setLamp(v){this.lampI=v;this.ic=interiorCtx(this.env,v);for(const k of ['wall','cons','frame','lamp','board'])this.shadeOne(k);this.derive();this.dirty=this.int.filter(k=>!['wall','cons','frame','lamp','board'].includes(k))}
+  // —— 换景：放下卷帘，在后面换好，再升起来 ——
+  // v 来自 view/gen.js；S 是景观说明；pal 是这个季节的配色；air 是当地空气
+  setView(v,S,pal,air){const N={};for(const k of this.ext){const l=v.layers[k],[c,g]=mk(l.w,l.h);l.c=c;l.g=g;l.im=g.createImageData(l.w,l.h);l.u=new Uint32Array(l.im.data.buffer);N[k]=l}this.nx={N,S,pal,air,life:v.life};if(this.shutTo!==1)this.shutter(1)}
+  shutter(to){if(this.shutTo===to)return;this.shutTo=to;if(this.power>.5&&Math.abs(this.shut-to)>.05)this.onShut?.(to)}
+  // 只有积雪、干湿、配色变了，不用重画
+  tint(S,pal,air){this.S=S;setExterior(pal);this.air=air;this.env=makeEnv(this.cur,air);this.shadeSkyNow();this.clouds.shade(this.env);this.fog.shade(this.env);this.dirty=[...new Set([...this.dirty,...this.ext,'frame'])]}
+  swap(){const n=this.nx;this.nx=null;for(const k in n.N)this.L[k]=n.N[k];this.lifeD=n.life;this.life.set(n.life,n.S);
+    this.steam=new Steam((n.life.steam||[]).map(([x,y,p,w])=>w>=14?{x,y,p,w:w*.8,every:.55,life:11,r:p<.1?8:7,grow:p<.1?20:18,up:6.4,dx:1,amp:.78}:p>=.2?{x,y,p,w,every:.8,life:3.6,r:1,grow:7,up:7,dx:1,amp:.7}:{x,y,p,w:Math.min(3,w),every:.75,life:8,r:2,grow:w>=10?16:11,up:5,dx:3,amp:.6}));this.tint(n.S,n.pal,n.air);this.fresh=1}
   // —— 主循环 ——
   frame(dt){dt=Math.min(dt,.1);this.time+=dt;const t=this.time;
     // 镜头：弹簧跟随
     const d=this.camT-this.cam;if(this.drag){this.cam=this.camT}else{this.cam+=d*(1-Math.exp(-dt*7));if(Math.abs(d)<.3)this.cam=this.camT}
-    this.cam=cl(this.cam,-this.camMax,this.camMax);this.stepEnv(dt);this.act(dt);
+    this.cam=cl(this.cam,-this.camMax,this.camMax);if(this.nx&&this.shut>=1)this.swap();this.stepEnv(dt);if(this.fresh&&!this.dirty.length&&!this.nx){this.fresh=0;this.shutter(0)}if(this.shut!==this.shutTo){const q=this.shutTo?dt/.95:-dt/1.7;this.shut=this.still?this.shutTo:cl(this.shut+q,0,1)}this.act(dt);
     const {ctx,V,H,top,env}=this,cw=this.camW;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-    this.outside(ctx,dt,t);this.windowWall(ctx,t,dt);this.floorAndCeiling(ctx);this.near(ctx,t,dt);
+    if(this.shut<1)this.outside(ctx,dt,t);this.windowWall(ctx,t,dt);this.floorAndCeiling(ctx);this.near(ctx,t,dt);
     if(!this.vig)this.makeVig();ctx.drawImage(this.vig,0,0);this.crew?.draw(ctx)}
   // —— 窗外 ——
   outside(ctx,dt,t){const {V,H,top,env,A,L}=this,cw=this.camW,wx=this.wx;ctx.drawImage(this.sky[0],0,80-top);
@@ -56,33 +69,35 @@ export class Scene{
     this.celestial(ctx,clear);this.aur.draw(ctx,V,top,cw,t,wx.aurora*env.night*cl(clear*1.7,0,1));
     const wind=wx.wind;this.fog.x+=dt*(1.2+wind*.5);
     this.clouds.draw(ctx,V,top,cw,dt,wind);
-    const put=k=>{const l=L[k];ctx.drawImage(l.c,this.sx(-l.ox,l.p),l.y0-top)},P=(L2)=>this.pre.draw(ctx,V,top,cw,dt,t,{...wx,wind,env},L2);
-    put('far1');this.beacons(ctx,t,0);this.searchlights(ctx,t);this.fog.draw(ctx,V,246-top,cw,.05,.4);put('far2');this.beacons(ctx,t,1);this.fog.draw(ctx,V,262-top,cw,.09,.7);
-    put('ridge');put('mid3');this.steam.draw(ctx,(x,p)=>this.sx(x,p),top,dt,wind,env);this.beacons(ctx,t,2);this.fog.draw(ctx,V,276-top,cw,.18,1);P([0]);
+    const LF=this.life,nt=this.S,boat=k=>LF.bt?.layer===k&&LF.boat(ctx,dt,t),put=k=>{const l=L[k];if(l)ctx.drawImage(l.c,this.sx(-l.ox,l.p),l.y0-top);if(LF.D.train?.layer===k)LF.train(ctx,dt);boat(k)},P=(L2)=>this.pre.draw(ctx,V,top,cw,dt,t,{...wx,wind,env},L2),St=(a,b)=>this.steam.draw(ctx,(x,p)=>this.sx(x,p),top,wind,env,a,b);
+    this.steam.step(dt,wind);LF.step(dt);
+    put('far1');this.beacons(ctx,t,0);St(0,.05);this.searchlights(ctx,t);this.fog.draw(ctx,V,246-top,cw,.05,.4);put('far2');this.beacons(ctx,t,1);St(.05,.1);LF.lamps(ctx,t);this.fog.draw(ctx,V,262-top,cw,.09,.7);
+    if(nt&&nt.T>30&&env.night<.2&&env.cloud<.6)this.shimmer(ctx,t,cl((nt.T-30)/8,.3,1));
+    put('ridge');LF.cable(ctx,t);if(LF.D.mist&&(env.cloud>.5||env.haze>1))this.fog.draw(ctx,V,270-top,cw,.13,1.6);put('mid3');St(.1,.2);this.beacons(ctx,t,2);this.fog.draw(ctx,V,276-top,cw,.18,1);LF.birds(ctx,dt,t);P([0]);
     // 转台天线
-    const D=A.dish;this.dishA+=dt*.42;const dk=Math.floor(t*12);if(dk!==this.dk){this.dk=dk;this.dish.render(this.dishA,.30,this.dw,this.ds)}ctx.drawImage(this.dish.c,this.sx(D.x,.22)-this.dish.n/2|0,D.y-top-this.dish.n/2|0);
-    put('mid4');P([1,2]);this.traffic(ctx,dt,t);put('near5');this.streetlamps(ctx,t);
-    if(wind>7||wind<-7)this.drift(ctx,t,wind);P([3]);put('close6');P([4])}
+    const D=DISH;this.dishA+=dt*.42;const dk=Math.floor(t*12);if(dk!==this.dk){this.dk=dk;this.dish.render(this.dishA,.30,this.dw,this.ds)}ctx.drawImage(this.dish.c,this.sx(D.x,.22)-this.dish.n/2|0,D.y-top-this.dish.n/2|0);
+    put('mid4');St(.2,1);LF.herd(ctx,'mid4',t);P([1,2]);this.traffic(ctx,dt,t);put('near5');LF.herd(ctx,'near5',t);this.streetlamps(ctx,t);
+    if((wind>7||wind<-7)&&(this.S?.sg>4||wx.kind==='snow'&&wx.n>300))this.drift(ctx,t,wind);P([3]);put('close6');LF.air(ctx,dt,t);P([4])}
+  // 热浪：地平线附近逐行轻轻错动
+  shimmer(ctx,t,k){const {V,top}=this,y0=268-top;ctx.globalCompositeOperation='copy';ctx.globalCompositeOperation='source-over';for(let j=0;j<26;j++){const dx=Math.round(Math.sin(t*3.1+j*1.9)*1.3*k*Math.sin(Math.PI*j/26));if(dx)ctx.drawImage(this.cv,0,y0+j,V,1,dx,y0+j,V,1)}}
   celestial(ctx,clear){const {V,top,env,live}=this;const f=(alt,az)=>{const south=(live.place?.lat??60)>=0;let d=az-(south?180:0);d=((d+540)%360)-180;if(!south)d=-d;return[this.V/2+d*4.2-this.camW*.01,YH-alt*4.6-top,Math.abs(d)<100]};
     const s=live.sun;const day=this.manual?this.manualSun:s;if(day&&day.elev>-1.5){const [x,y,v]=f(day.elev,day.az);const vis=cl(1.15-env.cloud*1.05,0,1)*Math.exp(-Math.max(0,env.haze-1)*.8);if(v&&vis>.04){const low=cl(1-day.elev/10,0,1);const c=[255,lerp(246,196,low),lerp(222,132,low)];ctx.globalCompositeOperation='lighter';ctx.drawImage(glow(54,c,2.1,.5*vis),x-54|0,y-54|0);ctx.globalCompositeOperation='source-over';ctx.fillStyle=rgba(c.map(v=>Math.min(255,v+18)),cl(vis*1.3,0,1));this.pxDisc(ctx,x|0,y|0,6)}}
     const m=live.moon;if(m&&m.alt>-1&&!this.manual&&env.night>.05){const [x,y,v]=f(m.alt,m.az);const vis=cl(1.1-env.cloud,0,1)*(.4+.6*env.night);if(v&&vis>.05){const R=6;ctx.drawImage(glow(30,[170,196,232],2,.34*vis*m.illum),x-30|0,y-30|0);for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){if(i*i+j*j>R*R+2)continue;const w=Math.sqrt(R*R+2-j*j);const k=Math.cos(m.phase*2*Math.PI);const lit=m.phase<.5?i>w*k:i<-w*k;const cr=((i+1)*(i+1)+(j+2)*(j+2)<5)||((i-3)*(i-3)+(j-2)*(j-2)<3);ctx.fillStyle=lit?rgba(cr?[196,204,214]:[232,236,238],vis):rgba([40,54,78],vis*.5);ctx.fillRect((x|0)+i,(y|0)+j,1,1)}}}}
   pxDisc(ctx,x,y,r){for(let j=-r;j<=r;j++){const w=Math.floor(Math.sqrt(r*r+r*.8-j*j));ctx.fillRect(x-w,y+j,w*2+1,1)}}
-  beacons(ctx,t,g){const B=[[[-145,105,.04,0],[96,101,.04,1.3],[145,108,.04,2.1],[329,117,.04,.6],[334,127,.04,2.6]],[[-195,206,.07,.4],[-105,206,.07,1.1],[-15,206,.07,1.8],[100,238,.07,.9]],[[-250,183,.15,.2],[-250,202,.15,1.6],[-176,205,.15,1.2],[250,195,.15,.7],[222,208,.15,2.2]]][g];const n=.25+.75*this.env.night;for(const [X,Y,p,ph] of B){const k=(t*.55+ph)%2.4;if(k>1.15)continue;const a=Math.sin(k/1.15*Math.PI);const x=this.sx(X,p),y=Y-this.top;if(x<-20||x>this.V+20)continue;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.round(a*4)/4;ctx.drawImage(glow(9,'#ff3a22',1.8,.5*n),x-9,y-9);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';if(a>.3){ctx.fillStyle=a>.7?'#ff7a5a':'#d63a26';ctx.fillRect(x,y,g===2?2:1,g===2?2:1)}}}
+  beacons(ctx,t,g){const B=this.lifeD?.beacons?.[g]||[];const n=.25+.75*this.env.night;for(const [X,Y,p,ph] of B){const k=(t*.55+ph)%2.4;if(k>1.15)continue;const a=Math.sin(k/1.15*Math.PI);const x=this.sx(X,p),y=Y-this.top;if(x<-20||x>this.V+20)continue;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.round(a*4)/4;ctx.drawImage(glow(9,'#ff3a22',1.8,.5*n),x-9,y-9);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';if(a>.3){ctx.fillStyle=a>.7?'#ff7a5a':'#d63a26';ctx.fillRect(x,y,g===2?2:1,g===2?2:1)}}}
   // 探照灯：夜里在雾中缓慢扫过
-  searchlights(ctx,t){const n=this.env.night;if(n<.35)return;const k=(n-.35)/.65*cl(.55+this.env.haze*.35,.5,1.25);ctx.globalCompositeOperation='lighter';for(const [X,Y,p,a0,am,sp,ph] of [[-58,300,.07,-.30,.34,.11,0],[168,300,.07,.22,.30,.083,2]]){const a=a0+Math.sin(t*sp+ph)*am,x=this.sx(X,p),y=Y-this.top,c=Math.sin(a),s=-Math.cos(a),L=250;for(let i=0;i<4;i++){const w=[.075,.052,.032,.014][i];ctx.fillStyle=`rgba(150,186,214,${(.030*k).toFixed(3)})`;ctx.beginPath();ctx.moveTo(x-1,y);ctx.lineTo(x+(c*Math.cos(w)-s*Math.sin(w))*L,y+(s*Math.cos(w)+c*Math.sin(w))*L);ctx.lineTo(x+(c*Math.cos(w)+s*Math.sin(w))*L,y+(s*Math.cos(w)-c*Math.sin(w))*L);ctx.lineTo(x+1,y);ctx.fill()}ctx.drawImage(glow(12,'#bcd4e6',1.5,.4*k),x-12,y-12)}ctx.globalCompositeOperation='source-over'}
+  searchlights(ctx,t){const n=this.env.night;if(n<.35||!this.lifeD?.search)return;const k=(n-.35)/.65*cl(.55+this.env.haze*.35,.5,1.25);ctx.globalCompositeOperation='lighter';for(const [X,Y,p,a0,am,sp,ph] of [[-58,300,.07,-.30,.34,.11,0],[168,300,.07,.22,.30,.083,2]]){const a=a0+Math.sin(t*sp+ph)*am,x=this.sx(X,p),y=Y-this.top,c=Math.sin(a),s=-Math.cos(a),L=250;for(let i=0;i<4;i++){const w=[.075,.052,.032,.014][i];ctx.fillStyle=`rgba(150,186,214,${(.030*k).toFixed(3)})`;ctx.beginPath();ctx.moveTo(x-1,y);ctx.lineTo(x+(c*Math.cos(w)-s*Math.sin(w))*L,y+(s*Math.cos(w)+c*Math.sin(w))*L);ctx.lineTo(x+(c*Math.cos(w)+s*Math.sin(w))*L,y+(s*Math.cos(w)-c*Math.sin(w))*L);ctx.lineTo(x+1,y);ctx.fill()}ctx.drawImage(glow(12,'#bcd4e6',1.5,.4*k),x-12,y-12)}ctx.globalCompositeOperation='source-over'}
   streetlamps(ctx,t){const n=this.env.night;if(n<.12)return;ctx.globalCompositeOperation='lighter';for(const [X,Y] of this.A.lamps){const x=this.sx(X+6,.36),y=Y-27-this.top;if(x<-40||x>this.V+40)continue;ctx.globalAlpha=n;ctx.drawImage(glow(13,'#ffc070',1.5,.5),x-13,y-13);ctx.drawImage(glow(20,'#e09a50',1.2,.34,5),x-20,y+22);ctx.globalAlpha=n*.5;ctx.drawImage(this.cone(9,26,3,'#ffc070',.30),x-9,y+1)}ctx.globalAlpha=n*.8;const gx=this.sx(-36,.36);ctx.drawImage(glow(18,'#ffb050',1.5,.42),gx-18,332-18-this.top);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
   cone(w,h,w0,color,amp){const k='c'+[w,h,w0,color,amp];this.cones??={};if(this.cones[k])return this.cones[k];const [c,g]=mk(w*2+1,h);const im=g.createImageData(c.width,h),d=new Uint32Array(im.data.buffer);const r=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));for(let y=0;y<h;y++){const hw=lerp(w0,w,y/h);for(let x=0;x<c.width;x++){const u=Math.abs(x-w)/hw;if(u>1)continue;const v=(1-u*u)*(1-y/h*.72)*amp*40,f=Math.floor(v),q=(f+((v-f)>B4[(y&3)*4+(x&3)]?1:0))/40;if(q>0)d[y*c.width+x]=(Math.round(q*255)<<24)|(r[2]<<16)|(r[1]<<8)|r[0]}}g.putImageData(im,0,0);return this.cones[k]=c}
-  traffic(ctx,dt,t){ // 围墙后驶过的卡车；白天有乌鸦
+  traffic(ctx,dt,t){ // 围墙后驶过的卡车
     this.nextTruck-=dt;if(!this.truck&&this.nextTruck<0){const r=this.R()<.5;this.truck={x:r?-420:420,d:r?1:-1,v:13+this.R()*7};this.nextTruck=38+this.R()*50}
-    const T=this.truck;if(T){T.x+=T.d*T.v*dt;if(Math.abs(T.x)>440)this.truck=null;const x=this.sx(T.x,.33),y=333-this.top+(Math.floor(t*7)%2&&Math.abs(T.x)%30<8?1:0);const o=this.n5(M.OLIVE),k=this.n5(M.STEEL),w=this.n5(M.SNOW);const f=(c,X,Y,W,Hh)=>{ctx.fillStyle=css(c);ctx.fillRect(T.d>0?x+X:x-X-W,y+Y,W,Hh)};
+    const T=this.truck;if(T){T.x+=T.d*T.v*dt;if(Math.abs(T.x)>440)this.truck=null;const x=this.sx(T.x,.33),y=333-this.top+(Math.floor(t*7)%2&&Math.abs(T.x)%30<8?1:0);const o=this.n5(M.OLIVE),k=this.n5(M.STEEL),w=(this.S?.sg??0)>4?this.n5(M.SNOW):this.n5(M.OLIVE);const f=(c,X,Y,W,Hh)=>{ctx.fillStyle=css(c);ctx.fillRect(T.d>0?x+X:x-X-W,y+Y,W,Hh)};
       f(o[7],-13,-10,15,9);f(o[11],-13,-10,15,1);f(w[13],-13,-11,15,1);f(o[8],3,-8,7,7);f(o[12],3,-8,7,1);f(k[9],6,-7,3,3);f(k[2],-14,-1,25,1);for(const q of [-11,-6,6]){f(k[1],q-1,-1,4,3);f(k[6],q,0,2,1)}
-      if(this.env.night>.2){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=this.env.night;const gx=T.d>0?x+10:x-10;ctx.drawImage(glow(8,'#ffe6b0',1.5,.7),gx-8,y-12);const c=glow(34,'#c9b98a',1.3,.30,7);ctx.drawImage(c,T.d>0?gx:gx-68,y-10);ctx.drawImage(glow(4,'#ff3a22',1.4,.7),(T.d>0?x-14:x+14)-4,y-8);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}
-    this.nextFlock-=dt;if(!this.flock&&this.nextFlock<0&&this.env.night<.6){const r=this.R()<.5;this.flock={x:r?-460:460,d:r?1:-1,y:150+this.R()*60,b:Array.from({length:4+this.R()*7|0},()=>[this.R()*46,this.R()*22,this.R()*6,.9+this.R()*.3])};this.nextFlock=34+this.R()*40}
-    const F=this.flock;if(F){F.x+=F.d*15*dt;if(Math.abs(F.x)>480)this.flock=null;ctx.fillStyle=rgba(this.env.fog.map((v,i)=>lerp(v,[26,30,38][i],.62)));for(const [bx,by,ph,v] of F.b){const x=this.sx(F.x+bx,.25),y=Math.round(F.y+by+Math.sin(t*.8+ph)*3-this.top),w=Math.floor(t*6*v+ph)%4;ctx.fillRect(x,y,1,1);if(w===0){ctx.fillRect(x-2,y-1,2,1);ctx.fillRect(x+1,y-1,2,1)}else if(w===2){ctx.fillRect(x-2,y+1,2,1);ctx.fillRect(x+1,y+1,2,1)}else{ctx.fillRect(x-2,y,5,1)}}}}
+      if(this.env.night>.2){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=this.env.night;const gx=T.d>0?x+10:x-10;ctx.drawImage(glow(8,'#ffe6b0',1.5,.7),gx-8,y-12);const c=glow(34,'#c9b98a',1.3,.30,7);ctx.drawImage(c,T.d>0?gx:gx-68,y-10);ctx.drawImage(glow(4,'#ff3a22',1.4,.7),(T.d>0?x-14:x+14)-4,y-8);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}}
   drift(ctx,t,wind){const a=cl((Math.abs(wind)-7)/12,0,1);const c=this.env.fog.map((v,i)=>lerp(v,[236,242,250][i]*(1-.5*this.env.night),.5));ctx.fillStyle=rgba(c,.42);for(let i=0;i<70*a+16;i++){const r=(i*97.13)%1,y=332+((i*37.7)%26);const sp=(22+((i*13)%17))*Math.sign(wind)*(1+Math.abs(wind)*.09);let x=((i*61.8+t*sp)%940+940)%940-60;x=Math.round(x-this.camW*.4%940);const l=4+(i*7)%13;if(x<-20||x>this.V+20)continue;ctx.fillRect(x,Math.round(y-this.top+Math.sin(t*2+i)*1.2),l,1)}}
   // —— 窗墙 ——
-  windowWall(ctx,t,dt){const {V,top,A,L,env}=this,cw=this.camW;const F=L.frame;ctx.drawImage(F.c,Math.round(V/2-F.ox-cw*KG),F.y0-top);
-    this.glass(ctx,t,dt);
+  windowWall(ctx,t,dt){const {V,top,A,L,env}=this,cw=this.camW;if(this.shut>0)this.shutters(ctx);const F=L.frame;ctx.drawImage(F.c,Math.round(V/2-F.ox-cw*KG),F.y0-top);
+    if(this.shut<1)this.glass(ctx,t,dt);
     // 窗洞侧壁、过梁底、窗台面：随镜头改变透视
     for(const [p,q] of A.bays){const f1=V/2+p-cw,f2=V/2+q-cw,b1=V/2+(p-cw)*KG,b2=V/2+(q-cw)*KG;if(f2<-20||f1>V+20)continue;const F1=Math.round(f1),F2=Math.round(f2),B1=Math.round(b1),B2=Math.round(b2);
       const col=(x0,x1,inv)=>{const n=x1-x0;for(let i=0;i<n;i++){const u=inv?1-(i+.5)/n:(i+.5)/n;ctx.fillStyle=this.cReveal[cl(Math.floor(u*15+(i&1)*.6),0,15)];const y0=Math.round(TOP+8*u),y1=Math.round(BOT-3*u);ctx.fillRect(x0+i,y0-top,1,y1-y0)}};
@@ -92,14 +107,17 @@ export class Scene{
     const W=L.wall;ctx.drawImage(W.c,this.sx(-W.ox,1),W.y0-top);this.dev.wall(ctx,t,dt);
     // 巡视的人
     const p=this.pt,wk=p.st==='walk'&&!p.talk,sp=L['pt_'+(p.talk?'front'+(p.talk===1&&Math.floor(t*7)%2?'t':t%3.7<.14?'b':Math.floor(t*.6)%2):wk?'walk'+(Math.floor(p.f)%8):'stand'+(Math.floor(t*.6)%2))];const x=this.sx(p.x,1.05);this.spr(ctx,sp,x-(p.dir<0&&wk?sp.w-sp.ox:sp.ox),370-sp.oy-top,p.dir<0&&wk)}
+  // 窗外的钢卷帘
+  shutters(ctx){const {V,top,A}=this,cw=this.camW,e=this.shut,k=e*e*(3-2*e),h=Math.round((BOT-TOP+2)*k);if(!this.cSh){const P=this.P;this.cSh=[13,10,9,8,7,6,4,2].map((s,i)=>P(M.DARKM,s,3,i<2?8:6));this.cHz=[P(M.SIGNY,10,3,8),P(M.BLACK,5,3,6),P(M.DARKM,3,2,5)]}
+    for(const [p,q]of A.bays){const x0=Math.round(V/2+(p-cw)*KG),x1=Math.round(V/2+(q-cw)*KG);if(x1<0||x0>V)continue;const a=Math.max(0,x0),w=Math.min(V,x1)-a;for(let j=0;j<h;j++){const r=(h-1-j);if(r<5)continue;ctx.fillStyle=this.cSh[(r-5)&7];ctx.fillRect(a,TOP+j-top,w,1)}const y=TOP+h-5-top;if(h>5){ctx.fillStyle=this.cHz[0];ctx.fillRect(a,y,w,4);ctx.fillStyle=this.cHz[1];for(let x=x0-4;x<x1;x+=12)for(let j=0;j<4;j++){const X0=Math.max(a,x+j),X1=Math.min(a+w,x+j+6);if(X1>X0)ctx.fillRect(X0,y+j,X1-X0,1)}ctx.fillStyle=this.cHz[2];ctx.fillRect(a,y+4,w,1)}}}
   spr(ctx,l,x,y,flip){if(x>this.V||x+l.w<0)return;if(!flip)ctx.drawImage(l.c,x|0,y|0);else{ctx.save();ctx.translate((x|0)+l.w,y|0);ctx.scale(-1,1);ctx.drawImage(l.c,0,0);ctx.restore()}}
   glass(ctx,t,dt){const {V,top,env,A,wx}=this,cw=this.camW;
     // 斜向反光
     if(!this.streak){const [c,g]=mk(120,232);for(let y=0;y<232;y++)for(let x=0;x<120;x++){const d=(x+y*.42);const k=(d%150);let a=0;if(k>30&&k<58)a=.10;else if(k>66&&k<74)a=.08;if(a&&(B4[(y&3)*4+(x&3)]<a*5)){g.fillStyle=`rgba(255,255,255,${a})`;g.fillRect(x,y,1,1)}}this.streak=c}
     // 结霜
     if(!this.frost){const mkf=(fx,fy)=>{const [c,g]=mk(46,40);const R=rng(3+fx*2+fy);for(let i=0;i<40;i++){let x=R()*5,y=R()*5,a=R()*1.57,l=8+R()*26;for(let k=0;k<l;k++){x+=Math.cos(a);y+=Math.sin(a);a+=(R()-.5)*.3;const fd=1-k/l;if(R()<fd){g.fillStyle=`rgba(226,238,250,${(.16+.42*fd).toFixed(2)})`;g.fillRect(fx?45-x|0:x|0,fy?39-y|0:y|0,1,1);if(R()<.35)g.fillRect((fx?45-x|0:x|0)+(R()<.5?1:-1),(fy?39-y|0:y|0)+1,1,1)}}}return c};this.frost=[mkf(0,1),mkf(1,1),mkf(0,0),mkf(1,0)]}
-    const cold=cl((4-(this.live.now?.temp??-6))/14,.15,1);
-    for(let i=0;i<A.bays.length;i++){const [p,q]=A.bays[i];const x0=Math.round(V/2+(p-cw)*KG)+4,x1=Math.round(V/2+(q-cw)*KG)-4;if(x1<0||x0>V)continue;ctx.globalAlpha=.5+.5*(1-env.night);ctx.drawImage(this.streak,0,0,x1-x0,232,x0,120-top,x1-x0,232);ctx.globalAlpha=cold*(.45+.4*(1-env.night*.6));ctx.drawImage(this.frost[0],x0,304-top);ctx.drawImage(this.frost[1],x1-46,304-top);if(cold>.5){ctx.drawImage(this.frost[2],x0,123-top);ctx.drawImage(this.frost[3],x1-46,123-top)}}
+    const cold=cl((3-(this.S?.T??5))/13,0,1);
+    for(let i=0;i<A.bays.length;i++){const [p,q]=A.bays[i];const x0=Math.round(V/2+(p-cw)*KG)+4,x1=Math.round(V/2+(q-cw)*KG)-4;if(x1<0||x0>V)continue;ctx.globalAlpha=.5+.5*(1-env.night);ctx.drawImage(this.streak,0,0,x1-x0,232,x0,120-top,x1-x0,232);ctx.globalAlpha=cold*(.45+.4*(1-env.night*.6));if(cold>.02){ctx.drawImage(this.frost[0],x0,304-top);ctx.drawImage(this.frost[1],x1-46,304-top)}if(cold>.5){ctx.drawImage(this.frost[2],x0,123-top);ctx.drawImage(this.frost[3],x1-46,123-top)}}
     ctx.globalAlpha=1;
     // 夜里玻璃映出室内的灯
     if(env.lampOn*this.lampI>.3){ctx.globalCompositeOperation='lighter';const a=.5*env.lampOn*this.lampI*env.night;for(const X of [-490,-320,-150,150,320,490]){const x=Math.round(V/2+(X*.9-cw*1.35)*.62-cw*.3);if(x<-30||x>V+30)continue;ctx.globalAlpha=a;ctx.drawImage(glow(13,'#d8b070',1.5,.34,4),x-13,176-top)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}

@@ -30,6 +30,7 @@ a{color:var(--amberL);text-underline-offset:calc(var(--u)*2);text-decoration-thi
 .btn.rd{background:#b8412d;color:#ffe9d8;box-shadow:inset var(--u) var(--u) 0 #e57a5e,inset calc(var(--u)*-1) calc(var(--u)*-2) 0 #6e2114,0 0 0 var(--u) var(--ink)}
 .btn.ic{width:calc(var(--u)*32);padding:0;flex:none}.btn canvas{flex:none}
 .row{display:flex;gap:calc(var(--u)*6);align-items:center;flex-wrap:wrap}.row.nw{flex-wrap:nowrap}.grow{flex:1}
+.wrapb{display:flex;flex-wrap:wrap;gap:calc(var(--u)*3) calc(var(--u)*2);padding:calc(var(--u)*2)}.wrapb .btn{flex:none;min-height:calc(var(--u)*26);padding:0 calc(var(--u)*7)}
 .seg{display:flex;gap:calc(var(--u)*2);overflow-x:auto;scrollbar-width:none;padding:calc(var(--u)*2)}.seg::-webkit-scrollbar{display:none}.seg .btn{flex:none;min-height:calc(var(--u)*28);padding:0 calc(var(--u)*8)}
 
 /* —— 底部工具条 —— */

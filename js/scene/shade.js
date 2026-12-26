@@ -14,20 +14,25 @@ const alb=Object.fromEntries(Object.entries(ALB).map(([k,v])=>[k,hex(v).map(x=>x
 export const YT=90,YHOR=296;
 export function skyRow(env,Y,yTop=YT,yHor=YHOR){const t=cl((Y-yTop)/(yHor-yTop),0,1);const a=env.zen,b=env.mid,c=env.hor;const o=t<.55?a.map((v,i)=>v+(b[i]-v)*(t/.55)):b.map((v,i)=>v+(c[i]-v)*((t-.55)/.45));
   if(env.glow){const g=env.glow*Math.pow(t,3);o[0]+=46*g;o[1]+=26*g;o[2]+=6*g}return o}
-const BAND=4;
+const BAND=4,XM=128;
+// 窗外景物的反照率：随地区和季节整套换；默认沿用共用材质表
+let XA=alb;
+export function setExterior(p){XA=p?{...alb,...p}:alb}
+// 植物的枝叶：树上的雪比地上的先化
+const VEG=new Uint8Array(XM);for(const i of[4,5,12,72,73,74,75,76,77,78,79])VEG[i]=1;
 export function shadeExterior(layer,env,out,opt={}){
-  const {w,h,m,s,y0}=layer,lit=opt.litFrac??1;
+  const {w,h,m,s,n,y0}=layer,lit=opt.litFrac??1,sg=opt.sg??15,st=opt.st??15,used=layer.used?.includes(3)?layer.used:[3,...(layer.used||Array.from({length:XM-4},(_,i)=>i+4)),...(layer.used?[]:[1,2])];
   // 先算各材质在无雾时的颜色
-  const base=new Float32Array(20*16*3),kind=new Uint8Array(20);
-  for(let mt=1;mt<20;mt++){const a=alb[mt];if(!a)continue;for(let lv=0;lv<16;lv++){const t=lv/15,o=(mt*16+lv)*3;let c;
+  const base=new Float32Array(XM*16*3),kind=new Uint8Array(XM),U=used.filter(i=>XA[i]);
+  for(const mt of U){const a=XA[mt];for(let lv=0;lv<16;lv++){const t=lv/15,o=(mt*16+lv)*3;let c;
     if(mt===M.WINL){kind[mt]=1;const on=env.night>.22&&(lv/16)<lit;const warm=lv%5===0?[196,224,214]:lv%3===0?[255,206,132]:[255,184,96];const dk=[env.amb[0]*.36,env.amb[1]*.38,env.amb[2]*.42];c=on?warm.map((v,i)=>v*(.35+.65*env.night)+dk[i]*(1-env.night)*.6):dk}
     else if(mt===M.LAMPX){kind[mt]=1;c=[255,214,150].map((v,i)=>v*env.night+env.amb[i]*.8*(1-env.night))}
     else c=[0,1,2].map(i=>a[i]*(env.amb[i]*(.30+.78*t)+env.key[i]*Math.pow(t,1.7)*.62));
     base[o]=c[0];base[o+1]=c[1];base[o+2]=c[2]}}
   // 夜里保留更多剪影，远处巨构以暗色轮廓浮在亮雾前
   const D=layer.depth*env.haze*(1-.44*env.night),g=layer.ground,tp=layer.top,maxF=(layer.maxFog??.94)-.19*env.night;
-  const lutA=new Uint32Array(20*16),lutB=new Uint32Array(20*16);const STEP=1/20;
-  const fill=(lut,f,ft)=>{for(let mt=1;mt<20;mt++)for(let lv=0;lv<16;lv++){const i=mt*16+lv,o=i*3,ff=kind[mt]?ft*.66:ft;lut[i]=pack([q(base[o]+(f[0]-base[o])*ff),q(base[o+1]+(f[1]-base[o+1])*ff),q(base[o+2]+(f[2]-base[o+2])*ff)])}};
+  const lutA=new Uint32Array(XM*16),lutB=new Uint32Array(XM*16);const STEP=1/20;
+  const fill=(lut,f,ft)=>{for(const mt of U)for(let lv=0;lv<16;lv++){const i=mt*16+lv,o=i*3,ff=kind[mt]?ft*.66:ft;lut[i]=pack([q(base[o]+(f[0]-base[o])*ff),q(base[o+1]+(f[1]-base[o+1])*ff),q(base[o+2]+(f[2]-base[o+2])*ff)])}};
   for(let yb=0;yb<h;yb+=BAND){
     const Y=yb+y0+BAND/2;let d=D;
     if(g){const u=cl((Y-g[0])/(g[1]-g[0]),0,1);d+=g[2]*u*u*(3-2*u)*(.5+.5*env.haze)}
@@ -35,11 +40,11 @@ export function shadeExterior(layer,env,out,opt={}){
     const F=Math.min(maxF,1-Math.exp(-d)),fl=Math.floor(F/STEP),fr=F/STEP-fl;
     const sky=skyRow(env,Y),f=[0,1,2].map(i=>sky[i]*.68+env.fog[i]*.32);
     fill(lutA,f,fl*STEP);fill(lutB,f,Math.min(1,(fl+1)*STEP));
-    for(let y=yb;y<Math.min(h,yb+BAND);y++)for(let x=0,i=y*w;x<w;x++,i++){const mt=m[i];out[i]=mt?(fr>B4[(y&3)*4+(x&3)]?lutB:lutA)[mt*16+s[i]]:0}}
+    for(let y=yb;y<Math.min(h,yb+BAND);y++)for(let x=0,i=y*w;x<w;x++,i++){let mt=m[i],sv=s[i];if(n){const v=n[i];if(v&&(v>>4)<=(VEG[mt]?st:sg)){mt=3;sv=v&15}}out[i]=mt?(fr>B4[(y&3)*4+(x&3)]?lutB:lutA)[mt*16+sv]:0}}
   return out}
 
 // 室外某一高度、某一层深度处的单色阶（给转动天线、车辆等实时小物件用）
-export function extRamp(env,layer,Y,mt){const a=alb[mt];let d=layer.depth*env.haze;const g=layer.ground;if(g){const u=cl((Y-g[0])/(g[1]-g[0]),0,1);d+=g[2]*u*u*(3-2*u)*(.5+.5*env.haze)}
+export function extRamp(env,layer,Y,mt){const a=XA[mt];let d=layer.depth*env.haze;const g=layer.ground;if(g){const u=cl((Y-g[0])/(g[1]-g[0]),0,1);d+=g[2]*u*u*(3-2*u)*(.5+.5*env.haze)}
   const F=Math.min(layer.maxFog??.94,1-Math.exp(-d)),sky=skyRow(env,Y),f=[0,1,2].map(i=>sky[i]*.68+env.fog[i]*.32),r=new Uint32Array(16);
   for(let lv=0;lv<16;lv++){const t=lv/15;r[lv]=pack([0,1,2].map(i=>{const c=a[i]*(env.amb[i]*(.30+.78*t)+env.key[i]*Math.pow(t,1.7)*.62);return q(c+(f[i]-c)*F)}))}return r}
 

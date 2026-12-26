@@ -16,12 +16,14 @@ import * as A from './data/astro.js';
 import {wx,wxs,isRain,isSnow,isSleet,wxAmt,dir8,bft,hm,loc,pad,sgn} from './data/words.js';
 import {guess,tzOf,tzOff} from './data/zones.js';
 import {Sound} from './audio/sound.js';
+import {describe,palette,TINT,HAZE} from './view/where.js';
+import {paint} from './view/client.js';
 
 const P={};for(const p of [PA.main,PA.recorder,PA.telex,PA.alert,PB.radar,PB.chart,PB.upper,PC.space,PC.astro,PC.air,PC.history,PC.map,PC.link,PC.tape,PC.window_,PC.station,PC.dir,crewPanel])P[p.id]=p;
 const app={place:null,now:null,
   // 站点时区（秒）。预报还没到时先估：和本机所在时区相近就用本机的，否则按经度
   get off(){const p=this.place;if(this.now)return this.now.off;const z=tzOff(tzOf(p));if(z!=null)return z;if(p?.off!=null)return p.off;const b=-new Date().getTimezoneOffset()*60;return!p||Math.abs(p.lon/15-b/3600)<2.6?b:Math.round(p.lon/15)*3600},get offSure(){return!!(this.now&&!this.fcAlt||tzOf(this.place)||this.place?.off!=null)},
-  view:{time:'live',wx:'live',aurora:'live',...D.store.get('view',{})},rdR:D.store.get('rdR',150)};
+  view:{time:'live',wx:'live',aurora:'live',rg:'auto',rv:'',se:-1,...D.store.get('view',{})},rdR:D.store.get('rdR',150)};
 const sound=new Sound(),scene=new Scene($('#scene'));sound.auto=D.store.get('auto',true);
 let open=null,openId=null,powered=false,back=null;
 const inert=v=>{$('#bar').inert=v;const g=$('#gate');if(g)g.inert=!!openId};
@@ -34,7 +36,7 @@ const ui={scene,sound,
   close(){if(!openId)return;open?.close?.();open=null;openId=null;$('#veil').classList.remove('on');$('#panel').classList.remove('on');document.body.classList.remove('paneled');$('#body').replaceChildren();inert(!powered);if(back?.isConnected&&back!==document.body)back.focus({preventScroll:true});back=null;sound.sfx('close');if(fitH!==innerHeight)fit()},
   step(d){const i=PC.ORDER.indexOf(openId);if(i>=0)ui.open(PC.ORDER[(i+d+PC.ORDER.length)%PC.ORDER.length])},
   quiet(){document.body.classList.add('quiet');toast('点一下画面恢复界面',2600)},
-  setPlace(p){setPlace(p);ui.close()},need:k=>need(k),refresh:f=>refresh(f),applyView,full:()=>Full.toggle(),voice:(w,s,n)=>voice(w,s,n),mini(){app.mini=PB.mini(app);live()}};
+  setPlace(p){setPlace(p);ui.close()},need:k=>need(k),refresh:f=>refresh(f),applyView,scenery:()=>View.sync(),full:()=>Full.toggle(),voice:(w,s,n)=>voice(w,s,n),mini(){app.mini=PB.mini(app);live()}};
 const update=()=>{try{open?.update?.()}catch(e){console.error(e)}live()};
 
 // ================= 全屏 =================
@@ -55,7 +57,7 @@ const fontBtns=()=>{const f=FR.fontState();$('#psml').setAttribute('aria-disable
 const barName=()=>{const b=$('#bst span');if(b)b.textContent=app.place.name;else $('#bst').append(h('span',app.place.name))};
 
 // ================= 站点与数据 =================
-function setPlace(p){const c={name:p.name,lat:+(+p.lat).toFixed(4),lon:+(+p.lon).toFixed(4),cc:p.cc||'',country:p.country||'',admin:p.admin||'',off:p.off,tz:p.tz||tzOf(p)||undefined};const same=app.place&&app.place.lat===c.lat&&app.place.lon===c.lon;if(app.place&&!same){const r=[app.place,...(D.store.get('recent')||[])].filter((x,i,a)=>x.name!==c.name&&a.findIndex(y=>y.name===x.name)===i).slice(0,8);D.store.set('recent',r)}app.place=c;D.store.set('place',c);if(!same)for(const k of['fc','now','obs','met','air','up','fd','ov2','hist','mini'])app[k]=null;if(!same){app.fcAlt=app.fcStale=false;app.fcWhy='';for(const k of['err','upErr','airErr','histErr','fdErr'])app[k]='';scene.live.radar=null;scopeK=''}barName();flaps();live();if(!same){refresh(true);if(powered){toast('正在切换到'+c.name);moved=true}}else applyView()}
+function setPlace(p){const c={name:p.name,lat:+(+p.lat).toFixed(4),lon:+(+p.lon).toFixed(4),cc:p.cc||'',country:p.country||'',admin:p.admin||'',off:p.off,tz:p.tz||tzOf(p)||undefined};const same=app.place&&app.place.lat===c.lat&&app.place.lon===c.lon;if(app.place&&!same){const r=[app.place,...(D.store.get('recent')||[])].filter((x,i,a)=>x.name!==c.name&&a.findIndex(y=>y.name===x.name)===i).slice(0,8);D.store.set('recent',r)}app.place=c;D.store.set('place',c);if(!same)for(const k of['fc','now','obs','met','air','up','fd','ov2','hist','mini'])app[k]=null;if(!same){app.fcAlt=app.fcStale=false;app.fcWhy='';for(const k of['err','upErr','airErr','histErr','fdErr'])app[k]='';scene.live.radar=null;scopeK=''}barName();flaps();live();if(!same){View.hold();refresh(true);if(powered){toast('正在切换到'+c.name);moved=true}}else applyView()}
 let moved=false;const tasks={};
 const run=(k,fn,ms)=>{const t=tasks[k];const key=app.place.lat+','+app.place.lon;if(t&&t.key===key&&t.busy)return t.p;if(t&&t.key===key&&t.at&&ms&&Date.now()-t.at<(typeof ms==='function'?ms():ms))return t.p;const pl=app.place;const o=tasks[k]={key,busy:true,at:Date.now()};o.p=(async()=>{try{await fn(pl,()=>app.place===pl)}catch(e){if(app.place===pl)o.at=0}finally{o.busy=false}if(app.place===pl)update()})();return o.p};
 const T={
@@ -85,14 +87,28 @@ function live(){const L=scene.live,p=app.place,n=app.now;if(!p)return;const now=
   if(app.fc){const h=app.fc.hourly,i=h.time.findIndex(t=>t>now/1000),a=Math.max(0,i-25);const g=k=>h[k].slice(a,i);L.strip=[g('temperature_2m'),g('pressure_msl'),g('precipitation')]}
   sky()}
 function sky(){const L=scene.live,p=app.place,now=Date.now();const s=A.sun(now,p.lat,p.lon),m=A.moon(now,p.lat,p.lon);L.sun={elev:s.elev,az:s.az};L.moon=m;const d=loc(now,L.tzOffset);L.localHour=d.getUTCHours()+d.getUTCMinutes()/60;L.moonHour=((m.H/15+12)%24+24)%24;const d0=Math.floor((now+L.tzOffset*1000)/864e5)*864e5-L.tzOffset*1000;L.sunElevAt=h=>A.sun(d0+h*36e5,p.lat,p.lon).elev;return s}
-function applyView(){const v=app.view,n=app.now,p=app.place;if(!p||!scene.L)return;const s=sky(),m=scene.live.moon;const T={dawn:-3.2,day:18,dusk:-1.5,night:-22}[v.time];const e={elev:T??s.elev,cloud:n?n.cloud/100:.7,vis:n?.vis??(n?.code===45?.8:15),precip:0,moon:Math.max(0,Math.sin(Math.max(0,m.alt)*Math.PI/180))*m.illum};scene.manual=v.time!=='live';scene.manualSun=v.time==='day'?{elev:14,az:p.lat>=0?192:12}:v.time==='dawn'?{elev:-.6,az:p.lat>=0?152:28}:v.time==='dusk'?{elev:1.2,az:p.lat>=0?212:-32}:null;
-  const F=p.lat>=0?180:0;let wind=n?n.wspd*Math.cos(((n.wdir??0)+180-(F+90))*Math.PI/180):2,kind='snow',N=70,am=0;if(n){am=wxAmt(n.code)||(n.precip>.15?1:0);const wet=n.temp>1.8;kind=isSleet(n.code)?'sleet':isSnow(n.code)?(n.temp>1.2?'sleet':'snow'):isRain(n.code)||am?(n.temp<=.2?'snow':wet?'rain':'sleet'):'snow';N=am?[0,330,680,1150][am]:n.temp<2?70:26}
-  const W={clear:{cloud:.08,vis:45,am:0,kind:'snow',N:26},snow:{cloud:.9,vis:12,am:1,kind:'snow',N:380},heavy:{cloud:1,vis:4,am:2,kind:'snow',N:950},storm:{cloud:1,vis:1.6,am:3,kind:'snow',N:1500,wind:(Math.sign(wind)||-1)*17},fog:{cloud:1,vis:.7,am:0,kind:'snow',N:30},rain:{cloud:1,vis:7,am:2,kind:'rain',N:620}}[v.wx];if(W){e.cloud=W.cloud;e.vis=W.vis;am=W.am;kind=W.kind;N=W.N;if(W.wind)wind=W.wind}
+function applyView(){const v=app.view,n=app.now,p=app.place;if(!p||!scene.L)return;View.sync();const vs=View.S,tv=vs&&(!vs.own||vs.se>=0)?vs.T:n?.temp??5; // 手动布景时，雨还是雪按窗外那个季节的气温算
+  const s=sky(),m=scene.live.moon;const T={dawn:-3.2,day:18,dusk:-1.5,night:-22}[v.time];const e={elev:T??s.elev,cloud:n?n.cloud/100:.7,vis:n?.vis??(n?.code===45?.8:15),precip:0,moon:Math.max(0,Math.sin(Math.max(0,m.alt)*Math.PI/180))*m.illum};scene.manual=v.time!=='live';scene.manualSun=v.time==='day'?{elev:14,az:p.lat>=0?192:12}:v.time==='dawn'?{elev:-.6,az:p.lat>=0?152:28}:v.time==='dusk'?{elev:1.2,az:p.lat>=0?212:-32}:null;
+  const F=p.lat>=0?180:0;let wind=n?n.wspd*Math.cos(((n.wdir??0)+180-(F+90))*Math.PI/180):2,kind='snow',N=tv<0?70:0,am=0;if(n){am=wxAmt(n.code)||(n.precip>.15?1:0);const wet=tv>1.8,mn=tv!==n.temp;kind=mn?(wet?'rain':tv>.2?'sleet':'snow'):isSleet(n.code)?'sleet':isSnow(n.code)?(n.temp>1.2?'sleet':'snow'):isRain(n.code)||am?(n.temp<=.2?'snow':wet?'rain':'sleet'):'snow';N=am?[0,330,680,1150][am]:tv<-4?60:0}
+  const W={clear:{cloud:.08,vis:45,am:0,kind:'snow',N:tv<-4?26:0},snow:{cloud:.9,vis:12,am:1,kind:'snow',N:380},heavy:{cloud:1,vis:4,am:2,kind:'snow',N:950},storm:{cloud:1,vis:1.6,am:3,kind:'snow',N:1500,wind:(Math.sign(wind)||-1)*17},fog:{cloud:1,vis:.7,am:0,kind:'snow',N:0},rain:{cloud:1,vis:7,am:2,kind:'rain',N:620}}[v.wx];if(W){e.cloud=W.cloud;e.vis=W.vis;am=W.am;kind=W.kind;N=W.N;if(W.wind)wind=W.wind}
   app.show={kind:am?kind:'none',amt:am,cloud:e.cloud,vis:e.vis,wind:v.wx==='storm'?17:n?.wspd??3};
   e.precip=am/3;let au=0;if(v.aurora==='on')au=.9;else if(v.aurora==='live'&&app.ov){const q=D.ovAt(app.ov,p.lat,p.lon);au=Math.min(1,Math.max(q.here,q.best*.6)/38);if(au<.05)au=0}
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)N=Math.min(N,120);Object.assign(scene.wx,{wind,n:N,kind,aurora:au});scene.setEnv(e,!powered&&!applyView.done);applyView.done=1;
   const ws=v.wx==='storm'?17:v.wx==='live'?(n?.wspd??3):n?.wspd??3;const tg=new Set();const el=e.elev;tg.add(el<-7?'night':el<4?(d12(p)?'dawn':'dusk'):'day');if(kind==='snow'&&am)tg.add('snow');if(kind==='rain'&&am)tg.add('rain');if(ws>10||am>2)tg.add('storm');if(e.vis<2)tg.add('fog');if(au>.15)tg.add('aurora');if(e.cloud<.3)tg.add('clear');if(ws<4&&!am)tg.add('calm');if(n&&n.temp<-15)tg.add('cold');if(n&&n.temp>25)tg.add('hot');const hr=d12.h(p);if(hr<5)tg.add('small');sound.tags=tg;sound.weather({wind:ws,kind:am?kind:'none',amt:am/3});if(n){const mt=app.obs?.metar;sound.morseText=`VVV DE STN7 ${mt?.id||''} T ${n.temp<0?'M':''}${Math.abs(Math.round(n.temp))} QNH ${Math.round(n.pmsl)} AR`}}
 const d12=p=>d12.h()<12;d12.h=()=>loc(Date.now(),scene.live.tzOffset||0).getUTCHours();
+
+// ================= 窗外的景 =================
+// 地点定景观区，日期定物候，近两日均温和实测雪深定冰雪；变了就放下卷帘重画
+const View={key:'',tk:'',id:0,until:0,S:null,
+  // 换了地方：先放下卷帘，等实况（最多五秒）
+  hold(){if(this.S&&app.view.rg!=='auto'&&app.view.se>=0)return;this.until=Date.now()+5000;this.key='';this.id++;if(scene.L)scene.shutter(1);clearTimeout(this.tm);this.tm=setTimeout(()=>this.sync(),5100)},
+  spec(){const p=app.place,v=app.view,n=app.now,d=loc(Date.now(),app.off),doy=Math.floor((Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-Date.UTC(d.getUTCFullYear(),0,1))/864e5)+1;let T=n?.temp??null,rain=null;const H=app.fc?.hourly;
+    if(H?.time){let b=H.time.findIndex(t=>t>Date.now()/1000);if(b<0)b=H.time.length;const cut=(a,k)=>(a||[]).slice(Math.max(0,b-k),b).filter(x=>x!=null),t=cut(H.temperature_2m,48),q=cut(H.precipitation,18);if(t.length>5)T=t.reduce((a,c)=>a+c,0)/t.length;if(q.length)rain=q.reduce((a,c)=>a+c,0)}
+    return describe({lat:p.lat,lon:p.lon,cc:p.cc,elev:n?.elev??null},{doy,T,rain,sd:n?.snowDepth!=null?n.snowDepth*100:null,rh:n?.rh},{rg:v.rg,v:v.rv,se:v.se})},
+  sync(){if(!app.place||!scene.L)return;const v=app.view;if(!app.now&&Date.now()<this.until&&!(v.rg!=='auto'&&v.se>=0))return;const S=this.spec(),f=x=>x.toFixed(1);this.S=app.scn=S;
+    const key=[S.rg,S.v,S.own?S.seed:0,f(S.leaf),f(S.turn),f(S.fresh),f(S.green),f(S.bloom),f(S.plum),S.crop,f(S.ice),f(S.wet),Math.round(S.dN/10)].join(),pal=()=>palette(S.rg,S.v,S,{wet:S.wetg}),air={tint:TINT[S.rg],hz:HAZE[S.rg]},tk=[S.sg,S.st,f(S.wetg)].join();
+    if(key===this.key){if(tk!==this.tk&&scene.S&&!scene.nx){this.tk=tk;scene.tint(S,pal(),air)}else if(scene.S)scene.S.T=S.T;return}
+    this.key=key;this.tk=tk;const id=++this.id;scene.shutter(1);paint(S).then(g=>{if(id===this.id)scene.setView(g,S,pal(),air)}).catch(e=>{console.error(e);if(id===this.id){this.key='';if(scene.S)scene.shutter(0)}})}};
 
 // ================= 站里的人 =================
 const voice=(w,s,n)=>{if(w!=='cat')sound.sfx('talk',BY[w].v);else if(n<=2)sound.sfx(/喵|咪/.test(s)?'meow':'purr')};
@@ -101,7 +117,7 @@ const FEST='021706190925 020606090915 012605281003 021306160922 020306050912 012
 // 聊天用的实况：天气随窗景（手动布景时跟着布景），其余都是真的
 function crewCtx(){const n=app.now,p=app.place;if(!n||!p)return null;const off=app.off,now=Date.now(),L=loc(now,off),s=A.sun(now,p.lat,p.lon),S=A.sunTimes(now,p.lat,p.lon,off),m=A.moon(now,p.lat,p.lon),w=app.show||{},T={dawn:-3.2,day:18,dusk:-1.5,night:-22}[app.view.time],el=T??s.elev;const q=app.ov?D.ovAt(app.ov,p.lat,p.lon):null;
   return{T:n.temp,F:n.feels??n.temp,code:app.view.wx==='live'?n.code:-1,rain:w.kind==='rain',snow:w.kind==='snow',sleet:w.kind==='sleet',wet:w.kind&&w.kind!=='none',amt:w.amt||0,th:app.view.wx==='live'&&n.code>=95,wind:w.wind??n.wspd,vis:w.vis??n.vis??20,cloud:w.cloud==null?n.cloud:w.cloud*100,sd:(n.snowDepth||0)*100,p:n.pmsl,dp:n.dp3,rh:n.rh,pm:app.air?.v?.current?.pm2_5??null,kp:app.sp?.last?.k??null,au:app.view.aurora==='on'?50:app.view.aurora==='off'||!q?0:Math.max(q.here,q.best*.6),
-    night:el<-7,day:el>2,twi:el<=2&&el>=-6,pn:S.polar==='night',pd:S.polar==='day',mi:m.illum,h:L.getUTCHours(),mo:L.getUTCMonth()+1,d:L.getUTCDate(),wd:L.getUTCDay(),md:pad(L.getUTCMonth()+1)+'-'+pad(L.getUTCDate()),lat:p.lat,lon:p.lon,cc:p.cc,place:p.name,hm:hm(now,off),wx:wx(n.code),term:A.solarTerm(now,off),fest:fest(now+off*1000),nyeve:fest(now+off*1000+864e5)==='春节',trk:sound.playing?sound.track.id:null,from:n.wdir==null?'':dir8(n.wdir),to:n.wdir==null?'':dir8((n.wdir+180)%360)}}
+    night:el<-7,day:el>2,twi:el<=2&&el>=-6,pn:S.polar==='night',pd:S.polar==='day',mi:m.illum,h:L.getUTCHours(),mo:L.getUTCMonth()+1,d:L.getUTCDate(),wd:L.getUTCDay(),md:pad(L.getUTCMonth()+1)+'-'+pad(L.getUTCDate()),lat:p.lat,lon:p.lon,cc:p.cc,place:p.name,hm:hm(now,off),wx:wx(n.code),term:A.solarTerm(now,off),fest:fest(now+off*1000),nyeve:fest(now+off*1000+864e5)==='春节',trk:sound.playing?sound.track.id:null,vw:app.scn||null,from:n.wdir==null?'':dir8(n.wdir),to:n.wdir==null?'':dir8((n.wdir+180)%360)}}
 // 面板停在一侧时，气泡只画在露出来的那半边；手机上面板盖住画面时不说话
 function crewView(){const c=scene.crew;if(!c)return true;if(!openId){c.view=null;return true}const d=FR.docked();if(!d)return false;const w=d/scene.px;c.view=$('#panel').classList.contains('left')?[w,scene.V]:[0,scene.V-w];return true}
 
@@ -131,7 +147,7 @@ async function boot(){setU();buildChrome();const log=$('#log'),say=s=>{log.appen
   const sv=D.store.get('place');const p0=sv||guess();say('读取场景……');
   const fonts=Promise.all(['12px FP12','10px FP10','8px FP8'].map(f=>document.fonts.load(f,'雷达07'))).catch(()=>{});
   let d;try{d=await loadScene('assets/scene.bin')}catch(e){say('场景文件没有读到，请刷新重试。');throw e}await fonts;
-  scene.power=0;scene.lampI=.04;const s0=A.sun(Date.now(),p0.lat,p0.lon);scene.cur={elev:s0.elev,cloud:.8,vis:16,precip:.1,moon:0};scene.want={...scene.cur};scene.now=()=>Date.now();scene.init(d);scene.crew=new Crew(scene,crewCtx,voice);scene.dev.onFlap=n=>powered&&sound.sfx('flap',n);fit();input();setPlace(p0);
+  scene.power=0;scene.lampI=.04;const s0=A.sun(Date.now(),p0.lat,p0.lon);scene.cur={elev:s0.elev,cloud:.8,vis:16,precip:.1,moon:0};scene.want={...scene.cur};scene.now=()=>Date.now();scene.init(d);scene.onShut=to=>powered&&sound.sfx('shutter',to);scene.still=matchMedia('(prefers-reduced-motion:reduce)').matches;scene.crew=new Crew(scene,crewCtx,voice);scene.dev.onFlap=n=>powered&&sound.sfx('flap',n);fit();input();setPlace(p0);
   $('#gname').textContent=p0.name;$('#gate').classList.add('ok');$('#knife').disabled=false;$('#mute').disabled=false;requestAnimationFrame(loop);window.ready=1;
   say('连接气象接口……');await need('fc');tell();boot.tell=()=>{if(powered)return;log.lastElementChild?.remove();say('连接气象接口……');need('fc').then(()=>{log.lastElementChild?.remove();tell()})};
   $('#knife').onclick=()=>powerUp(true);$('#mute').onclick=()=>powerUp(false)}
