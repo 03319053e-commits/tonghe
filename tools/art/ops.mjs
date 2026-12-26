@@ -9,7 +9,8 @@ class LB extends Buf{constructor(w,h){super(w,h,true);this.ca=6;this.cb=8}
 function rim(b,top=13,side=9){const w=b.w,h=b.h,m=b.m;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!m[i])continue;const up=y===0||!m[i-w],lf=x===0||!m[i-1],rt=x===w-1||!m[i+1];if(up){b.a[i]=Math.max(b.a[i],top);b.b[i]=Math.max(b.b[i],12)}else if(lf||rt)b.a[i]=Math.max(b.a[i],side)}}
 
 // —— 坐着的值班员（背影），分部件 ——
-export function operatorParts({coat=NAVY,hair=HAIR,phones=true,seat=FELT,cap=null}={}){
+// pony 马尾；bun 发髻；knit 毛衣花纹；scarf 围巾颜色
+export function operatorParts({coat=NAVY,hair=HAIR,phones=true,seat=FELT,cap=null,pony=false,bun=false,knit=0,collar=0}={}){
   const out={};
   // 椅子 + 躯干：基线 y=0 为地面，向上为负
   const B=new LB(56,74).at(28,73);
@@ -20,12 +21,13 @@ export function operatorParts({coat=NAVY,hair=HAIR,phones=true,seat=FELT,cap=nul
   // 躯干
   B.lit((x,y)=>5+(Math.abs(x)>14?3:0),(x,y)=>6+clamp((-y-26)/34,0,1)*6);
   const sh=y=>{const t=clamp((-y-26)/30,0,1);return 13+t*4.5-(t>.86?(t-.86)*46:0)};
-  for(let y=-58;y<=-24;y++){const w=Math.round(sh(y));for(let x=-w;x<=w;x++){let l=8.5-Math.abs(x)/w*2.6+(vnoise(x/4,y/6,3)-.5)*3.2;if(Math.abs(x)<1&&y>-52)l-=1.6;if(y<-54)l+=2.5;B.set(x,y,coat,l)}}
-  B.rect(-6,-60,12,4,coat,10);B.hl(-6,-60,12,coat,12);
+  for(let y=-58;y<=-24;y++){const w=Math.round(sh(y));for(let x=-w;x<=w;x++){let l=8.5-Math.abs(x)/w*2.6+(vnoise(x/4,y/6,3)-.5)*3.2;if(!knit&&Math.abs(x)<1&&y>-52)l-=1.6;if(y<-54)l+=2.5;let m=coat;if(knit&&y<-49){const r=(-y)%6,q=((x%6)+6)%6;if(r===0&&q%2===0)m=knit;else if((r===2||r===4)&&(q===1||q===5))m=knit;else if(r===3&&(q===0||q===2||q===4))m=knit;if(m===knit)l=10.5-Math.abs(x)/w*2}B.set(x,y,m,l)}}
+  B.rect(-6,-60,12,4,collar||coat,10);B.hl(-6,-60,12,collar||coat,12);
   // 椅背盖住下半身
   B.lit(4,(x,y)=>6+clamp((-y-26)/24,0,1)*4);
   for(let y=-50;y<=-24;y++){const w=y<-47?12-(-47-y)*1.6:13;for(let x=-w;x<=w;x++){let l=7.5-Math.abs(x)/w*2+(vnoise(x/3,y/3,9)-.5)*2;if(y===-50||y<-47&&Math.abs(x)>=w-1)l+=4;if((y+50)%8===7)l-=2;if(Math.abs(x)>=w)l-=2;B.set(x,y,seat,l)}}
-  B.rect(-1,-24,3,4,DARKM,5);rim(B,12,7);out.body=B;
+  B.rect(-1,-24,3,4,DARKM,5);if(pony){for(let y=-60;y<=-43;y++){const w=y<-57?2:y>-47?2.4-(y+47)*.5:3.4;for(let x=-w;x<=w;x++)B.set(x+Math.sin(y*.25)*.8,y,hair,8-x*.8+(hash2(x|0,y>>1,4)<.3?-1.6:0))}B.rect(-2,-60,5,2,REDP,10)}
+  rim(B,12,7);out.body=B;
   // 手臂：小臂向前伸进操作台，背后只看得见上臂；抬起时露出手
   for(const [k,up] of [['arm0',0],['arm1',1]]){const A=new LB(18,34).at(4,32);A.lit((x)=>x>4?9:6,(x,y)=>9+y*.12);
     if(!up){for(let y=-28;y<=-9;y++){const t=(y+28)/19,c=-1+Math.sin(t*2.3)*3.2;for(let i=0;i<5;i++)A.set(c+i,y,coat,9.4-i*.9+(i===4?1.6:0))}A.rect(-1,-10,4,3,coat,6)}
@@ -36,6 +38,7 @@ export function operatorParts({coat=NAVY,hair=HAIR,phones=true,seat=FELT,cap=nul
     H.rect(-3+t,-6,7,6,SKIN,7);H.rect(-3+t,-6,7,2,SKIN,5);
     for(let y=-22;y<=-4;y++)for(let x=-9;x<=9;x++){const u=x/7.6,v=(y+13.4)/9.2;if(u*u+v*v>1)continue;let l=8-u*1.4-v*2.6+(hash2(x,y>>1,5)<.3?-1.4:0);let m=hair;if(t&&x*t>3.2&&y>-14){m=SKIN;l=9-v*2}H.set(x,y,m,l)}
     if(!t){H.rect(-9,-14,2,5,SKIN,9);H.rect(8,-14,2,5,SKIN,8)}else H.rect(t>0?-3:2,-13,2,4,SKIN,9);
+    if(bun){for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){const r=Math.hypot(x,y);if(r>5.2)continue;H.set(x-t*3,y-13,hair,10-x*.4-y*.4-(Math.floor(r)%2?2.4:0)-(r>4.4?2:0))}H.line(-7-t*3,-16,7-t*3,-10,WOODB,11);H.set(-8-t*3,-16,REDP,11)}
     if(cap){for(let y=-23;y<=-14;y++)for(let x=-9;x<=9;x++){const u=x/8.6,v=(y+14)/9.4;if(u*u+v*v>1)continue;H.set(x,y,cap,9-u*2-v*2)}H.rect(-9,-15,18,3,cap,6);H.hl(-9,-15,18,cap,10)}
     if(phones){for(let x=-9;x<=9;x++){const y=-13.5-Math.sqrt(Math.max(0,1-(x/9.4)**2))*10.4;H.set(x,y,DARKM,11);H.set(x,y+1,DARKM,6)}for(const s of (t?[-t]:[-1,1])){H.rect(s>0?8:-11,-16,4,8,BLACK,7);H.vl(s>0?11:-11,-15,6,DARKM,10)}if(t){H.rect(t>0?-5:2,-16,5,8,BLACK,8);H.rect(t>0?-4:3,-15,3,6,DARKM,9)}}
     rim(H,13,9);out[k]=H}

@@ -34,6 +34,8 @@ export function layout(){const m=mode(),P=$('#panel'),W=innerWidth,top=$('#stage
   applyFont(cur.w);return m==='dock'?cur.w+g:0}
 const put=(k,v)=>{(S.size[cur.m]??={})[k]=v};
 
+export const docked=()=>cur.m==='dock'?cur.w+cur.g:0;
+
 // —— 拖边框 ——
 function resize(e0,x,y,s0,e){const m=cur.m,W=innerWidth,H=innerHeight,mid=m==='mid'||m==='flat',{g,v,top}=cur;
   if(e.includes('l'))put('w',cl(s0.w-x*(mid?2:1),MINW,W-2*g));if(e.includes('r'))put('w',cl(s0.w+x*(mid?2:1),MINW,W-2*g));

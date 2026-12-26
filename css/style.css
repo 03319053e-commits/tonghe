@@ -110,6 +110,13 @@ input[type=range]::-moz-range-thumb{width:calc(var(--u)*12);height:calc(var(--u)
 .telex{font:calc(var(--u)*12)/calc(var(--u)*19) FP12,FP12X,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:calc(var(--u)*220)}
 .legend{display:flex;flex-wrap:wrap;gap:calc(var(--u)*3) calc(var(--u)*10)}.legend span{display:inline-flex;align-items:center;gap:calc(var(--u)*4)}.legend i{width:calc(var(--u)*12);height:calc(var(--u)*6);display:block}
 
+/* —— 人员名册 —— */
+.card{display:grid;grid-template-columns:calc(var(--u)*50) 1fr;gap:calc(var(--u)*7) calc(var(--u)*9);align-items:start;padding:calc(var(--u)*8);background:var(--plate);box-shadow:inset var(--u) var(--u) 0 var(--plateL),inset calc(var(--u)*-1) calc(var(--u)*-1) 0 #161d1b,0 0 0 var(--u) var(--ink)}
+.card .pic{width:calc(var(--u)*50);height:calc(var(--u)*50);padding:var(--u);background:#0e1413;box-shadow:0 0 0 var(--u) var(--c),0 0 0 calc(var(--u)*2) var(--ink)}.card .pic canvas{width:calc(var(--u)*48);height:calc(var(--u)*48)}
+.card .nm{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--u)*6);margin-bottom:calc(var(--u)*3)}.card .tag{background:var(--c);color:#fff8e6;padding:0 calc(var(--u)*6);box-shadow:inset 0 var(--u) 0 rgba(255,255,255,.25),0 0 0 var(--u) var(--ink)}.card .d{color:var(--dim)}
+.card .say,.card>.btn{grid-column:1/-1}.card>.btn{justify-self:start}.card .say{display:none;background:var(--paper);color:var(--paperInk);padding:calc(var(--u)*5) calc(var(--u)*8);min-height:calc(var(--u)*28);box-shadow:inset 0 0 0 var(--u) var(--paperD),0 0 0 var(--u) var(--ink)}.card .say.on{display:block}
+.log{display:flex;flex-direction:column;gap:calc(var(--u)*3)}.log .w{display:inline-block;min-width:calc(var(--u)*32)}
+
 /* —— 合闸前 —— */
 #gate{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:calc(var(--u)*20) calc(var(--u)*14) max(calc(var(--u)*26),env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(5,8,10,.72),rgba(5,8,10,.18) 34%,rgba(5,8,10,.35) 58%,rgba(5,8,10,.88));transition:opacity .5s steps(8)}
 #gate.go,body.paneled #gate{opacity:0;pointer-events:none}

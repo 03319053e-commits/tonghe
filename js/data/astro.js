@@ -25,4 +25,7 @@ export function moon(ms,lat,lon){const m=moonEcl(ms),s=sunEq(ms),e=s.eps*R,l=m.l
 export function phaseName(p){const a=p*360;return a<6||a>354?'新月':a<84?'娥眉月':a<96?'上弦月':a<174?'盈凸月':a<186?'满月':a<264?'亏凸月':a<276?'下弦月':'残月'}
 export function moonTimes(ms,lat,lon,off){const d0=floor((ms+off*1000)/864e5)*864e5-off*1000;let rise=null,set=null,p=moon(d0,lat,lon).alt+.3;for(let i=1;i<=144;i++){const t=d0+i*6e5,a=moon(t,lat,lon).alt+.3;if(p<=0&&a>0&&rise==null)rise=t-6e5*a/(a-p);if(p>0&&a<=0&&set==null)set=t-6e5*a/(a-p);p=a}return{rise,set,up:rise==null&&set==null?p>0:null}}
 export function nextPhase(ms,target){let t=ms;const g=x=>mod(moon(x,0,0).phase-target+.5,1)-.5;let a=g(t);for(let i=0;i<70;i++){const n=t+432e5,b=g(n);if(a<0&&b>=0&&b-a<.5){let lo=t,hi=n;for(let k=0;k<22;k++){const m=(lo+hi)/2;g(m)<0?lo=m:hi=m}return hi}t=n;a=b}return null}
+// 节气：太阳视黄经每走 15 度交一个；返回当地这一天交的节气，没有就是空
+const TERM=['春分','清明','谷雨','立夏','小满','芒种','夏至','小暑','大暑','立秋','处暑','白露','秋分','寒露','霜降','立冬','小雪','大雪','冬至','小寒','大寒','立春','雨水','惊蛰'];
+export function solarTerm(ms,off){const d0=floor((ms+off*1000)/864e5)*864e5-off*1000,a=floor(sunEq(d0).lam/15),b=floor(sunEq(d0+864e5).lam/15);return a===b?'':TERM[b%24]}
 export {JD};

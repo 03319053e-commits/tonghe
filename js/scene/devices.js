@@ -2,8 +2,10 @@
 import {M} from './materials.js';
 import {B4,pick} from './shade.js';
 import {glow,mk,rgba,rng} from './fx.js';
+import {CAST} from '../crew/cast.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
-export const NAMES={main:'综合实况台',radar:'气象雷达',recorder:'自记仪器',chart:'天气图绘制机',telex:'电传天气报',alert:'预警电话',air:'大气采样仪',link:'数据链路',tape:'磁带机 · 配乐',upper:'高空探测台',space:'空间天气',astro:'日月钟',history:'历史同日卡片柜',map:'全球站网图',board:'翻牌显示屏',clocks:'世界时钟',window:'观景窗',cat:'机房猫'};
+export const NAMES={main:'综合实况台',radar:'气象雷达',recorder:'自记仪器',chart:'天气图绘制机',telex:'电传天气报',alert:'预警电话',air:'大气采样仪',link:'数据链路',tape:'磁带机 · 配乐',upper:'高空探测台',space:'空间天气',astro:'日月钟',history:'历史同日卡片柜',map:'全球站网图',board:'翻牌显示屏',clocks:'世界时钟',window:'观景窗',crew:'人员名册',cat:'百帕 · 猫'};
+for(const p of CAST)NAMES['p:'+p.id]=p.name+' · '+p.role;
 const FT={8:['8px FP8,FP12,FP12X',6],10:['10px FP10,FP12,FP12X',8],12:['12px FP12,FP12X',10]};
 export function text(ctx,s,x,y,color,size=12,align='left'){const f=FT[size];ctx.font=f[0]+',monospace';ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.fillStyle=color;const w=align==='left'?0:Math.round(ctx.measureText(s).width);ctx.fillText(s,align==='center'?Math.round(x-w/2):align==='right'?x-w:x,y+f[1])}
 const bigC=new Map();
