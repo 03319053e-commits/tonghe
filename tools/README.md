@@ -3,6 +3,6 @@
 网页本身不需要这些，只有想改画面、地图或音乐时才用得上。
 
 - **画面**：`cd tools/art && node build.mjs`，写出 `assets/scene.bin`。`ext.mjs` 是窗外，`trees.mjs` 是松树，`wall.mjs` 是窗墙，`cons.mjs` 是控制台，`ops.mjs` 是坐着的人、猫和灯，`crew.mjs` 是走动的实习生和机务。配色在 `js/scene/materials.js`。
-- **音乐**：需要 gcc、ffmpeg、numpy。`cd tools/music && python3 tracks.py 1 5 9` 重做第 1、5、9 首，写进 `assets/audio`。`inst.py` 是乐器和混音台，`dsp.c` 是底层合成，第一次运行会自动编译。
+- **音乐**：需要 gcc、ffmpeg、numpy。`cd tools/music && python3 tracks.py 1 5 9` 重做第 1、5、9 首，写进 `assets/audio`。前十首在 `tracks.py`，后九首在 `more.py`；`inst.py` 是乐器和混音台，`dsp.c` 是底层合成，第一次运行会自动编译。
 - **地图与机场表**：把 Natural Earth 的 `ne_50m_land`、`ne_50m_coastline`、`ne_50m_lakes`、`ne_50m_admin_0_boundary_lines_land`、`ne_50m_populated_places`（GeoJSON，见 https://github.com/nvkelso/natural-earth-vector/tree/master/geojson ）和 NOAA 航空天气中心的 `stations.cache.json.gz`（改名 `st.gz`）放进 `tools/src/`，再运行 `python3 tools/geo.py`。
 - **字体**：`tools/fonts/mkfont.py`，开头写了需要的文件。

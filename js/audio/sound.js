@@ -24,7 +24,7 @@ export class Sound{
   seek(f){const a=this.cur?.a;if(a&&isFinite(a.duration))a.currentTime=f*a.duration}
   time(){const a=this.cur?.a;return a&&isFinite(a.duration)?[a.currentTime,a.duration]:[0,this.track.dur]}
   // 按时段与天气挑一首；连续播放时避开刚放过的
-  pickAuto(go,avoid){const w=this.wx;const sc=this.list.map((t,i)=>{let s=Math.random()*1.2;for(const k of t.tags||[])if(this.tags?.has(k))s+=2;if(avoid&&i===this.i)s-=99;if(this.hist?.includes(i))s-=2.5;return s});const b=sc.indexOf(Math.max(...sc));this.hist=[b,...(this.hist||[])].slice(0,4);if(go)this.play(b);else this.i=b}
+  pickAuto(go,avoid){const w=this.wx;const sc=this.list.map((t,i)=>{let s=Math.random()*2.6,m=0;for(const k of t.tags||[])if(this.tags?.has(k))s+=[2,1,.6][m++]||.3;if(avoid&&i===this.i)s-=99;if(this.hist?.includes(i))s-=2.5;return s});const b=sc.indexOf(Math.max(...sc));this.hist=[b,...(this.hist||[])].slice(0,4);if(go)this.play(b);else this.i=b}
   setMix(id,v){this.mix[id]=v;if(!this.ctx)return;const g=id==='master'?this.out:this.bus[id];g.gain.setTargetAtTime(v,this.ctx.currentTime,.05)}
   spectrum(){if(!this.an)return null;this.an.getByteFrequencyData(this.fd);return this.fd}
   vu(){if(!this.anL||!this.playing)return[0,0];return[[this.anL,this.tL],[this.anR,this.tR]].map(([a,t])=>{a.getFloatTimeDomainData(t);let s=0;for(let i=0;i<t.length;i++)s+=t[i]*t[i];const db=20*Math.log10(Math.sqrt(s/t.length)+1e-6);return cl((db+34)/30,0,1)})}

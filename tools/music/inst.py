@@ -203,3 +203,30 @@ def save(O,path,title,q=4):
     p=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-c:a','libmp3lame','-q:a',str(q),'-metadata',f'title={title}','-metadata','album=砼核雷达站','-metadata','artist=第七站',path],stdin=subprocess.PIPE);p.communicate(np.stack(O,1).astype(np.float32).tobytes())
     return os.path.getsize(path)
 def hum(x,a=.008): return x+rg.normal(0,a)
+# ———— 后来添的乐器：单簧管、长笛、尼龙弦吉他、马林巴、拇指琴、手鼓 ————
+def clar(m,dur,vel=.5,att=.05,rel=.16,vib=7,breath=.02):
+    n=int((dur+rel)*SR);t=np.arange(n)/SR;f0=hz(m)*2**((vib*np.sin(2*np.pi*4.7*t+rg.random()*6)*np.clip((t-.45)/.8,0,1)+slow(n,1.5,3)-14*np.exp(-t/.035))/1200);p=2*np.pi*np.cumsum(f0)/SR;br=np.clip(t/(att*2.2),0,1)*(.86+.14*np.sin(2*np.pi*.6*t+1))
+    lo=np.clip((74-m)/24,.15,1);x=np.sin(p)+(.46*lo+.10)*np.sin(3*p+.3)*br+(.24*lo+.05)*np.sin(5*p+.9)*br**1.5+.10*lo*np.sin(7*p)*br**2+.05*lo*np.sin(9*p)*br**2+.07*np.sin(2*p)+.04*np.sin(4*p)
+    x=lp(peak(f32(x),1250,2.5,1.2),1400+3600*vel)*.62;x+=bp(rg.normal(0,1,n),2100,.8)*breath*(.5+1.5*np.exp(-t/.06));e=cos_env(n,att,rel)*vel*(.90+.10*np.sin(np.pi*np.clip(t/max(dur,.2),0,1)));x=hp(x,110)*e;d=int(.0006*SR);return [f32(x),f32(np.concatenate([np.zeros(d),x[:-d]]))]
+def flute(m,dur,vel=.5,att=.06,rel=.18,vib=14):
+    n=int((dur+rel)*SR);t=np.arange(n)/SR;vd=np.clip((t-.28)/.6,0,1);w=np.sin(2*np.pi*5.1*t+rg.random()*6);f0=hz(m)*2**((vib*vd*w+slow(n,1.6,4)-20*np.exp(-t/.03))/1200);p=2*np.pi*np.cumsum(f0)/SR
+    x=np.sin(p)+(.26+.10*vel)*np.sin(2*p+.6)+.10*np.sin(3*p+1.2)+.03*np.sin(4*p);x=f32(x*(1+.10*vd*w)*.6);nz=bp(rg.normal(0,1,n),hz(m)*2,1.1)*.05+hp(rg.normal(0,1,n),3500)*.012;x+=f32(nz*(.55+1.6*np.exp(-t/.05)));e=cos_env(n,att,rel)*vel;x=hp(lp(x,6200),180)*e;d=int(.0008*SR);return [f32(x),f32(np.concatenate([np.zeros(d),x[:-d]]))]
+def guitar(m,dur=1.2,vel=.5,dec=1.7):
+    n=int((min(dur,2.6)+.14)*SR);x=Z(n);_l.pluck(x,n,SR,hz(m),dec,.34,int(m*11+rg.integers(999)),1.);y=x*.55;s=f32(x)
+    for f,b,g in ((104,26,1.0),(212,44,.8),(405,80,.45),(790,160,.25)): _l.reson(s,y,n,SR,f,b,g)
+    y=lp(y,1500+3300*vel);k=int(.012*SR);y[:k]+=f32(rg.normal(0,.05,k)*np.hanning(k));y=hp(y,72)*cos_env(n,.002,.09)*vel*1.25;return [y,y.copy()]
+def marimba(m,dur=.6,vel=.5,soft=.5):
+    n=int((1.5*2**(-(m-60)/20)+.35)*SR);f=hz(m);d=.62*2**(-(m-60)/18);L,R=modal(n,[f,f*3.93,f*9.6,f*1.002],[.9,(.20+.30*vel)*(1-soft*.6),.07*vel*(1-soft*.5),.28],[d,d*.24,d*.08,d*.85],spread=.25);k=int(.02*SR);nz=lp(rg.normal(0,1,k),900)*np.exp(-np.arange(k)/(.004*SR))*.16*vel;L[:k]+=f32(nz);R[:k]+=f32(nz);e=cos_env(n,.0015,.2)*vel;return [f32(L*e*.75),f32(R*e*.75)]
+def kalimba(m,dur=.6,vel=.5):
+    n=int(1.5*SR);f=hz(m);d=.75*2**(-(m-69)/26);L,R=modal(n,[f,f*2.01,f*5.42,f*8.9,f*1.004],[.85,.12,.16*vel+.03,.05*vel,.22],[d,d*.5,d*.16,d*.07,d*.9],spread=.3);k=int(.014*SR);nz=bp(rg.normal(0,1,k),1800,1.2)*np.exp(-np.arange(k)/(.003*SR))*.35*vel;L[:k]+=f32(nz);R[:k]+=f32(nz);e=cos_env(n,.0012,.3)*vel;return [f32(L*e*.7),f32(R*e*.7)]
+def hand(m=50,v=.6,d=.28,slap=0.): # 手鼓：低音心与边击
+    n=int((d*3+.05)*SR);t=np.arange(n)/SR;f=hz(m)*(1+.22*np.exp(-t/.018));x=np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-t/d)+.35*np.sin(2*np.pi*np.cumsum(f*1.59)/SR)*np.exp(-t/(d*.45));q=bp(rg.normal(0,1,n),900+1900*slap,.8)*np.exp(-t/(.007+.02*slap))*(.35+.9*slap);x=f32((x*(1-.55*slap)+q)*v*.75);return [x,x.copy()]
+def rim(v=.4,f=1720): n=int(.09*SR);t=np.arange(n)/SR;x=(np.sin(2*np.pi*f*t)*.6+np.sin(2*np.pi*f*1.51*t)*.3+np.sin(2*np.pi*430*t)*.5)*np.exp(-t/.011)+bp(rg.normal(0,1,n),3200,1.)*np.exp(-t/.004)*.8;x=f32(x*v*.7);return [x,x.copy()]
+def shaker(v=.2,d=.05,fc=6200): n=int((d*4+.03)*SR);t=np.arange(n)/SR;e=np.clip(t/.014,0,1)*np.exp(-np.maximum(t-.014,0)/d);o=[bp(rg.normal(0,1,n),fc,.9)*e*v for _ in (0,1)];return [f32(o[0]*.8+o[1]*.2),f32(o[1]*.8+o[0]*.2)]
+def clap(v=.4): n=int(.26*SR);t=np.arange(n)/SR;e=sum(np.where(t>=a,np.exp(-(t-a)/.006),0) for a in (0,.011,.021))*.55+np.where(t>=.028,np.exp(-(t-.028)/.055),0);o=[bp(rg.normal(0,1,n),1500,.9)*e*v for _ in (0,1)];return [f32(x) for x in o]
+def duck(m,name,times,depth=.55,rec=.22): # 让某一轨随底鼓一起一伏
+    e=np.ones(m.n);k=int(rec*4*SR);s=1-depth*np.exp(-np.arange(k)/(rec*SR))
+    for t in times:
+        i=int(t*SR);j=min(k,m.n-i)
+        if j>0: e[i:i+j]=np.minimum(e[i:i+j],s[:j])
+    e=lp(e,60);m.b[name]=[f32(x*e) for x in m.b[name]]

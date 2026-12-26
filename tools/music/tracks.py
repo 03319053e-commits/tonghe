@@ -1,16 +1,8 @@
-# 砼核雷达站配乐：十首。贯穿全集的“呼号”动机：主音—五度—四度—二度—小三度（D A G E F）
+# 砼核雷达站配乐：前十首（后九首在 more.py）。贯穿全集的“呼号”动机：主音—五度—四度—二度—小三度（D A G E F）
 import sys,time,json
 from inst import *
-class Song:
-    def __init__(s,bpm,bars,beats=4,swing=0.,tail=6): s.q=60/bpm;s.bpb=beats;s.sw=swing;s.m=Mix(bars*beats*s.q,tail)
-    def T(s,b):
-        if s.sw: i=np.floor(b);f=b-i;f=f/.5*s.sw if f<=.5 else s.sw+(f-.5)/.5*(1-s.sw);b=i+f
-        return b*s.q
-def lead(m,dur,vel=.5,fc=1500,rel=.35):
-    n=int((dur+rel)*SR);t=np.arange(n)/SR;c=9*np.sin(2*np.pi*5.1*t)*np.clip((t-.35)/.8,0,1)-25*np.exp(-t/.03);f=hz(m)*2**(c/1200);o=[]
-    for s in (-1,1): x=osc(f*(1+s*.0018),0,g=.5)+osc(f*(1-s*.0013),1,.4,.35);o.append(lad(x,fc*(.5+.5*np.clip(t/.18,0,1))*2**((m-69)/40),.35,1.2)*cos_env(n,.035,rel)*vel*.6)
-    return o
-seqp=lambda s:[(float(a),N(b),float(c)) for a,b,c in (x.split(',') for x in s.split())]
+from song import Song,lead,seqp
+import song,more
 
 # 1 混凝土晨光 ————————————————————————————————
 def t1():
@@ -416,7 +408,8 @@ def t10():
     return m.master(rt=2.7,damp=.42,size=1.4,revg=.85,dt=q*.75,dfb=.3,fade=5,lufs=-15.5,warm=.7,air=4.)
 
 META=[('01-chenguang','混凝土晨光',t1),('02-saomiaoxian','扫描线',t2),('03-yeban','夜班',t3),('04-xueyuan','雪原',t4),('05-sihaojizu','四号机组',t5),('06-duanbo','短波',t6),('07-jiguang','极光',t7),('08-juhuan','巨环',t8),('09-chaxie','茶歇',t9),('10-baofengxue','暴风雪',t10)]
+META+=more.META
 if __name__=='__main__':
     OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','assets','audio','');os.makedirs(OUT,exist_ok=True)
     for i in map(int,sys.argv[1:]):
-        f,n,fn=META[i-1];rg=np.random.default_rng(100+i);import inst;inst.rg=rg;globals()['rg']=rg;a=time.time();print(f,n,flush=True);O=fn();b=time.time();sz=save(O,OUT+f+'.mp3',n);print(f'  合成 {b-a:.0f}s  {sz/1e6:.2f} MB  {len(O[0])/SR:.1f}s',flush=True)
+        f,n,fn=META[i-1];rg=np.random.default_rng(100+i);import inst;inst.rg=song.rg=more.rg=rg;globals()['rg']=rg;a=time.time();print(f,n,flush=True);O=fn();b=time.time();sz=save(O,OUT+f+'.mp3',n);print(f'  合成 {b-a:.0f}s  {sz/1e6:.2f} MB  {len(O[0])/SR:.1f}s',flush=True)
