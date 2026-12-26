@@ -18,6 +18,8 @@ export class Px{constructor(H,draw,{cls='cv',label}={}){this.H=H;this.fn=draw;th
 const FT={8:['8px FP8,FP12,FP12X',6],10:['10px FP10,FP12,FP12X',8],12:['12px FP12,FP12X',10]};
 export function tx(g,s,x,y,c,size=10,al='left',k=1){const f=FT[size];g.font=f[0]+',monospace';g.textBaseline='alphabetic';g.textAlign='left';g.fillStyle=c;const w=al==='left'?0:Math.round(g.measureText(s).width)*k;const X=Math.round(al==='center'?x-w/2:al==='right'?x-w:x);if(k===1)g.fillText(s,X,Math.round(y)+f[1]);else{const o=document.createElement('canvas');o.width=Math.ceil(g.measureText(s).width)+2;o.height=size+3;const q=o.getContext('2d');q.font=f[0]+',monospace';q.fillStyle=c;q.fillText(s,0,f[1]);g.drawImage(o,X,Math.round(y),o.width*k,o.height*k)}return Math.round(g.measureText(s).width)*k}
 export const tw=(g,s,size=10)=>{g.font=FT[size][0]+',monospace';return Math.round(g.measureText(s).width)};
+// 画布中央的说明文字，太长时换行
+export const msg=(g,W,H,t,c)=>{const L=[''];for(const ch of t){if(tw(g,L.at(-1)+ch,12)>W-20&&!'，。：；、）'.includes(ch))L.push('');L[L.length-1]+=ch}L.forEach((l,i)=>tx(g,l,W/2,Math.round(H/2-L.length*9+i*18+3),c,12,'center'))};
 export function ln(g,x0,y0,x1,y1,c,dash){x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);if(!isFinite(x0+y0+x1+y1))return;g.fillStyle=c;const dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),n=Math.max(dx,dy);if(!dash&&(dx===0||dy===0)){g.fillRect(Math.min(x0,x1),Math.min(y0,y1),dx+1,dy+1);return}for(let i=0;i<=n;i++){if(dash&&((i/dash|0)&1))continue;g.fillRect(Math.round(x0+(x1-x0)*(n?i/n:0)),Math.round(y0+(y1-y0)*(n?i/n:0)),1,1)}}
 export const disc=(g,x,y,r,c)=>{g.fillStyle=c;for(let j=-r;j<=r;j++){const w=Math.floor(Math.sqrt(r*r+r*.8-j*j));g.fillRect(x-w,y+j,w*2+1,1)}};
 // 16×16 像素图标

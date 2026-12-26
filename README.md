@@ -10,12 +10,12 @@
 
 ## 资料来源
 
-全部由访问者的浏览器直接读取，没有自建服务器，也没有密钥。取不到时显示上次存下的资料并注明时刻。
+全部由访问者的浏览器直接读取，没有自建服务器，也没有密钥。取不到时显示上次存下的资料并注明时刻。Open-Meteo 的免费额度按访问者的网络地址计算，每天一万次；网页整天开着大约用三千次，万一用完，实况和预报自动换用 MET Norway。
 
 | 内容 | 来源 | 许可 |
 | --- | --- | --- |
 | 实况分析、预报、高空、气压场、三十年同日（ERA5） | [Open-Meteo](https://open-meteo.com/) | CC BY 4.0，非商业用途免费 |
-| 核对用预报 | [MET Norway](https://api.met.no/) | CC BY 4.0 / NLOD |
+| 核对用预报，主来源不可用时顶上 | [MET Norway](https://api.met.no/) | CC BY 4.0 / NLOD |
 | 机场实测报文 | [IEM](https://mesonet.agron.iastate.edu/)、[VATSIM](https://metar.vatsim.net/) 转发的 METAR | 公开数据 |
 | 芬兰自动站 | [芬兰气象研究所](https://en.ilmatieteenlaitos.fi/open-data) | CC BY 4.0 |
 | 雷达拼图 | [RainViewer](https://www.rainviewer.com/) | 个人与教育用途免费，须署名 |

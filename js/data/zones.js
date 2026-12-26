@@ -64,3 +64,11 @@ America/Mexico_City|墨西哥城|19.43|-99.13|MX
 Africa/Cairo|开罗|30.04|31.24|EG
 Africa/Johannesburg|约翰内斯堡|-26.20|28.05|ZA`;
 export function guess(){let z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone}catch{}const l=Z.split('\n').map(s=>s.split('|'));const r=l.find(x=>x[0]===z)||(z==='Asia/Calcutta'?l.find(x=>x[0]==='Asia/Kolkata'):null)||(z==='Europe/Kiev'?l.find(x=>x[0]==='Europe/Kyiv'):null);return r?{name:r[1],lat:+r[2],lon:+r[3],cc:r[4]}:{name:'索丹屈莱',lat:67.42,lon:26.59,cc:'FI'}}
+
+// 站点 → 时区。搜索到的地方自带时区名；常用站点查这张表；都没有才按经度估
+const EXTRA='Asia/Shanghai:乌鲁木齐,上海,广州,成都,拉萨,哈尔滨,漠河|Asia/Tokyo:札幌|Asia/Ulaanbaatar:乌兰巴托|Asia/Ust-Nera:奥伊米亚康|Asia/Krasnoyarsk:诺里尔斯克|Europe/Moscow:圣彼得堡,摩尔曼斯克|Europe/Helsinki:索丹屈莱,奥卢|Europe/Oslo:特罗姆瑟|Africa/Lagos:拉各斯|Africa/Nairobi:内罗毕|Africa/Johannesburg:开普敦|Asia/Tehran:德黑兰|Asia/Kolkata:孟买|Australia/Darwin:达尔文|Pacific/Auckland:惠灵顿|America/Anchorage:费尔班克斯|America/Toronto:蒙特利尔|America/Nuuk:努克|America/Bogota:波哥大|America/Lima:利马|America/Argentina/Ushuaia:乌斯怀亚|Pacific/Honolulu:火奴鲁鲁|Antarctica/McMurdo:麦克默多站|Antarctica/Vostok:东方站';
+let M=null;const names=()=>{if(M)return M;M={};for(const l of Z.split('\n')){const[z,n]=l.split('|');M[n]??=z}for(const g of EXTRA.split('|')){const i=g.lastIndexOf(':');for(const n of g.slice(i+1).split(','))M[n]=g.slice(0,i)}return M};
+export const tzOf=p=>p?.tz||names()[p?.name]||null;
+const memo=new Map();
+// 时区名 → 此刻比世界时快多少秒（自动含夏令时）
+export function tzOff(z,ms=Date.now()){if(!z)return null;const k=z+Math.floor(ms/6e4);if(memo.has(k))return memo.get(k);let v=null;try{const q={};for(const p of new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(ms))q[p.type]=+p.value;v=(Date.UTC(q.year,q.month-1,q.day,q.hour,q.minute)-Math.floor(ms/6e4)*6e4)/1000}catch{}if(memo.size>200)memo.clear();memo.set(k,v);return v}

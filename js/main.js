@@ -9,14 +9,14 @@ import * as PC from './ui/panels-c.js';
 import * as D from './data/api.js';
 import * as RD from './data/radar.js';
 import * as A from './data/astro.js';
-import {wx,wxs,isRain,isSnow,wxAmt,dir8,bft,hm,loc,pad,sgn} from './data/words.js';
-import {guess} from './data/zones.js';
+import {wx,wxs,isRain,isSnow,isSleet,wxAmt,dir8,bft,hm,loc,pad,sgn} from './data/words.js';
+import {guess,tzOf,tzOff} from './data/zones.js';
 import {Sound} from './audio/sound.js';
 
 const P={};for(const p of [PA.main,PA.recorder,PA.telex,PA.alert,PB.radar,PB.chart,PB.upper,PC.space,PC.astro,PC.air,PC.history,PC.map,PC.link,PC.tape,PC.window_,PC.station,PC.dir])P[p.id]=p;
 const app={place:null,now:null,
   // 站点时区（秒）。预报还没到时先估：和本机所在时区相近就用本机的，否则按经度
-  get off(){const p=this.place;if(this.now)return this.now.off;if(p?.off!=null)return p.off;const b=-new Date().getTimezoneOffset()*60;return!p||Math.abs(p.lon/15-b/3600)<2.6?b:Math.round(p.lon/15)*3600},get offSure(){return!!(this.now||this.place?.off!=null)},
+  get off(){const p=this.place;if(this.now)return this.now.off;const z=tzOff(tzOf(p));if(z!=null)return z;if(p?.off!=null)return p.off;const b=-new Date().getTimezoneOffset()*60;return!p||Math.abs(p.lon/15-b/3600)<2.6?b:Math.round(p.lon/15)*3600},get offSure(){return!!(this.now&&!this.fcAlt||tzOf(this.place)||this.place?.off!=null)},
   view:{time:'live',wx:'live',aurora:'live',...D.store.get('view',{})},rdR:D.store.get('rdR',150)};
 const sound=new Sound(),scene=new Scene($('#scene'));sound.auto=D.store.get('auto',true);
 let open=null,openId=null,powered=false,back=null;
@@ -38,22 +38,26 @@ function buildChrome(){const bar=$('#bar');const st=btn('',()=>ui.open('station'
 const barName=()=>{const b=$('#bst span');if(b)b.textContent=app.place.name;else $('#bst').append(h('span',app.place.name))};
 
 // ================= 站点与数据 =================
-function setPlace(p){const c={name:p.name,lat:+(+p.lat).toFixed(4),lon:+(+p.lon).toFixed(4),cc:p.cc||'',country:p.country||'',admin:p.admin||'',off:p.off};const same=app.place&&app.place.lat===c.lat&&app.place.lon===c.lon;if(app.place&&!same){const r=[app.place,...(D.store.get('recent')||[])].filter((x,i,a)=>x.name!==c.name&&a.findIndex(y=>y.name===x.name)===i).slice(0,8);D.store.set('recent',r)}app.place=c;D.store.set('place',c);if(!same)for(const k of['fc','now','obs','met','air','up','fd','ov2','hist','mini'])app[k]=null;if(!same){for(const k of['err','upErr','airErr','histErr','fdErr'])app[k]='';scene.live.radar=null;scopeK=''}barName();flaps();live();if(!same){refresh(true);if(powered)toast('正在切换到'+c.name)}else applyView()}
+function setPlace(p){const c={name:p.name,lat:+(+p.lat).toFixed(4),lon:+(+p.lon).toFixed(4),cc:p.cc||'',country:p.country||'',admin:p.admin||'',off:p.off,tz:p.tz||tzOf(p)||undefined};const same=app.place&&app.place.lat===c.lat&&app.place.lon===c.lon;if(app.place&&!same){const r=[app.place,...(D.store.get('recent')||[])].filter((x,i,a)=>x.name!==c.name&&a.findIndex(y=>y.name===x.name)===i).slice(0,8);D.store.set('recent',r)}app.place=c;D.store.set('place',c);if(!same)for(const k of['fc','now','obs','met','air','up','fd','ov2','hist','mini'])app[k]=null;if(!same){app.fcAlt=app.fcStale=false;app.fcWhy='';for(const k of['err','upErr','airErr','histErr','fdErr'])app[k]='';scene.live.radar=null;scopeK=''}barName();flaps();live();if(!same){refresh(true);if(powered)toast('正在切换到'+c.name)}else applyView()}
 const tasks={};
-const run=(k,fn,ms)=>{const t=tasks[k];const key=app.place.lat+','+app.place.lon;if(t&&t.key===key&&t.busy)return t.p;if(t&&t.key===key&&ms&&Date.now()-t.at<ms)return t.p;const pl=app.place;const o=tasks[k]={key,busy:true,at:Date.now()};o.p=(async()=>{try{await fn(pl,()=>app.place===pl)}catch(e){if(app.place===pl){o.at=0;return Promise.resolve(e)}}finally{o.busy=false}if(app.place===pl)update()})();return o.p};
+const run=(k,fn,ms)=>{const t=tasks[k];const key=app.place.lat+','+app.place.lon;if(t&&t.key===key&&t.busy)return t.p;if(t&&t.key===key&&t.at&&ms&&Date.now()-t.at<(typeof ms==='function'?ms():ms))return t.p;const pl=app.place;const o=tasks[k]={key,busy:true,at:Date.now()};o.p=(async()=>{try{await fn(pl,()=>app.place===pl)}catch(e){if(app.place===pl)o.at=0}finally{o.busy=false}if(app.place===pl)update()})();return o.p};
 const T={
-  fc:(p,ok)=>D.forecast(p).then(r=>{if(!ok())return;app.fc=r.v;app.now=D.nowFrom(r.v);app.fcStale=!!r.stale;app.fcAt=r.t;app.err='';applyView();flaps()}).catch(e=>{if(ok())app.err=e.message;throw e}),
+  // 主来源不可用、存档又超过一个半小时，就换 MET Norway 顶上
+  fc:async(p,ok)=>{let r,why='';try{r=await D.forecast(p);if(r.stale){why=r.err;if(Date.now()-r.t>54e5)throw Error(why)}}catch(e){why=e.message;const v=await D.standby(p,app.off).catch(()=>null);if(v)r={v,t:Date.now(),alt:true};else if(!r){if(ok())app.err=why;throw e}}
+    if(!ok())return;app.fc=r.v;app.now=D.nowFrom(r.v);app.fcAlt=!!r.alt;app.fcStale=!!r.stale;app.fcWhy=why;app.fcAt=r.t;app.err='';applyView();flaps()},
   obs:(p,ok)=>D.observe(p).then(r=>{if(ok())app.obs=r}),met:(p,ok)=>D.metNo(p).then(r=>{if(ok())app.met=r}),
   air:(p,ok)=>D.air(p).then(r=>{if(ok()){app.air=r;app.airErr=''}}).catch(e=>{if(ok())app.airErr=e.message;throw e}),
   upper:(p,ok)=>D.upper(p).then(r=>{if(ok()){app.up=r;app.upErr=''}}).catch(e=>{if(ok())app.upErr=e.message;throw e}),
   field:(p,ok)=>D.field(p).then(r=>{if(ok()){app.fd=r;app.fdErr='';app.mini=PB.mini(app)}}).catch(e=>{if(ok())app.fdErr=e.message;throw e}),
   history:(p,ok)=>D.history(p,Date.now(),app.off).then(r=>{if(ok()){app.hist=r;app.histErr=''}}).catch(e=>{if(ok())app.histErr=e.message;throw e}),
   space:()=>D.space().then(r=>{app.sp=r;app.spErr=''}).catch(e=>{app.spErr=e.message;throw e}),ovation:()=>D.ovation().then(r=>{app.ov=r}),
-  world:()=>D.world().then(r=>{app.wd=r;app.wdErr=''}).catch(e=>{app.wdErr=e.message;throw e}),
+  world:()=>D.world(wdGap()).then(r=>{app.wd=r;app.wdErr=''}).catch(e=>{app.wdErr=e.message;throw e}),
   scope:(p,ok)=>scope(ok)};
-const GAP={fc:28e4,obs:28e4,met:18e5,air:18e5,upper:18e5,field:36e5,history:6*36e5,space:28e4,ovation:6e5,world:85e4,scope:28e4};
+// 每项资料多久才值得再取一次。全球站网一次算 67 次请求，平时一小时一次，打开那张图时才按一刻钟更新
+const wdGap=()=>openId==='map'?87e4:36e5;
+const GAP={fc:()=>app.fcAlt||app.fcStale?28e4:app.fc&&D.sameQuarter(app.fcAt)?1/0:5e4,obs:28e4,met:18e5,air:18e5,upper:36e5,field:108e5,history:6*36e5,space:58e4,ovation:85e4,world:wdGap,scope:28e4};
 const need=k=>run(k,T[k],GAP[k]);
-function refresh(force){if(force)for(const k in tasks)tasks[k].at=0;need('fc').then(()=>{need('met');need('obs')});need('scope');need('space').then(()=>need('ovation'));need('world');clearTimeout(refresh.t);refresh.t=setTimeout(()=>{need('air');need('upper');setTimeout(()=>need('field'),2500);if(openId==='history')need('history')},force?1800:0)}
+function refresh(force){if(force==='hard')D.expire(app.place);if(force)for(const k in tasks)tasks[k].at=0;need('fc').then(()=>{if(!app.fcAlt)need('met');need('obs')});need('scope');need('space').then(()=>need('ovation'));need('world');clearTimeout(refresh.t);refresh.t=setTimeout(()=>{need('air');need('upper');setTimeout(()=>need('field'),2500);if(openId==='history')need('history')},force?1800:0)}
 // 雷达示波管（60×60 像素）
 let scopeK='';
 async function scope(ok=()=>true){const p=app.place;try{await RD.manifest();const f=RD.frames().at(-1);if(!f)return;const k=[p.lat,p.lon,app.rdR,f.path].join();if(k===scopeK)return;const g=await RD.frame(f,p.lat,p.lon,app.rdR,60);if(!ok())return;scopeK=k;let n=0,m=0;for(let j=0;j<60;j++)for(let i=0;i<60;i++){if(Math.hypot(i-29.5,j-29.5)>29)continue;m++;if(g[j*60+i]===255)n++}const o=new Uint8Array(3600);for(let i=0;i<3600;i++){const v=g[i];o[i]=v===255?255:v&127}scene.live.radar={scope:o,t:f.time*1000,cov:1-n/m}}catch(e){if(ok()&&!scene.live.radar)scene.live.radar={none:'无信号'};throw e}}
@@ -64,8 +68,8 @@ function live(){const L=scene.live,p=app.place,n=app.now;if(!p)return;const now=
   if(app.fc){const h=app.fc.hourly,i=h.time.findIndex(t=>t>now/1000),a=Math.max(0,i-25);const g=k=>h[k].slice(a,i);L.strip=[g('temperature_2m'),g('pressure_msl'),g('precipitation')]}
   sky()}
 function sky(){const L=scene.live,p=app.place,now=Date.now();const s=A.sun(now,p.lat,p.lon),m=A.moon(now,p.lat,p.lon);L.sun={elev:s.elev,az:s.az};L.moon=m;const d=loc(now,L.tzOffset);L.localHour=d.getUTCHours()+d.getUTCMinutes()/60;L.moonHour=((m.H/15+12)%24+24)%24;const d0=Math.floor((now+L.tzOffset*1000)/864e5)*864e5-L.tzOffset*1000;L.sunElevAt=h=>A.sun(d0+h*36e5,p.lat,p.lon).elev;return s}
-function applyView(){const v=app.view,n=app.now,p=app.place;if(!p||!scene.L)return;const s=sky(),m=scene.live.moon;const T={dawn:-3.2,day:18,dusk:-1.5,night:-22}[v.time];const e={elev:T??s.elev,cloud:n?n.cloud/100:.7,vis:n?.vis??15,precip:0,moon:Math.max(0,Math.sin(Math.max(0,m.alt)*Math.PI/180))*m.illum};scene.manual=v.time!=='live';scene.manualSun=v.time==='day'?{elev:14,az:p.lat>=0?192:12}:v.time==='dawn'?{elev:-.6,az:p.lat>=0?152:28}:v.time==='dusk'?{elev:1.2,az:p.lat>=0?212:-32}:null;
-  const F=p.lat>=0?180:0;let wind=n?n.wspd*Math.cos(((n.wdir??0)+180-(F+90))*Math.PI/180):2,kind='snow',N=70,am=0;if(n){am=wxAmt(n.code)||(n.precip>.15?1:0);const wet=n.temp>1.8;kind=isSnow(n.code)?(n.temp>1.2?'sleet':'snow'):isRain(n.code)||am?(n.temp<=.2?'snow':wet?'rain':'sleet'):'snow';N=am?[0,330,680,1150][am]:n.temp<2?70:26}
+function applyView(){const v=app.view,n=app.now,p=app.place;if(!p||!scene.L)return;const s=sky(),m=scene.live.moon;const T={dawn:-3.2,day:18,dusk:-1.5,night:-22}[v.time];const e={elev:T??s.elev,cloud:n?n.cloud/100:.7,vis:n?.vis??(n?.code===45?.8:15),precip:0,moon:Math.max(0,Math.sin(Math.max(0,m.alt)*Math.PI/180))*m.illum};scene.manual=v.time!=='live';scene.manualSun=v.time==='day'?{elev:14,az:p.lat>=0?192:12}:v.time==='dawn'?{elev:-.6,az:p.lat>=0?152:28}:v.time==='dusk'?{elev:1.2,az:p.lat>=0?212:-32}:null;
+  const F=p.lat>=0?180:0;let wind=n?n.wspd*Math.cos(((n.wdir??0)+180-(F+90))*Math.PI/180):2,kind='snow',N=70,am=0;if(n){am=wxAmt(n.code)||(n.precip>.15?1:0);const wet=n.temp>1.8;kind=isSleet(n.code)?'sleet':isSnow(n.code)?(n.temp>1.2?'sleet':'snow'):isRain(n.code)||am?(n.temp<=.2?'snow':wet?'rain':'sleet'):'snow';N=am?[0,330,680,1150][am]:n.temp<2?70:26}
   const W={clear:{cloud:.08,vis:45,am:0,kind:'snow',N:26},snow:{cloud:.9,vis:12,am:1,kind:'snow',N:380},heavy:{cloud:1,vis:4,am:2,kind:'snow',N:950},storm:{cloud:1,vis:1.6,am:3,kind:'snow',N:1500,wind:(Math.sign(wind)||-1)*17},fog:{cloud:1,vis:.7,am:0,kind:'snow',N:30},rain:{cloud:1,vis:7,am:2,kind:'rain',N:620}}[v.wx];if(W){e.cloud=W.cloud;e.vis=W.vis;am=W.am;kind=W.kind;N=W.N;if(W.wind)wind=W.wind}
   e.precip=am/3;let au=0;if(v.aurora==='on')au=.9;else if(v.aurora==='live'&&app.ov){const q=D.ovAt(app.ov,p.lat,p.lon);au=Math.min(1,Math.max(q.here,q.best*.6)/38);if(au<.05)au=0}
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)N=Math.min(N,120);Object.assign(scene.wx,{wind,n:N,kind,aurora:au});scene.setEnv(e,!powered&&!applyView.done);applyView.done=1;
