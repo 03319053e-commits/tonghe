@@ -24,6 +24,7 @@ const OVER=[
 const mixK=(a,b,t)=>{const o={};for(const k in a)o[k]=Array.isArray(a[k])?L(a[k],b[k],t):a[k]+(b[k]-a[k])*t;return o};
 function pick(T,e){if(e<=T[0].e)return T[0];for(let i=0;i<T.length-1;i++)if(e<T[i+1].e)return mixK(T[i],T[i+1],(e-T[i].e)/(T[i+1].e-T[i].e));return T[T.length-1]}
 
+const mute=(c,lim)=>{const y=c[0]*.3+c[1]*.59+c[2]*.11,m=Math.max(...c.map(v=>Math.abs(v-y)));if(m<=lim)return c;const f=(lim+(m-lim)*.32)/m;return c.map(v=>y+(v-y)*f)};
 // elev 太阳高度角(度)；cloud 0..1；vis 能见度(公里)；precip 0..1 降水强度；moon 0..1 月光
 // air：各地空气的底色与通透程度 {tint:[r,g,b],hz}
 export function makeEnv({elev=-20,cloud=.7,vis=20,precip=0,moon=0}={},air={}){
@@ -35,6 +36,8 @@ export function makeEnv({elev=-20,cloud=.7,vis=20,precip=0,moon=0}={},air={}){
   const beta=cl(3.0/Math.max(vis,.15),0,14);
   const haze=.74*(air.hz??1)+beta*.9+precip*.7;
   if(air.tint){const tn=(c,a)=>c.map((v,i)=>Math.min(255,v*(1+(air.tint[i]-1)*a)));k.fog=tn(k.fog,1);k.hor=tn(k.hor,1);k.mid=tn(k.mid,.8);k.zen=tn(k.zen,.5);k.win=tn(k.win,.5)}
+  // 晚霞再红也压在灰调子里：颜色离灰太远的，往回收
+  for(const [q,m]of[['hor',28],['fog',28],['mid',30],['key',38]])k[q]=mute(k[q],m);
   // 夜里厂区灯火把低空的雾映亮
   const glow=night*(.35+.65*cc);
   return{...k,elev,cloud:c,vis,precip,moon,night,haze,glow,lampOn:k.lamp}
