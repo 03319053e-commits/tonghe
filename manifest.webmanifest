@@ -7,7 +7,7 @@
  "display": "standalone",
  "background_color": "#07090a",
  "theme_color": "#101416",
- "description": "像素风气象雷达站控制室，仪器显示实时气象资料",
+ "description": "八十年代初，一座监测四十五年以后天气的秘密气象站。仪器显示真实的实时气象资料",
  "icons": [
   {
    "src": "assets/icon-192.png",
