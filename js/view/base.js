@@ -1,5 +1,5 @@
 // 窗外景物的画布与图元。网页的后台线程和命令行预览共用，不依赖浏览器接口
-export const EW=1100,EY0=96,EH=262,YH=292;
+export const EW=1120,EY0=46,EH=314,YH=292;
 export const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 export function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 // 各站点自己的随机种子：同一景观区里，每个地方的树和山都不一样
@@ -38,5 +38,5 @@ export class Ext{
 }
 // 每层的视差、雾参数；转台天线与路灯的位置（站房在各地都一样）
 export const ORDER=['far1','far2','ridge','mid3','mid4','near5','close6'];
-export const LP={far1:{p:.04,depth:1.55,ground:[236,304,1.5],top:[96,176,1.6],maxFog:.91},far2:{p:.07,depth:1.18,ground:[250,306,1.2],maxFog:.92},ridge:{p:.11,depth:1.02,ground:[290,322,.5]},mid3:{p:.15,depth:.70,ground:[272,324,.8]},mid4:{p:.22,depth:.30,ground:[300,340,.28]},near5:{p:.36,depth:.10},close6:{p:.55,depth:.03}};
-export const DISH={x:106,y:222,r:35},LAMPS=[[-196,349],[-112,346],[-34,343],[34,340],[86,338]];
+export const LP={far1:{p:.03,depth:1.62,ground:[226,304,1.9],top:[70,170,1.5],maxFog:.90},far2:{p:.055,depth:1.28,ground:[244,306,1.5],maxFog:.91},ridge:{p:.09,depth:1.06,ground:[286,322,.7]},mid3:{p:.13,depth:.76,ground:[268,324,.9]},mid4:{p:.20,depth:.38,ground:[300,340,.34]},near5:{p:.34,depth:.13},close6:{p:.55,depth:.03}};
+export const DISH={x:106,y:222,r:22},LAMPS=[[-196,349],[-112,346],[-34,343],[34,340],[86,338]];

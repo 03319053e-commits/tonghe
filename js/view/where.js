@@ -1,6 +1,6 @@
 // 某个地方、某个日子，窗外该是什么样：景观区、物候、配色。纯计算，不碰画布
 import {M,clamp,lerp,smooth} from './base.js';
-import {FUR} from './fauna.js';
+import {FUR} from './fauna.js';import {ALB} from '../scene/materials.js';import {comp} from './comp.js';
 
 export const NAMES={taiga:'北方针叶林',arctic:'北极峡湾与苔原',antarctic:'南极冰原',iceland:'火山苔原',larch:'西伯利亚落叶松林',steppe:'草原',temperate:'温带田野',britain:'不列颠丘陵',alpine:'高山',medit:'地中海岸',desert:'沙漠',sonora:'仙人掌荒漠',savanna:'稀树草原',rainforest:'热带雨林',india:'南亚平原',jiangnan:'江南水乡',huabei:'华北山野',japan:'日本里山',tibet:'青藏高原',andes:'安第斯高原',outback:'澳洲内陆',seasia:'东南亚梯田',island:'热带海岛'};
 export const ORDER=Object.keys(NAMES);
@@ -169,11 +169,15 @@ export function palette(rg,v,P,{wet=0}={}){const o={};for(const k in BASE)o[k]=H
   if(rg==='jiangnan'||rg==='japan')o.WATER=mix(o.WATER,H('#a9bcc0'),P.crop==='flood'?.25:0);
   // 路面：冰雪之外是沥青；雨后地面发暗
   o.ROAD=H({desert:'#b49a74',outback:'#a8704c',savanna:'#a57852',sonora:'#8d8078',tibet:'#8d8276',andes:'#8d8276'}[rg]||'#757a7d');const wk=1-.20*wet;for(const k of['GRASS','DRY','SOIL','ROCK','ROCK2','SAND','ROAD','LAVA','STRAW','TILE','BRICK'])o[k]=o[k].map(x=>x*wk);
-  const out={};for(const k in o)out[M[k]]=o[k].map(x=>Math.round(x)/255);for(const k in FUR)out[k]=H(FUR[k]).map(x=>x/255);return out}
+  // 老印刷品的油墨：颜色收掉一半，各地偏各地的色；红的都往藏红里靠
+  const [ir,ig,ib,sat]=INK[rg]||[1,1,1,.5],ink=(c,k)=>{const l=c[0]*.32+c[1]*.56+c[2]*.12;if(REDS.has(k))return mix(mix([l,l,l],c,.72),CRIM,.46);return[ir,ig,ib].map((t,i)=>(l+(c[i]-l)*sat)*t*.90)};
+  const out={};for(const k in o)out[M[k]]=ink(o[k],k).map(x=>Math.min(255,Math.round(x))/255);for(const k in FUR)out[k]=ink(H(FUR[k]),+k===105?'RED':'').map(x=>x/255);for(let i=1;i<16;i++)if(i!==7&&i!==11)out[i]=ink(H(ALB[i]),i===9?'RED':'').map(x=>Math.min(255,x)/255);return out}
+const CRIM=[118,34,38],REDS=new Set(['RED','PT1','BRICK']);
+const INK={taiga:[.94,1.02,.98,.5],arctic:[.94,1,1.05,.5],antarctic:[.98,1,1.04,.35],iceland:[.94,.98,.94,.5],larch:[1.02,.99,.94,.45],steppe:[1.08,1.02,.86,.5],temperate:[1.02,1.02,.90,.5],britain:[.95,1.01,.96,.45],alpine:[.95,1,1.06,.5],medit:[1.06,1.02,.90,.5],desert:[1.12,1.02,.80,.5],sonora:[1.12,.96,.86,.6],savanna:[1.10,1.02,.78,.55],rainforest:[.86,1.04,.90,.55],india:[1.12,1.02,.80,.5],jiangnan:[.94,1.01,.99,.36],huabei:[1.08,1,.88,.5],japan:[1,.98,1.02,.45],tibet:[.96,.99,1.08,.6],andes:[1.05,.98,1,.5],outback:[1.16,.95,.80,.65],seasia:[.90,1.04,.90,.5],island:[.90,1.02,1.02,.5]};
 // 空气的颜色：沙尘、湿热、干冷
-export const TINT={desert:[1.05,.99,.86],sonora:[1.03,1,.93],savanna:[1.03,1,.93],outback:[1.05,.985,.90],rainforest:[.95,1.01,.96],seasia:[.98,1.01,.97],india:[1.02,1,.94],island:[.95,1.01,1.03],medit:[1.01,1.005,.99],andes:[.98,1,1.03],tibet:[.96,.995,1.04],huabei:[1.01,1,.965],jiangnan:[.98,1.005,.99],antarctic:[.98,1,1.03]};
+export const TINT={taiga:[.95,1.02,.99],arctic:[.93,1,1.05],antarctic:[1,1,1.04],iceland:[.93,.98,.95],larch:[1.02,.99,.95],steppe:[1.09,.99,.87],temperate:[1.01,1.02,.92],britain:[.94,1,.97],alpine:[.94,1,1.06],medit:[1.06,1,.92],desert:[1.17,1,.82],sonora:[1.14,.95,.86],savanna:[1.15,.98,.78],rainforest:[.91,1.05,.94],india:[1.16,.96,.78],jiangnan:[.95,1.01,.99],huabei:[1.10,.97,.86],japan:[1.02,.97,1],tibet:[.95,.99,1.10],andes:[1.05,.97,1],outback:[1.17,.94,.80],seasia:[.94,1.05,.91],island:[.91,1.03,1.04]};
 // 空气的通透程度：高原和极地清澈，湿热的地方朦胧
-export const HAZE={tibet:.74,andes:.74,antarctic:.78,arctic:.84,alpine:.84,iceland:.88,outback:.84,sonora:.82,steppe:.92,island:.88,medit:.9,desert:.95,rainforest:1.16,jiangnan:1.12,seasia:1.08,india:1.06};
+export const HAZE={tibet:.84,andes:.84,antarctic:.90,arctic:.92,alpine:.94,iceland:.96,outback:.92,sonora:.90,steppe:1.02,island:.98,medit:1,desert:1.08,rainforest:1.22,jiangnan:1.24,seasia:1.16,india:1.18};
 
 // 汇总：place{lat,lon,cc,elev} + 实况{T 近两日均温, sd 厘米, rain 近两日毫米, rh} + 手选{rg,v,se} → 一份可序列化的景观说明
 export function describe(p,o={},sel={}){
@@ -184,4 +188,4 @@ export function describe(p,o={},sel={}){
   const c=se>=0?{T:Q[se][2],sd:Q[se][3]}:clim(rg,v,lat,d),live=own&&se<0,T=live&&o.T!=null?o.T:c.T,sd=live?(o.sd??c.sd*snowK(rg,v,p.lat,p.lon)*clamp((1.5-T)/3,0,1)):c.sd,rh=live?(o.rh??70):70;
   const P=pheno(rg,v,{lat,dN:d,T,elev}),rain=live?(o.rain||0):P.wet>.6?5:0,wet=clamp(rain/8,0,1)*(T>1?1:0),rime=T<-12&&rh>84?1:0;
   let S=0;for(const [x,y]of[[0,0],[.5,2],[2,5],[5,8],[15,11],[40,13],[80,15]])if(sd>=x)S=y;if(sd>0&&S===0)S=1;let st=T<.5?Math.round(S*.9):T>2?Math.round(S*.3):Math.round(S*.6);if(rime)st=Math.max(st,13);if(rg==='antarctic'){S=15;st=15}
-  return{rg,v,lat,lon:own?p.lon:null,dN:d,se,own,real:live&&o.sd!=null,T,sd,sg:S,st,rime,wetg:wet,...P,name:label(rg,v),seed:own?Math.abs(Math.round(p.lat*131)*7919+Math.round(p.lon*131))%99991:4242}}
+  return{rg,v,lat,lon:own?p.lon:null,dN:d,se,own,real:live&&o.sd!=null,T,sd,sg:S,st,rime,wetg:wet,...P,cf:comp(rg,v),name:label(rg,v),seed:own?Math.abs(Math.round(p.lat*131)*7919+Math.round(p.lon*131))%99991:4242}}

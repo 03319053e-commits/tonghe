@@ -88,11 +88,13 @@ function tidy(O){const {w,h}=O,at=(x,y)=>x<0||y<0||x>=w||y>=h?-1:y*w+x;for(let r
 
 // 第二步，上色和描线。五阶：0 线 1 衣褶、发丝 2 影 3 底色 4 高光
 // tex：按部件坐标加花纹；ring：头发上那道光；cast：压在身子上的影子（头的位置）
-export function ink(O,{tex=null,ring=null,cast=null}={}){const {w,h,rig}=O,G=rig.G,n=w*h,tn=O.tone,at=(x,y)=>x<0||y<0||x>=w||y>=h?-1:y*w+x;
+export function ink(O,{tex=null,ring=null,cast=null,dither=0}={}){const {w,h,rig}=O,G=rig.G,n=w*h,tn=O.tone,at=(x,y)=>x<0||y<0||x>=w||y>=h?-1:y*w+x;
   const same=(x,y,i)=>{const j=at(x,y);return j>=0&&O.g[j]===O.g[i]&&O.pn[j]===O.pn[i]};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!O.pn[i]||O.fix[i])continue;const g=G[O.g[i]],[a,b]=g.sd;let t=3;
-    if(g.name==='face'){for(let k=1;k<=2;k++){const j=at(x,y-k);if(j>=0&&O.pn[j]&&O.g[j]!==O.g[i]&&O.z[j]>O.z[i])t=2}}
-    else if(!same(x+a,y+b,i))t=2;
+    if(g.name==='face'){for(let k=1;k<=3;k++){const j=at(x,y-k);if(j>=0&&O.pn[j]&&O.g[j]!==O.g[i]&&O.z[j]>O.z[i]&&(k<3||!dither||(x+y)&1))t=2}
+      // 脸的右边和下巴收一道影子，边上抖开
+      if(dither){const e=k=>!same(x+k,y,i)||!same(x+(k>>1),y+k,i);if(e(2)||e(4)&&(x+y)&1)t=2}}
+    else if(!same(x+a,y+b,i))t=2;else if(dither&&(a||b)&&(x+y)&1&&!same(x+a+(a?1:0),y+b+(b?1:0),i))t=2;
     if(cast){const j=at(x-1,y-3);if(j>=0&&cast[j]&&g.c==='body')t=2}
     tn[i]=t}
   if(tex)for(let i=0;i<n;i++){if(!O.pn[i]||O.fix[i])continue;const r=tex(G[O.g[i]].name,O.pn[i],O.lx[i],O.ly[i],O.lz[i],tn[i]);if(r){if(r.pn)O.pn[i]=r.pn;if(r.t!=null)tn[i]=cl(r.t,0,4)}}

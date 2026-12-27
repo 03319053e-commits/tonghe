@@ -6,20 +6,20 @@ const cl=(v,a,b)=>v<a?a:v>b?b:v;
 // 每个关键帧：天顶、天中、地平、雾、环境光、主光、窗光颜色、窗光强度、灯光系数
 const K=(e,zen,mid,hor,fog,amb,key,win,wi,lamp,star)=>({e,zen:hex(zen),mid:hex(mid),hor:hex(hor),fog:hex(fog),amb:hex(amb),key:hex(key),win:hex(win),wi,lamp,star});
 const CLEAR=[
-  K(-18,'#0a1226','#1a2c4a','#38547a','#2c4566','#3c547e','#45618f','#5f86b8',.21,1,1),
-  K(-9, '#0f1a33','#223658','#4c5f7f','#3a4d6b','#4a628a','#4f6690','#7c9cc8',.30,1,.55),
-  K(-4, '#26406b','#5b7099','#b9929a','#8d8ea6','#7286ab','#a08a96','#9fb4d8',.50,.9,.08),
-  K(0,  '#4a6d9c','#96a2b9','#f0b48c','#c9b1a9','#8d9cba','#ffb27a','#d7cfd0',.72,.62,0),
-  K(5,  '#6a92bf','#b0c3d3','#f3d9b4','#d6d3ca','#a3b4cb','#ffd29a','#ecdfc8',.9,.38,0),
-  K(16, '#5f93c9','#a3c6e0','#dfeaee','#cfdde6','#b1c4d8','#fff0d8','#eaf0f0',1,.25,0)
+  K(-18,'#05090d','#0c161a','#1f3236','#18272b','#273640','#2f444e','#3b545e',.15,1,1),
+  K(-9, '#091015','#152329','#324448','#27373a','#33434b','#3a4e55','#4c6871',.22,1,.55),
+  K(-4, '#14222a','#33444b','#7c6155','#535c59','#4a5c61','#70594f','#71878d',.40,.92,.08),
+  K(0,  '#263840','#566562','#ad7550','#7c7267','#5d6c70','#c37c4c','#a89e8c',.66,.66,0),
+  K(5,  '#364c53','#667772','#ac9468','#868571','#687c7d','#c69a62','#bcae8a',.74,.46,0),
+  K(16, '#3c555c','#677f7b','#9ca794','#838f84','#6f8486','#c5b487','#b9c0ab',.80,.34,0)
 ];
 const OVER=[
-  K(-18,'#141f2e','#273a4e','#4f6678','#3d5265','#465b75','#34465a','#6483a4',.22,1,0),
-  K(-9, '#1f2e3e','#364c60','#5b7284','#4b6274','#526a83','#3e5062','#7f9ab4',.32,1,0),
-  K(-4, '#3f5164','#5d7285','#8596a2','#758795','#7489a0','#5c6c7a','#9fb1c4',.46,.9,0),
-  K(0,  '#73838f','#91a0a9','#b4bdc0','#a5b0b5','#94a4b2','#7c868c','#bfcad2',.68,.62,0),
-  K(5,  '#93a1aa','#afbabf','#ccd2d2','#bfc8ca','#a9b6c0','#9a9f9f','#d6dcde',.86,.4,0),
-  K(16, '#a9b6bd','#c4cdd0','#dde2e1','#d2d9da','#bcc7ce','#b4b8b6','#eaeeee',1,.28,0)
+  K(-18,'#080c0e','#131b1d','#2a3735','#212d2b','#2a3639','#212e32','#3c5054',.15,1,0),
+  K(-9, '#0e1517','#1f2b2c','#3c4a47','#303e3c','#36454a','#2a383c','#516668',.23,1,0),
+  K(-4, '#222e31','#3e4d4d','#5f6b66','#52605b','#4f5f61','#3f4b4c','#76867f',.36,.92,0),
+  K(0,  '#3f4c50','#58655f','#76817a','#6b7770','#5f6f71','#4d5856','#929c91',.56,.68,0),
+  K(5,  '#4d5c5f','#697570','#89938a','#7b867d','#6f7f7f','#61685f','#a7b0a2',.76,.48,0),
+  K(16, '#57676a','#73807b','#929b90','#848f85','#78888a','#6c726a','#b4bcae',.88,.36,0)
 ];
 const mixK=(a,b,t)=>{const o={};for(const k in a)o[k]=Array.isArray(a[k])?L(a[k],b[k],t):a[k]+(b[k]-a[k])*t;return o};
 function pick(T,e){if(e<=T[0].e)return T[0];for(let i=0;i<T.length-1;i++)if(e<T[i+1].e)return mixK(T[i],T[i+1],(e-T[i].e)/(T[i+1].e-T[i].e));return T[T.length-1]}
@@ -33,8 +33,8 @@ export function makeEnv({elev=-20,cloud=.7,vis=20,precip=0,moon=0}={},air={}){
   if(moon>0&&elev<-4){const t=moon*(1-cc*.8)*.5;k.key=L(k.key,[150,180,225],t*.55);k.amb=L(k.amb,[92,120,165],t*.35)}
   // 雾：能见度换算成消光系数，再加一点常年的薄霾，保证远处建筑始终朦胧
   const beta=cl(3.0/Math.max(vis,.15),0,14);
-  const haze=.62*(air.hz??1)+beta*.9+precip*.9;
-  if(air.tint){const tn=(c,a)=>c.map((v,i)=>Math.min(255,v*(1+(air.tint[i]-1)*a)));k.fog=tn(k.fog,1);k.hor=tn(k.hor,.9);k.mid=tn(k.mid,.4)}
+  const haze=.74*(air.hz??1)+beta*.9+precip*.7;
+  if(air.tint){const tn=(c,a)=>c.map((v,i)=>Math.min(255,v*(1+(air.tint[i]-1)*a)));k.fog=tn(k.fog,1);k.hor=tn(k.hor,1);k.mid=tn(k.mid,.8);k.zen=tn(k.zen,.5);k.win=tn(k.win,.5)}
   // 夜里厂区灯火把低空的雾映亮
   const glow=night*(.35+.65*cc);
   return{...k,elev,cloud:c,vis,precip,moon,night,haze,glow,lampOn:k.lamp}

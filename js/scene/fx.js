@@ -15,14 +15,17 @@ export function glow(r,color,pow=1.6,amp=.5,ry=r){const k=r+'|'+ry+'|'+color+'|'
   for(let y=0;y<cv.height;y++)for(let x=0;x<cv.width;x++){const q=Math.hypot((x-r)/(r+.5),(y-ry)/(ry+.5));if(q>=1)continue;const v=Math.pow(1-q,pow)*amp*20,f=Math.floor(v),a=(f+((v-f)>B4[(y&3)*4+(x&3)]?1:0))/20;if(a>0)d[y*cv.width+x]=(Math.round(cl(a,0,1)*255)<<24)|(rgb[2]<<16)|(rgb[1]<<8)|rgb[0]}
   g.putImageData(im,0,0);if(gcache.size>160)gcache.clear();gcache.set(k,cv);return cv}
 
+// 云：横着铺开的层云。越靠近地平线，纹路越扁越密，看着才远
 export class Clouds{
-  constructor(){this.W=640;this.H=150;this.f=[];for(let k=0;k<2;k++){const a=new Float32Array(this.W*this.H);for(let y=0;y<this.H;y++)for(let x=0;x<this.W;x++){const s=k?1:1.7;a[y*this.W+x]=tfbm(x/this.W*(k?9:6),y/(k?17:24)*s,k?9:6,31+k*50,5)}this.f.push(a)}
-    this.c=this.f.map(()=>mk(this.W,this.H));this.x=[0,0]}
-  shade(env){const {W,H}=this;this.f.forEach((f,k)=>{const g=this.c[k][1],im=g.createImageData(W,H),d=new Uint32Array(im.data.buffer);const cov=env.cloud;const th=lerp(.80,.22,Math.pow(cov,.8))+(k?.03:0);
-      const cols=[];for(let i=0;i<6;i++){const t=i/5;const c=[0,1,2].map(j=>{const base=env.fog[j]*.55+env.mid[j]*.45;return base*(1-.24*(1-t)*(.4+.6*(1-env.night)))+env.key[j]*.22*t*(1-env.night*.7)+(env.glow?[20,12,4][j]*env.glow*(1-t):0)});cols.push(c)}
-      for(let y=0;y<H;y++){const fade=cl(y/16,0,1)*cl((H-y)/46,0,1);for(let x=0;x<W;x++){const v=(f[y*W+x]-th)*4.2*fade;const b=B4[(y&3)*4+(x&3)];const al=cl(v,0,1)*(.42+.38*cov);const st=Math.floor(al*12+b*.999)/12;if(st<=0)continue;const up=f[Math.max(0,y-3)*W+x];const t=cl(.5+(f[y*W+x]-up)*7,0,1)*5;const ci=cl(Math.floor(t+b),0,5);const c=cols[ci];d[y*W+x]=(Math.round(st*255)<<24)|(cl(c[2]|0,0,255)<<16)|(cl(c[1]|0,0,255)<<8)|cl(c[0]|0,0,255)}}
+  constructor(){this.W=1024;this.H=236;this.Y0=48;this.f=[];const N=[6,9,14,22,34];for(let k=0;k<2;k++){const a=new Float32Array(this.W*this.H);for(let y=0;y<this.H;y++){const d=1-y/(this.H+6),v=Math.log(1/Math.max(.02,d))*1.15,i=Math.min(N.length-2,Math.floor(v)),u=Math.min(1,v-i),w=u*u*(3-2*u),gy=5/Math.max(.07,d);for(let x=0;x<this.W;x++){const A=tfbm(x/this.W*N[i],gy*(1+k*.2)+i*7,N[i],31+k*50+i,4),B=w>.02?tfbm(x/this.W*N[i+1],gy*(1+k*.2)+(i+1)*7,N[i+1],32+k*50+i,4):0;a[y*this.W+x]=lerp(A,B,w>.02?w:0)}}this.f.push(a)}
+    this.c=this.f.map(()=>mk(this.W,this.H));this.x=[0,300]}
+  shade(env){const {W,H}=this;this.f.forEach((f,k)=>{const g=this.c[k][1],im=g.createImageData(W,H),d=new Uint32Array(im.data.buffer),cov=env.cloud,th=lerp(.78,.27,Math.pow(cov,.85))+(k?.05:0);
+      for(let y=0;y<H;y++){const Y=this.Y0+y,sky=skyRow(env,Y),fade=cl(y/10,0,1)*cl((H-y)/40,0,1),far=y/H,cols=[];
+        // 四级：云底暗，云边亮，远处并进天色里
+        for(let i=0;i<4;i++){const t=i/3;cols.push([0,1,2].map(j=>{const lo=sky[j]*.66+env.fog[j]*.10,hi=sky[j]*.55+env.key[j]*.34*(1-env.night*.75)+env.fog[j]*.22+(env.glow?[20,13,5][j]*env.glow:0);return lerp(lerp(lo,hi,t),sky[j],far*far*.55)}))}
+        for(let x=0;x<W;x++){const q=f[y*W+x],v=(q-th)*5.2*fade;if(v<=0)continue;const b=B4[(y&3)*4+(x&3)],al=cl(v,0,1)*(.50+.40*cov),st=Math.floor(al*7+b*.999)/7;if(st<=0)continue;const up=f[Math.max(0,y-2)*W+x],t=cl(.42+(q-up)*9+(1-cl(v,0,1))*.4,0,1)*3,c=cols[cl(Math.floor(t+b*.9),0,3)];d[y*W+x]=(Math.round(st*255)<<24)|(cl(c[2]|0,0,255)<<16)|(cl(c[1]|0,0,255)<<8)|cl(c[0]|0,0,255)}}
       g.putImageData(im,0,0)})}
-  draw(ctx,V,top,camW,dt,wind,rq=Math.round){this.x[0]+=dt*(.5+wind*.16);this.x[1]+=dt*(1+wind*.34);[[0,.01,84],[1,.025,104]].forEach(([k,p,y])=>{let x=-(((this.x[k]+camW*p)%this.W)+this.W)%this.W;x=rq(x);for(;x<V;x+=this.W)ctx.drawImage(this.c[k][0],x,y-top)})}
+  draw(ctx,V,top,camW,dt,wind,rq=Math.round){this.x[0]+=dt*(.35+Math.abs(wind)*.10);this.x[1]+=dt*(.7+Math.abs(wind)*.21);[[0,.008],[1,.014]].forEach(([k,p])=>{let x=-(((this.x[k]+camW*p)%this.W)+this.W)%this.W;x=rq(x);for(;x<V;x+=this.W)ctx.drawImage(this.c[k][0],x,this.Y0-top)})}
 }
 export class FogBank{
   constructor(){this.W=512;this.H=64;const a=this.f=new Float32Array(this.W*this.H);for(let y=0;y<this.H;y++)for(let x=0;x<this.W;x++)a[y*this.W+x]=tfbm(x/this.W*7,y/22,7,77,4);[this.c,this.g]=mk(this.W,this.H);this.x=0}
@@ -31,18 +34,18 @@ export class FogBank{
 }
 export class Aurora{
   constructor(){this.t=0;this.last=-1}
-  draw(ctx,V,top,camW,time,amt){if(amt<=.02)return;const fr=Math.floor(time*7);if(!this.c||this.c.width!==V){[this.c,this.g]=mk(V,130);this.last=-1}
-    if(fr!==this.last){this.last=fr;const im=this.g.createImageData(V,130),d=new Uint32Array(im.data.buffer),t=fr/7;for(let k=0;k<2;k++){for(let x=0;x<V;x++){const X=x+camW*.03+k*300;const base=78+k*10+Math.sin(X/71+t*.10+k)*15+Math.sin(X/29-t*.17)*6+Math.sin(X/173+t*.05)*14;const ray=.45+.55*Math.pow(.5+.5*Math.sin(X/5.3+Math.sin(X/37+t*.23)*4+t*.7),2);const env=.5+.5*Math.sin(X/110-t*.13+k*2);const h=34+30*ray;const I=amt*ray*(.25+.75*env)*(k?.55:1);for(let j=0;j<h+8;j++){const y=Math.round(base-j+6);if(y<0||y>=130)continue;const u=j<6?j/6:1-(j-6)/h;const v=cl(I*Math.pow(cl(u,0,1),1.4),0,1)*.72*7,f=Math.floor(v),q=(f+((v-f)>B4[(y&3)*4+(x&3)]?1:0))/7;if(q<=0)continue;const m=cl((j-6)/h,0,1);const c=[lerp(96,150,m*m)+(m>.6?(m-.6)*150:0),lerp(255,120,m),lerp(170,235,m)];d[y*V+x]=(Math.round(q*255)<<24)|((c[2]|0)<<16)|((c[1]|0)<<8)|(c[0]|0)}}}
+  draw(ctx,V,top,camW,time,amt){if(amt<=.02)return;const fr=Math.floor(time*7);if(!this.c||this.c.width!==V){[this.c,this.g]=mk(V,190);this.last=-1}
+    if(fr!==this.last){this.last=fr;const im=this.g.createImageData(V,190),d=new Uint32Array(im.data.buffer),t=fr/7;for(let k=0;k<2;k++){for(let x=0;x<V;x++){const X=x+camW*.03+k*300;const base=126+k*14+Math.sin(X/71+t*.10+k)*15+Math.sin(X/29-t*.17)*6+Math.sin(X/173+t*.05)*14;const ray=.45+.55*Math.pow(.5+.5*Math.sin(X/5.3+Math.sin(X/37+t*.23)*4+t*.7),2);const env=.5+.5*Math.sin(X/110-t*.13+k*2);const h=52+46*ray;const I=amt*ray*(.25+.75*env)*(k?.55:1);for(let j=0;j<h+8;j++){const y=Math.round(base-j+6);if(y<0||y>=190)continue;const u=j<6?j/6:1-(j-6)/h;const v=cl(I*Math.pow(cl(u,0,1),1.4),0,1)*.72*7,f=Math.floor(v),q=(f+((v-f)>B4[(y&3)*4+(x&3)]?1:0))/7;if(q<=0)continue;const m=cl((j-6)/h,0,1);const c=[lerp(84,130,m*m)+(m>.6?(m-.6)*170:0),lerp(214,84,m),lerp(150,110,m)];d[y*V+x]=(Math.round(q*255)<<24)|((c[2]|0)<<16)|((c[1]|0)<<8)|(c[0]|0)}}}
       this.g.putImageData(im,0,0)}
-    ctx.globalCompositeOperation='lighter';ctx.drawImage(this.c,0,112-top);ctx.globalCompositeOperation='source-over'}
+    ctx.globalCompositeOperation='lighter';ctx.drawImage(this.c,0,52-top);ctx.globalCompositeOperation='source-over'}
 }
 // 降水粒子：分五个深度，p 为视差系数
 export class Precip{
-  constructor(){this.R=rng(9);this.fl=[];for(let i=0;i<1500;i++)this.fl.push({x:this.R()*900,y:this.R()*300,d:Math.floor(this.R()*5),v:.8+this.R()*.5,w:this.R()*6.28,q:this.R()});this.fl.sort((a,b)=>a.q-b.q);
+  constructor(){this.R=rng(9);this.fl=[];for(let i=0;i<1900;i++)this.fl.push({x:this.R()*1100,y:this.R()*340,d:Math.floor(this.R()*5),v:.8+this.R()*.5,w:this.R()*6.28,q:this.R()});this.fl.sort((a,b)=>a.q-b.q);
     this.P=[.12,.2,.34,.5,.8];this.S=[9,14,22,33,52]}
   // n: 可见粒子数；wind: 有符号横风 m/s；kind: snow/rain/sleet
-  draw(ctx,V,top,camW,dt,time,o,layers){const {n,wind,kind,env,rq}=o;const W=900,H=262,Y0=96;const N=Math.min(this.fl.length,n|0);
-    const base=[0,1,2].map(i=>cl(env.fog[i]*.35+[235,241,248][i]*(.34+.66*(1-env.night*.62)),0,255));
+  draw(ctx,V,top,camW,dt,time,o,layers){const {n,wind,kind,env,rq}=o;const W=1100,H=314,Y0=46;const N=Math.min(this.fl.length,n|0);
+    const base=[0,1,2].map(i=>cl(env.fog[i]*.42+[206,214,206][i]*(.32+.62*(1-env.night*.66)),0,255));
     for(const L of layers){const p=this.P[L];const c=base.map((v,i)=>lerp(env.fog[i],v,.42+L*.145));const rain=kind==='rain'||(kind==='sleet'&&L%2===0);
       ctx.fillStyle=rain?rgba(c,.30+L*.07):rgba(c,.62+L*.09);
       for(let i=0;i<N;i++){const f=this.fl[i];if(f.d!==L)continue;const sp=this.S[L]*f.v*(rain?7.5:1);f.y+=sp*dt;f.x+=(wind*(rain?5.5:3.4)*(.35+p)+(rain?0:Math.sin(time*1.1+f.w)*3.5))*dt;if(f.y>H){f.y-=H;f.x=this.R()*W}
