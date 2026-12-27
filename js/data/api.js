@@ -12,7 +12,7 @@ export const FEEDS=[
  {id:'aq',name:'CAMS 大气成分（经 Open-Meteo）',host:'air-quality-api.open-meteo.com',what:'哥白尼大气监测服务的 PM2.5、PM10、臭氧、二氧化氮等模式分析与预报；欧洲约 11 公里，全球约 45 公里网格',lic:'CC BY 4.0，含哥白尼信息',url:'https://atmosphere.copernicus.eu/',every:'30 分钟'}];
 export const feed=Object.fromEntries(FEEDS.map(f=>[f.id,Object.assign(f,{ok:null,at:0,ms:0,err:''})]));
 export const bus=new EventTarget();const say=(t,d)=>bus.dispatchEvent(new CustomEvent(t,{detail:d}));
-const LS='tonghe:';
+const LS='station7:';
 // 各站点资料的缓存只留最近 keep 份，超过三天半的一律清掉；设置不动
 export function prune(keep=36){try{const L=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(LS)||!/^(fc|mn|aq|sb|up|fd|hs)\d?:/.test(k.slice(LS.length)))continue;const t=+(localStorage.getItem(k).slice(0,40).match(/^\{"t":(\d+)/)?.[1]||0);L.push([t,k])}L.sort((a,b)=>b[0]-a[0]);L.forEach(([t,k],i)=>{if(i>=keep||Date.now()-t>3024e5)localStorage.removeItem(k)})}catch{}}
 export const store={get(k,d=null){try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v):d}catch{return d}},set(k,v){const j=JSON.stringify(v);for(const n of[null,14,4,0])try{if(n!==null)prune(n);localStorage.setItem(LS+k,j);return}catch{}},del(k){try{localStorage.removeItem(LS+k)}catch{}}};

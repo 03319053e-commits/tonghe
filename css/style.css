@@ -1,4 +1,4 @@
-/* 砼核雷达站：全部尺寸以 --u（一个像素格）为单位，由脚本按屏幕取整到物理像素 */
+/* 第七测候所：全部尺寸以 --u（一个像素格）为单位，由脚本按屏幕取整到物理像素 */
 @font-face{font-family:FP12;src:url(../assets/fonts/fp12.woff2) format("woff2");font-display:block}
 @font-face{font-family:FP12X;src:url(../assets/fonts/fp12x.woff2) format("woff2");font-display:swap}
 @font-face{font-family:FP10;src:url(../assets/fonts/fp10.woff2) format("woff2");font-display:block}

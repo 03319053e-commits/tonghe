@@ -1,4 +1,4 @@
-# 砼核雷达站配乐：前十首（后九首在 more.py）。贯穿全集的“呼号”动机：主音—五度—四度—二度—小三度（D A G E F）
+# 第七测候所配乐：前十首（后九首在 more.py）。贯穿全集的“呼号”动机：主音—五度—四度—二度—小三度（D A G E F）
 import sys,time,json
 from inst import *
 from song import Song,lead,seqp

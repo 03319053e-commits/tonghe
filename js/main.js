@@ -1,4 +1,4 @@
-// 砼核雷达站：启动、数据调度、场景与界面的连接
+// 第七测候所：启动、数据调度、场景与界面的连接
 import {loadScene,loadFolk} from './scene/assets.js';
 import {Scene} from './scene/engine.js';
 import {NAMES} from './scene/devices.js';

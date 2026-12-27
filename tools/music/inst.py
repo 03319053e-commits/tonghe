@@ -200,7 +200,7 @@ def norm(O,target):
         g=10**((target-I2)/20);O=[f32(x*g) for x in O];_l.limiter(O[0],O[1],len(O[0]),SR,.80,int(.004*SR),.12);I2,LRA,P=lufs_of(O)
     print(f'    响度 {I2:.1f} LUFS  动态 {LRA:.1f} LU  真峰值 {P:.1f} dB  时长 {len(O[0])/SR:.1f}s',flush=True);return O
 def save(O,path,title,q=4):
-    p=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-c:a','libmp3lame','-q:a',str(q),'-metadata',f'title={title}','-metadata','album=砼核雷达站','-metadata','artist=第七站',path],stdin=subprocess.PIPE);p.communicate(np.stack(O,1).astype(np.float32).tobytes())
+    p=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-c:a','libmp3lame','-q:a',str(q),'-metadata',f'title={title}','-metadata','album=第七测候所','-metadata','artist=第七站',path],stdin=subprocess.PIPE);p.communicate(np.stack(O,1).astype(np.float32).tobytes())
     return os.path.getsize(path)
 def hum(x,a=.008): return x+rg.normal(0,a)
 # ———— 后来添的乐器：单簧管、长笛、尼龙弦吉他、马林巴、拇指琴、手鼓 ————

@@ -1,13 +1,13 @@
 {
- "name": "砼核雷达站",
- "short_name": "雷达站",
+ "name": "第七测候所",
+ "short_name": "测候所",
  "lang": "zh-CN",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "background_color": "#07090a",
  "theme_color": "#101416",
- "description": "像素风混凝土雷达站控制室，仪器显示实时气象资料",
+ "description": "像素风气象雷达站控制室，仪器显示实时气象资料",
  "icons": [
   {
    "src": "assets/icon-192.png",

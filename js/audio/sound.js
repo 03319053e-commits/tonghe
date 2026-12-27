@@ -17,7 +17,7 @@ export class Sound{
   // —— 配乐 ——
   play(i,fade=2.2){if(!this.ctx)this.start();if(!this.ctx)return;this.i=(i+this.list.length)%this.list.length;const t=this.track,c=this.ctx,n=c.currentTime;const old=this.cur;this.di^=1;const d=this.cur=this.dk[this.di];if(old&&old!==d){old.g.gain.cancelScheduledValues(n);old.g.gain.setTargetAtTime(0,n,fade/4);setTimeout(()=>{if(this.cur!==old)old.a.pause()},fade*1400)}
     d.a.src=t.src;d.a.currentTime=0;d.g.gain.cancelScheduledValues(n);d.g.gain.setValueAtTime(0,n);d.g.gain.setTargetAtTime(1,n+.05,old?fade/4:.3);this.err=false;const p=d.a.play();this.playing=true;p?.catch?.(()=>{this.playing=false;this.onchange?.()});this.meta();this.onchange?.()}
-  meta(){if(navigator.mediaSession&&window.MediaMetadata)try{navigator.mediaSession.metadata=new MediaMetadata({title:this.track.name,artist:'砼核雷达站',album:'第七站配乐'})}catch{}}
+  meta(){if(navigator.mediaSession&&window.MediaMetadata)try{navigator.mediaSession.metadata=new MediaMetadata({title:this.track.name,artist:'第七测候所',album:'第七站配乐'})}catch{}}
   toggle(v){if(!this.cur){this.play(this.i);return}const p=v??this.cur.a.paused;if(p){this.ctx.resume();this.cur.a.play().catch(()=>{});this.cur.g.gain.setTargetAtTime(1,this.ctx.currentTime,.08)}else this.cur.a.pause();this.playing=p;this.onchange?.()}
   next(){if(this.auto)this.pickAuto(true,true);else this.play(this.i+1)}
   prev(){if(this.cur&&this.cur.a.currentTime>4){this.cur.a.currentTime=0;return}this.auto=false;this.play(this.i-1)}
