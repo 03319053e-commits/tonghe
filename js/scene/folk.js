@@ -77,8 +77,9 @@ export class Folk{
       o.ta-=dt;if(o.ta<0){if(o.arm){o.arm=0;o.ta=3+rn()*7}else{o.arm=rn()<.5?1:2;o.ta=.8+rn()*1.8}}}
     const w=this.wk;blink(w);w.eu=(w.eu||0)+dt;if(w.turn>0)w.turn-=dt;else if(w.st==='walk'){const d=w.to-w.x,v=Math.min(Math.abs(d),56*dt);w.dir=d<0?-1:1;w.x+=v*w.dir;w.f+=v/5;if(Math.abs(d)<1){w.st='stand';w.turn=.09;w.t=6+rn()*11;w.pose=w.box?'s':'smc'[rn()*3|0];w.em=w.box?'sweat':w.pose==='s'&&rn()<.5?'ask':'';w.eu=-.5;w.box=false}}
     else{w.t-=dt;if(w.t<0&&!w.talk){const c=S.camW*PW;let q;for(let i=0;i<6;i++){q=cl(c+(rn()-.5)*S.V*1.5,-1010,1010);if(Math.abs(q-w.x)>70)break}w.to=q;w.dir=q<w.x?-1:1;w.st='walk';w.turn=.09;w.box=rn()<.3}}
+    // 埃诺不停在雷达机柜后面，那里只露得出帽子
     const p=this.pt;blink(p);p.t-=dt;p.eu=(p.eu||0)+dt;if(p.turn>0)p.turn-=dt;const tk=p.talk?1:0;if(tk!==(p.tk||0)){p.tk=tk;p.turn=.1}
-    if(p.talk)p.t=Math.max(p.t,1.5);else if(p.st==='walk'){const v=13*dt;p.f+=v/2.7;p.x+=p.dir*v;if(p.x>330){p.x=330;p.dir=-1;p.turn=.1}if(p.x<-330){p.x=-330;p.dir=1;p.turn=.1}if(p.t<0){p.st='look';p.turn=.1;p.t=9+rn()*15;p.eu=0}}else if(p.t<0){p.st='walk';p.turn=.1;p.t=7+rn()*16;if(rn()<.4)p.dir*=-1}
+    if(p.talk)p.t=Math.max(p.t,1.5);else if(p.st==='walk'){const v=13*dt;p.f+=v/2.7;p.x+=p.dir*v;if(p.x>330){p.x=330;p.dir=-1;p.turn=.1}if(p.x<-330){p.x=-330;p.dir=1;p.turn=.1}if(p.t<0&&Math.abs(p.x+S.cam*(1-1.05/PC))>62){p.st='look';p.turn=.1;p.t=9+rn()*15;p.eu=0}}else if(p.t<0){p.st='walk';p.turn=.1;p.t=7+rn()*16;if(rn()<.4)p.dir*=-1}
     const k=this.kitty;blink(k);k.eu=(k.eu??9)+dt;k.mv-=dt;if(k.mv<0&&!(k.love>0)){k.mv=60+rn()*90;const seen=c=>{const x=S.sx(c[0],PC);return x>-20&&x<S.V+20};const n=this.spots[rn()*this.spots.length|0];if(!seen(this.catAt)&&!seen(n))this.catAt=n}
     k.t-=dt;if(k.t<0){k.st=k.st==='sleep'?'up':'sleep';k.t=k.st==='sleep'?26+rn()*40:6+rn()*8}}
 }
