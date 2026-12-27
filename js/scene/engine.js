@@ -75,7 +75,7 @@ export class Scene{
     this.cam=cl(this.cam,-this.camMax,this.camMax);if(this.nx&&this.shut>=1)this.swap();this.stepEnv(dt);if(this.fresh&&!this.dirty.length&&!this.nx){this.fresh=0;this.shutter(0)}if(this.shut!==this.shutTo){const q=this.shutTo?dt/.95:-dt/1.7;this.shut=this.still?this.shutTo:cl(this.shut+q,0,1)}this.pulse.step(dt);this.folk.act(dt);
     const {ctx,V,H,top,env}=this,cw=this.camW;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     if(this.shut<1)this.outside(ctx,dt,t);this.windowWall(ctx,t,dt);this.floorAndCeiling(ctx);this.near(ctx,t,dt);
-    this.home();if(!this.vig)this.makeVig();ctx.drawImage(this.vig,0,0);this.crew?.draw(ctx);this.home();if(this.veil>0)this.dissolve(ctx,this.veil)}
+    this.home();this.crew?.draw(ctx);this.home();if(this.veil>0)this.dissolve(ctx,this.veil)}
   // 换镜头：按抖动点阵逐级盖黑
   dissolve(ctx,v){const n=Math.min(16,Math.ceil(v*16));this.dz??=[];let p=this.dz[n];if(!p){const [c,g]=mk(4,4);g.fillStyle='#030506';for(let i=0;i<16;i++)if(B4[i]*16<n)g.fillRect(i&3,i>>2,1,1);p=this.dz[n]=ctx.createPattern(c,'repeat')}ctx.fillStyle=p;ctx.fillRect(0,0,this.V,this.H)}
   // —— 窗外 ——
@@ -183,10 +183,10 @@ export class Scene{
     const C=L.cons;ctx.drawImage(C.c,this.sx(-C.ox,PC),C.y0-top);this.dev.cons(ctx,t,dt);
     // 台灯光
     {ctx.globalCompositeOperation='lighter';for(const [X,Y,r] of this.A.desklamps){const x=this.sx(X,PC),y=Y-top,dl=Math.max(lampA,X<0?(this.desk||0)*.95:0);if(dl<.05||x<-60||x>V+60)continue;ctx.globalAlpha=dl*(.3+.7*env.night);ctx.drawImage(glow(r/2|0,'#ffcf80',1.5,.42),x-(r/2|0),y-(r/2|0)+6);ctx.drawImage(this.cone(r*.62|0,44,9,'#ffc878',.26),x-(r*.62|0),y+1)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
-    // 猫、小陆、值班员
-    this.folk.draw(ctx,dt);
-    this.dev.glows(ctx,t);
     if(H>500){const r=L.rail,p=3.4;const y=Math.max(518,H-78)-top;for(let X=-1680;X<1700;X+=420){const x=this.sx(X,p);if(x>V||x+420<0)continue;ctx.drawImage(r.c,x,y)}}
+    // 四角压暗，然后才画人：猫、小陆、值班员是平涂的，不沾压暗的网点
+    this.home();if(!this.vig)this.makeVig();ctx.drawImage(this.vig,0,0);this.folk.draw(ctx,dt);
+    this.dev.glows(ctx,t);
     // 浮尘
     this.home();if(!this.motes){const R=rng(12);this.motes=Array.from({length:46},()=>[R()*900,120+R()*320,R()*6.28,.4+R()])}ctx.fillStyle=rgba([255,236,200],.10+.16*lampA*env.night+.10*(1-env.night));for(const m of this.motes){const x=this.rq(((m[0]+Math.sin(t*.12*m[3]+m[2])*20-this.cam*1.1)%900+900)%900-20),y=this.rq(m[1]+Math.sin(t*.2*m[3]+m[2]*2)*9-top);if(x<V)ctx.fillRect(x,y,1,1)}}
   walkTo(x){this.folk.walkTo(x)}

@@ -1,4 +1,4 @@
-// 六个人和一只猫：谁在哪儿、在做什么、怎么转身、怎么画。造型是预先拍好的图集 assets/folk.bin
+// 六个人和一只猫：谁在哪儿、在做什么、怎么转身、怎么画。造型是预先画好的图集 assets/folk.bin
 const cl=(v,a,b)=>v<a?a:v>b?b:v,F=Math.floor,R=Math.round;
 export const PC=1.9,PW=2.25,POP=2.46; // 操作台、小陆、值班员各自的视差
 const YO=474,YL=458,YE=370,SPIN=.07;  // 椅脚、小陆的脚、埃诺的脚在画面里的高度；转椅每一格的时间
@@ -27,24 +27,25 @@ export class Folk{
   // —— 坐着的四个人 ——
   op(ctx,o){const S=this.sc,l=this.L[o.id],x=this.opX(o),y=YO-S.top;if(x<-64||x>S.V+64)return;const st=R(o.p),t=S.time,br=Math.sin(t*1.3+o.at)>.4?1:0,U=S.pulse,bl=o.bl<0,left=o.sd<0;
     const beat=U.on?U.nod(o.id):o.id==='lin'&&S.playing&&!o.look&&Math.sin(t*3.6)>.55?1:0;this.shadow(ctx,x,y,17);
-    if(st===0){const fb=o.dir<0;let h='hw',fh=fb;if(o.look){h='h9'+(bl?'b':'n');fh=o.look<0}else if(o.id==='lin'&&(U.on||S.playing))h=beat?(o.k&1?'hw-':'hw+'):'hw';this.doll(ctx,l,x,y,o.arm?'u'+(o.arm-1):'w'+br,h,{fb,fh,dy:beat})}
+    if(st===0){const fb=o.dir<0;let h='hw',fh=fb; // 手伸向哪边，就不往那边扭头，免得手挡着脸
+      if(o.look&&!(o.arm&&o.look===(o.arm===2?o.dir:-o.dir))){h='h9'+(bl?'b':'n');fh=o.look<0}else if(o.id==='lin'&&(U.on||S.playing))h=beat?(o.k&1?'hw-':'hw+'):'hw';this.doll(ctx,l,x,y,o.arm?'u'+(o.arm-1):'w'+br,h,{fb,fh,dy:beat})}
     else if(st===1)this.doll(ctx,l,x,y,'t1','h1',{fb:left});else if(st===2)this.doll(ctx,l,x,y,'t2','h2n',{fb:left});
-    else if(st===3)this.doll(ctx,l,x,y,o.talk===1&&F(t*.8+o.at)%3===1?'g0':'f'+br,'h3'+this.lips(o,bl),{fb:left,dy:o.talk?0:beat});
+    else if(st===3)this.doll(ctx,l,x,y,o.talk===1&&F(t*.8+o.at)%3===1?'g'+(F(t*(o.id==='lin'||o.id==='vera'?5:3))&1):'f'+br,'h3'+this.lips(o,bl),{fb:left,dy:o.talk?0:beat});
     else{let b='p0',h='hp'+(bl?'b':'n');const u=o.hu=(o.hu||0);
       if(o.id==='qin'){if(o.hk){b='p2'}else if(u%5.2>3.6){b='p1';h='hpb'}}
-      else if(o.id==='lin')h=(U.on?U.n&1:F(t*1.25)&1)?'hpl':'hpr';
+      else if(o.id==='lin'){const n=(U.on?U.n:F(t*1.25))&1;b='p'+n;h=n?'hpr':'hpl'}
       else if(o.id==='shen'){b='p'+(u%4.6<3?F(t*4.4)&1:0);if(u%4.6>3.9)h='h3'+(bl?'b':'n')}
       else{b='p'+(F(t*3.4)&1);if(u%7>5.2)h='hpj'}
-      this.doll(ctx,l,x,y,b,h,{fb:left,dy:o.id==='lin'?0:beat});if(o.id==='qin'&&b==='p0')this.steam(ctx,x+(left?-5:5),y-46);
+      this.doll(ctx,l,x,y,b,h,{fb:left,dy:o.id==='lin'?0:beat});if(o.id==='qin'&&b==='p0')this.steam(ctx,x+(left?-7:7),y-51);
       const T=o.id==='lin'?[4.4,.6]:o.id==='vera'?[7,5.2]:o.id==='shen'?[9.2,3]:null;if(T)this.em.push([o.id==='shen'?'dots':'note',x+(left?-19:19),y-l.fr[h][5]+(o.id==='vera'?20:6),u%T[0]-T[1]])}}
   // —— 小陆：在控制台前走来走去 ——
   walker(ctx){const S=this.sc,w=this.wk,l=this.L.lu,x=S.mx(w.x,PW),y=YL-S.top,t=S.time;if(x<-50||x>S.V+50)return;const bl=w.bl<0,f=w.dir<0,br=F(t*.7)%2,U=S.pulse;this.shadow(ctx,x,y,16);
     if(w.st==='walk'&&w.turn<=0){const i=F(w.f)&7;this.doll(ctx,l,x,y,(w.box?'x':'w')+i,bl?'hsb':i%4===2?'hsh':'hsn',{fb:f,over:w.box?'x0':''});return}
-    if(w.turn>0){this.doll(ctx,l,x,y,'t0','htn',{fb:f});return}
-    const dy=U.on&&!w.talk&&U.hit>.45?1:0;if(w.talk){const b=w.pose==='s'?(w.talk===1&&F(t*.9)%3===1?'g0':'s'+br):w.pose+'0';this.doll(ctx,l,x,y,b,'hf'+this.lips(w,bl),{fb:f});return}
-    if(w.pose==='m'){const s=(t+2)%6.4<1.5;this.doll(ctx,l,x,y,s?'m1':'m0',s||bl?'hfb':'hfn',{dy,fb:f});if(!s)this.steam(ctx,x+(f?-2:2),y-34);return}
-    if(w.pose==='c'){const s=t%5.6<3.2;this.doll(ctx,l,x,y,s?'c'+(F(t*5)&1):'c0',s?(bl?'hdb':'hdn'):bl?'hfb':'hfn',{dy,fb:f});return}
-    this.doll(ctx,l,x,y,'s'+br,bl?'hfb':'hfn',{dy,fb:f});if(w.em)this.em.push([w.em,x+(f?-19:19),y-l.fr.hfn[5]+(w.em==='sweat'?14:8),w.eu])}
+    if(w.turn>0){this.doll(ctx,l,x,y,'t0','hfn',{fb:f});return}
+    const dy=U.on&&!w.talk&&U.hit>.45?1:0;if(w.talk){const b=w.pose==='s'?(w.talk===1&&F(t*.9)%3===1?'g'+(F(t*5)&1):'a'+br):w.pose+'0';this.doll(ctx,l,x,y,b,'hf'+this.lips(w,bl),{fb:f});return}
+    if(w.pose==='m'){const s=(t+2)%6.4<1.5;this.doll(ctx,l,x,y,s?'m1':'m0',s||bl?'h0b':'h0n',{dy,fb:f});if(!s)this.steam(ctx,x,y-38);return}
+    if(w.pose==='c'){const s=t%5.6<3.2;this.doll(ctx,l,x,y,s?'c'+(F(t*5)&1):'c0',s?(bl?'hdb':'hdn'):bl?'h0b':'h0n',{dy,fb:f});return}
+    this.doll(ctx,l,x,y,'s'+br,bl?'h0b':'h0n',{dy,fb:f});if(w.em)this.em.push([w.em,x+(f?-19:19),y-l.fr.hfn[5]+(w.em==='sweat'?14:8),w.eu])}
   // —— 埃诺：沿着窗子走，停下来看外面 ——
   patrol(ctx){const S=this.sc,p=this.pt,l=this.L.eino,x=S.mx(p.x,1.05),y=YE-S.top,t=S.time,f=p.dir<0,bl=p.bl<0,br=F(t*.6)%2;if(x<-30||x>S.V+30)return;
     if(p.turn>0){this.doll(ctx,l,x,y,'t0','h9',{fb:f});return}if(p.talk){this.doll(ctx,l,x,y,'f'+br,'hf'+this.lips(p,bl),{fb:f});return}
@@ -78,7 +79,7 @@ export class Folk{
     const w=this.wk;blink(w);w.eu=(w.eu||0)+dt;if(w.turn>0)w.turn-=dt;else if(w.st==='walk'){const d=w.to-w.x,v=Math.min(Math.abs(d),56*dt);w.dir=d<0?-1:1;w.x+=v*w.dir;w.f+=v/5;if(Math.abs(d)<1){w.st='stand';w.turn=.09;w.t=6+rn()*11;w.pose=w.box?'s':'smc'[rn()*3|0];w.em=w.box?'sweat':w.pose==='s'&&rn()<.5?'ask':'';w.eu=-.5;w.box=false}}
     else{w.t-=dt;if(w.t<0&&!w.talk){const c=S.camW*PW;let q;for(let i=0;i<6;i++){q=cl(c+(rn()-.5)*S.V*1.5,-1010,1010);if(Math.abs(q-w.x)>70)break}w.to=q;w.dir=q<w.x?-1:1;w.st='walk';w.turn=.09;w.box=rn()<.3}}
     // 埃诺不停在雷达机柜后面，那里只露得出帽子
-    const p=this.pt;blink(p);p.t-=dt;p.eu=(p.eu||0)+dt;if(p.turn>0)p.turn-=dt;const tk=p.talk?1:0;if(tk!==(p.tk||0)){p.tk=tk;p.turn=.1}
+    const p=this.pt;blink(p);p.t-=dt;p.eu=(p.eu||0)+dt;if(p.turn>0)p.turn-=dt;const tk=p.talk?1:0;if(tk!==(p.tk||0)){p.tk=tk;p.turn=.1;if(!tk){p.st='look';p.t=Math.max(p.t,8)}} // 说完先不走，等对方把话说完
     if(p.talk)p.t=Math.max(p.t,1.5);else if(p.st==='walk'){const v=13*dt;p.f+=v/2.7;p.x+=p.dir*v;if(p.x>330){p.x=330;p.dir=-1;p.turn=.1}if(p.x<-330){p.x=-330;p.dir=1;p.turn=.1}if(p.t<0&&Math.abs(p.x+S.cam*(1-1.05/PC))>62){p.st='look';p.turn=.1;p.t=9+rn()*15;p.eu=0}}else if(p.t<0){p.st='walk';p.turn=.1;p.t=7+rn()*16;if(rn()<.4)p.dir*=-1}
     const k=this.kitty;blink(k);k.eu=(k.eu??9)+dt;k.mv-=dt;if(k.mv<0&&!(k.love>0)){k.mv=60+rn()*90;const seen=c=>{const x=S.sx(c[0],PC);return x>-20&&x<S.V+20};const n=this.spots[rn()*this.spots.length|0];if(!seen(this.catAt)&&!seen(n))this.catAt=n}
     k.t-=dt;if(k.t<0){k.st=k.st==='sleep'?'up':'sleep';k.t=k.st==='sleep'?26+rn()*40:6+rn()*8}}

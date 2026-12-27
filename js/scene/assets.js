@@ -20,8 +20,8 @@ export async function loadScene(url){
   const L={};for(const l of head.layers){const n=l.w*l.h,g=k=>raw.subarray(base+l.off+k*n,base+l.off+(k+1)*n);const o={...l,m:g(0),s:g(1)};if(l.pl===4){o.a=g(2);o.b=g(3)}L[l.name]=o}
   const A=head.anchors;A.land.d=raw.subarray(base+A.land.off,base+A.land.off+A.land.w*A.land.h);
   return{layers:L,anchors:A}}
-// 人物图集：每人一张，三个平面（颜色号、窗光、灯光）加自己的颜色表
+// 人物图集：每人一张，只有颜色号，配自己的颜色表
 export async function loadFolk(url){
   const r=await fetch(url);if(!r.ok)throw Error('folk '+r.status);const raw=await gunzip(await r.arrayBuffer());
   const hl=new DataView(raw.buffer,raw.byteOffset).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(raw.subarray(4,4+hl))),base=4+hl,L={};
-  for(const l of head.layers){const n=l.w*l.h,g=k=>raw.subarray(base+l.off+k*n,base+l.off+(k+1)*n);L[l.name]={...l,m:g(0),a:g(1),b:g(2)}}return L}
+  for(const l of head.layers)L[l.name]={...l,m:raw.subarray(base+l.off,base+l.off+l.w*l.h)};return L}

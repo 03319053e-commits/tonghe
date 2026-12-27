@@ -2,17 +2,16 @@
 import {Rig,cl} from './chibi.mjs';
 const {sin,cos,PI,abs,hypot,round}=Math,mod=(a,n)=>((a%n)+n)%n;
 export const CPAL={fur:['#4a1e10','#a8501f','#df7d30','#f7ab5a','#ffd799'],cream:['#6b5040','#c9b49c','#eee0c8','#fff8ea','#ffffff'],pink:['#8a3f34','#cf7f6c','#f2a894','#fcc7b6','#ffe2d6'],red:['#400f10','#81201c','#bd3b2a','#e2624a','#f79c7a'],brass:['#3d280c','#80571c','#d09a3c','#f0c662','#fff0b8'],eCat:['#1c1410','#1f4a30','#3f9a58','#a6e08a','#ffffff']};
-export const CTH={fur:[-.05,.36,1],cream:[-.2,.2,.9]};
-export function cat({up=0,br=0,tail=0,ear=0,yaw=8,k=1}={}){const R=new Rig({yaw,k,pitch:14});
+export function cat({up=0,br=0,tail=0,ear=0,yaw=8,k=1}={}){const R=new Rig({yaw,k,pitch:5});
   // 身子：一团
-  R.part('body',{k:2.6,cr:3,nm:.2,nc:[2,4,-2]});R.ell([3,5.2+br*.4,-.6],[10,5.6+br*.7,6.6],'fur').ell([8,5+br*.3,-.4],[5.6,5.2+br*.4,5.8],'fur');
+  R.part('body',{k:2.6,cr:3,sd:[1,2]});R.ell([3,5.2+br*.4,-.6],[10,5.6+br*.7,6.6],'fur').ell([8,5+br*.3,-.4],[5.6,5.2+br*.4,5.8],'fur');
   R.part('chest',{k:1,ol:0});if(up)R.ell([-4.6,4.6,4],[4.2,4,3.6],'cream');
   // 尾巴绕到身前
   R.part('tail',{k:.8,cr:3});const w=tail;R.chain(w?[[12,4,-1],[15.4,4,2.4],[15.6,7+w,4],[17,10+w*1.6,3.4]]:[[12,3.6,-1],[14.4,2.6,3.6],[9.6,2.1,6.6],[4,2.1,7.2]],[2.2,2.2,2.1,1.7],'fur');
   R.part('paws',{k:.4});if(up)R.ell([-7.6,1.7,6.4],[2.2,1.6,2.4],'cream').ell([-2.8,1.7,6.8],[2.2,1.6,2.4],'cream');else R.ell([1.2,1.6,6.6],[2.6,1.5,2],'cream');
   // 头
-  R.push([-6,up?10.2:7,3.6],[up?-4:2,-6,up?0:7]);R.part('collar',{k:0,cr:9});if(up){R.ring([.4,-4.8,-.6],4.6,1.2,'red',[90,0,0],0,360,12,.9);R.part('bell',{k:0});R.ball([0,-5.8,4.8],1.7,'brass')}
-  R.part('head',{k:1.6,nm:.5,nc:[0,0,-1],cr:9});R.ell([0,0,0],[7.4,5.9,5.8],'fur').ell([0,-1.8,1.4],[6.8,4.2,5],'fur');
+  R.push([-6,up?10.2:7,3.6],[up?-4:2,-6,up?0:7]);R.part('collar',{k:0,cr:9});if(up){R.ring([.4,-4.8,-.6],4.6,1.2,'red',[90,0,0],0,360,12,.9);R.part('bell',{edge:1});R.stamp(k>1.4?['..33..','.3333.','344333','333333','210012','.2002.']:['343','333','202'],[0,k>1.4?-6.6:-6.2,9],'brass')}
+  R.part('head',{k:1.6,cr:9,sd:[1,1]});R.ell([0,0,0],[7.4,5.9,5.8],'fur').ell([0,-1.8,1.4],[6.8,4.2,5],'fur');
   R.part('muz',{k:.8,ol:0});R.ell([0,-2.6,4.6],[3.8,2.3,2.4],'cream');
   for(const s of[-1,1]){R.part('ear'+s,{k:.2});const t=ear&&s>0?1:0;R.cone([s*4.4,3.4,-.4],[s*(5.8+t*1.4),8.6-t*1.6,-.8],2.7,.5,'fur')}
   R.mark('eL',[-3.3,-.2,5],[-.35,0,1]).mark('eR',[3.3,-.2,5],[.35,0,1]).mark('mo',[0,-2.4,6.6],[0,0,1]);R.pop();return R}
