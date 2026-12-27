@@ -43,7 +43,7 @@ export class Saver{
     const room=(id,w,a,b,t)=>add(id,w,{s:0,top:H=>H>=560?0:H>=400?Math.max(0,Math.min(466-H,60)):466-H,cam:[a,b],dur:t,talk:1});
     if(o==='still')return[{id:'still',w:1,s:0,top:null,cam:[S.cam,S.cam],dur:1e9,talk:1}];
     if(o!=='win'){room('room',3,-300,300,[46,64]);room('room2',2,330,-120,[40,56])}
-    if(o!=='room'){const c=tall?[-420,-120,140,420]:[-300,-60,120,360];c.forEach((x,i)=>add('win'+i,o==='win'?1:mus?1.5:1.1,{s:near,top:at(tall?214:231),cam:[x-110*(i%2?-1:1),x+110*(i%2?-1:1)],dur:[36,54],hide:1,out:1}));if(mid<near||o==='win')add('mid',2,{s:mid,top:at(258),cam:[-110,210],dur:[40,58],hide:1,talk:1})}
+    if(o!=='room'){const c=tall?[-420,-120,140,420]:[-300,-60,120,360];c.forEach((x,i)=>add('win'+i,o==='win'?1:mus?1.5:1.1,{s:near,top:at(tall?214:231),cam:[x-110*(i%2?-1:1),x+110*(i%2?-1:1)],dur:[36,54],hide:1,out:1}));if(mid<near||o==='win')add('mid',2,{s:mid,top:at(tall?258:276),cam:[-110,210],dur:[40,58],hide:1,talk:1})}
     if(o==='auto'){const v=(id,w,x,y=386,k={})=>add(id,w,{s:near,top:at(tall?y-20:y),cam:[x-9,x+9],dur:[15,24],talk:1,hide:1,dev:1,...k});v('radar',1.3,0);v('main',1,-228);v('space',.8,-428);v('upper',.6,-566);v('paper',dk?.5:1,204);if(this.H.scene.live.chartMini)v('chart',dk?.4:.9,385);v('air',.5,706);if(mus)v('tape',1.6,886,380);v('map',.8,931,196,{talk:0})}
     return L}
   pick(why){const L=this.list(),B=this.bag,p=this.shot;for(const s of L){let w=s.w/(1+(B[s.id]||0)*1.6);if(p&&s.id===p.id)w=L.length>1?0:1;if(p?.dev&&s.dev)w*=.25;if(why==='open'||why==='hop')w=/room$|room2|win1|win2|still/.test(s.id)?w:0;s.q=w}

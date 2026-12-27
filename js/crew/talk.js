@@ -10,7 +10,7 @@ export class Crew{
   constructor(S,ctx,blip){this.S=S;this.ctx=ctx;this.blip=blip;this.on=store.get('chat',true);this.q=[];this.cur=null;this.gap=9;this.said=store.get('said',[]);this.log=[];this.solo={};this.view=null;this.fast=matchMedia('(prefers-reduced-motion:reduce)').matches;this.onlog=null}
   set(v){this.on=v;this.pend=null;store.set('chat',v);if(!v)this.stop()}
   stop(){this.q=[];this.cur=null;this.wait=null;this.free()}
-  free(){const S=this.S;for(const o of S.ops||[])o.talk=0;if(S.pt)S.pt.talk=0;if(S.wk)S.wk.talk=0}
+  free(){const S=this.S;for(const o of S.ops||[]){if(o.talk)o.lis=.8;o.talk=0}if(S.pt)S.pt.talk=0;if(S.wk)S.wk.talk=0}
   fill(s,c){return s.replace(/\{(\w+)\}/g,(m,k)=>({T:()=>String(Math.round(c.T)).replace('-','零下'),F:()=>String(Math.round(c.F)).replace('-','零下'),vis:()=>c.vis<1?Math.round(c.vis*100)*10+'米':(c.vis<10?c.vis.toFixed(1):Math.round(c.vis))+'公里',sd:()=>Math.round(c.sd),pm:()=>Math.round(c.pm),kp:()=>c.kp.toFixed(1),dp:()=>Math.abs(c.dp).toFixed(1),p:()=>Math.round(c.p),cloud:()=>Math.round(c.cloud),clear:()=>100-Math.round(c.cloud),wind:()=>c.wind.toFixed(1),to:()=>c.to,from:()=>c.from,place:()=>c.place,hm:()=>c.hm,wx:()=>c.wx,term:()=>c.term,bpm:()=>c.bpm}[k]?.()??m))}
   start(t,c=this.ctx()){this.free();this.cur=null;this.q=t.t.map(([w,s])=>({w,s:this.fill(s,c),k:t}));this.who=[...new Set(t.t.map(x=>x[0]))];
     // 实习生要是不在画面里，先走过来再说
@@ -26,13 +26,14 @@ export class Crew{
   poke(id){const c=this.ctx()||{};const A=SOLO[id];if(!A)return null;const P=this.solo[id]??=[];let L=A.map((x,i)=>[...x,i]).filter(([w,,i])=>(!w||w(c))&&!P.includes(i));if(!L.length){P.length=0;L=A.map((x,i)=>[...x,i]).filter(([w])=>!w||w(c))}const S1=L.filter(x=>x[0]),X=S1.length&&Math.random()<.55?S1:L,x=X[Math.random()*X.length|0];P.push(x[2]);if(P.length>8)P.shift();return this.fill(x[1],c)}
   tap(id){const s=this.poke(id);if(!s)return;this.free();this.q=[{w:id,s}];this.who=[id];this.cur=null;this.wait=null;this.gap=.05;if(id==='lu')this.S.walkStop()}
   busy(){return!!(this.cur||this.q.length)}
-  // 说话的人转头朝向对方
-  face(id){const S=this.S,o=this.who.find(i=>i!==id&&i!=='cat')||null,a=S.person(id),b=o&&S.person(o);for(const p of S.ops)p.talk=0;S.pt.talk=0;S.wk.talk=0;const op=S.ops.find(p=>p.id===id);if(op){op.talk=1;op.h=b?(b.x<a.x?'headL':'headR'):(op.h==='head0'?'headR':op.h);op.t=3}else if(id==='eino')S.pt.talk=1;else if(id==='lu'){S.wk.talk=1;S.walkStop()}
-    for(const p of S.ops)if(p.id!==id&&this.who.includes(p.id)){p.h=S.person(p.id).x>a.x?'headL':'headR';p.t=2.5}}
-  update(dt,ok){if(!ok){if(this.cur||this.q.length)this.stop();return}
+  // 说话的人把椅子转过来，朝着对方；在场的也转过来听。带感叹号的话笑着说
+  face(id){const S=this.S,o=this.who.find(i=>i!==id&&i!=='cat')||null,a=S.person(id),side=(p,q)=>p&&q?(q.x<p.x?-1:1):0,mood=this.cur?.s.includes('！')?1:0;for(const p of S.ops)p.talk=0;S.pt.talk=0;S.wk.talk=0;
+    const w=S.ops.find(p=>p.id===id)||(id==='eino'?S.pt:id==='lu'?S.wk:null);if(w){w.talk=1;w.mood=mood;w.face=side(a,o&&S.person(o))}if(id==='lu')S.walkStop();if(w===S.wk&&w.face)w.dir=w.face;if(w===S.pt&&w.face)w.dir=w.face;
+    for(const p of S.ops)if(p.id!==id&&this.who.includes(p.id)){p.lis=2.5;p.face=side(S.person(p.id),a)}}
+  update(dt,ok){this.ok=ok;if(!ok){if(this.cur||this.q.length)this.stop();return}
     if(this.pend&&!this.busy())this.event(this.pend);
     if(this.wait!=null){this.wait-=dt;if(this.S.wk.st!=='walk'||this.wait<0)this.wait=null;else return}
-    const c=this.cur;if(c){if(c.n<c.len){const a=Math.floor(c.n);c.n=this.fast?c.len:Math.min(c.len,c.n+dt*21);if(Math.floor(c.n)>a&&Math.floor(c.n)%2===1&&!NOHEAD.includes(c.s[Math.floor(c.n)-1]))this.blip(c.w,c.s.join(''),Math.floor(c.n))}else{c.hold-=dt;const S=this.S,op=S.ops.find(p=>p.id===c.w);if(op)op.talk=0;if(c.w==='eino')S.pt.talk=2;if(c.w==='lu')S.wk.talk=2;if(c.hold<0){this.cur=null;this.gap=this.q.length?.22:26+Math.random()*26;if(!this.q.length){this.free();this.who=[]}}}return}
+    const c=this.cur;if(c){for(const p of this.S.ops)if(p.id!==c.w&&this.who.includes(p.id))p.lis=Math.max(p.lis,.5);if(c.n<c.len){const a=Math.floor(c.n);c.n=this.fast?c.len:Math.min(c.len,c.n+dt*21);if(Math.floor(c.n)>a&&Math.floor(c.n)%2===1&&!NOHEAD.includes(c.s[Math.floor(c.n)-1]))this.blip(c.w,c.s.join(''),Math.floor(c.n))}else{c.hold-=dt;const S=this.S,op=S.ops.find(p=>p.id===c.w);if(op)op.talk=2;if(c.w==='eino')S.pt.talk=2;if(c.w==='lu')S.wk.talk=2;if(c.hold<0){this.cur=null;this.gap=this.q.length?.22:26+Math.random()*26;if(!this.q.length){this.free();this.who=[]}}}return}
     this.gap-=dt;if(this.gap>0)return;
     if(this.q.length){const l=this.q.shift();const g=this.S.ctx;const V=this.view?this.view[1]-this.view[0]:this.S.V;const L=wrap(g,l.s,Math.min(V-34,172));this.cur={...l,L,n:0,len:[...l.s].length,hold:.9+[...l.s].length*.075};this.cur.s=[...l.s];if(l.k)this.remember(l.k.id);this.face(l.w);if(l.w==='cat'){const k=this.S.kitty;if(/喵|咪/.test(l.s)){k.st='up';k.t=8}}this.log.push({w:l.w,s:l.s,t:Date.now()});if(this.log.length>40)this.log.shift();this.onlog?.();return}
     if(this.on){const t=this.pick();if(t)this.start(t);else this.gap=20}}

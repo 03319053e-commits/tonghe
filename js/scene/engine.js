@@ -1,15 +1,16 @@
 // 场景引擎：分层合成、视差、昼夜与天气、仪器上的实时画面
 import {M} from './materials.js';
 import {makeEnv} from './env.js';
-import {shadeExterior,shadeInterior,shadeSky,interiorCtx,pick,extRamp,pack,B4,skyRow} from './shade.js';
+import {shadeExterior,shadeInterior,shadeSprite,shadeSky,interiorCtx,pick,extRamp,pack,B4,skyRow} from './shade.js';
 import {Clouds,FogBank,Aurora,Precip,Steam,Dish,glow,mk,rgba,rng} from './fx.js';
 import {Devices} from './devices.js';
 import {Life} from './life.js';
 import {Pulse} from './pulse.js';
+import {Folk,PC,PW} from './folk.js';
 import {setExterior} from './shade.js';
 import {ORDER,LP,DISH} from '../view/base.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
-export const YH=292,HE=74,TOP=112,BOT=352,BASE=366,KG=.955,PC=1.9,PW=2.25,POP=2.46,RH=640;
+export const YH=292,HE=74,TOP=112,BOT=352,BASE=366,KG=.955,RH=640;
 const css=u=>`rgb(${u&255},${u>>8&255},${u>>16&255})`;
 
 export class Scene{
@@ -20,14 +21,13 @@ export class Scene{
     this.sky=mk(16,262);this.clouds=new Clouds();this.fog=new FogBank();this.aur=new Aurora();this.pre=new Precip();this.dish=new Dish(DISH.r);this.dishA=.6;
     this.steam=new Steam([]);
     this.stars=[];const R=rng(5);for(let i=0;i<150;i++)this.stars.push([R()*900,96+Math.pow(R(),1.4)*150,R(),R()*6.28]);
-    this.ops=[{id:'qin',n:'op1',off:-52,at:-230},{id:'lin',n:'op2',off:-66,at:0},{id:'shen',n:'op3',off:86,at:375},{id:'vera',n:'op4',off:-74,at:-428}].map((o,i)=>({...o,h:'head0',l:0,r:0,t:1+i*1.7,ta:2+i*2.1}));
-    this.pt={x:-120,dir:1,st:'walk',t:9,f:0};this.kitty={st:'sleep',t:22,mv:90};this.spots=[this.A.cat,[8,332],[-244,360]];this.catAt=this.A.cat;
-    this.wk={x:-90,to:-90,st:'stand',pose:'clip',t:7,f:0,dir:1,box:false,bl:2,talk:0};this.flock=null;this.truck=null;this.nextTruck=14;this.nextFlock=9;
+    this.folk=new Folk(this);for(const k of['ops','pt','wk','kitty'])this[k]=this.folk[k];this.flock=null;this.truck=null;this.nextTruck=14;this.nextFlock=9;
     this.dev=new Devices(this);this.shadeAll()}
   // —— 尺寸 ——
   resize(cssW,cssH,dpr,bar=0,shot=null){const dw=Math.round(cssW*dpr),dh=Math.round(cssH*dpr);let s=Math.max(Math.round(Math.sqrt(dw*dh/215000)),Math.ceil(dh/RH),Math.ceil(dw/1000),1);if(dw/s<250)s=Math.max(1,Math.floor(dw/250));if(dh/s>RH)s=Math.ceil(dh/RH);this.s0=s;if(shot?.s)s=shot.s;const pd=shot?.pad||0; // 四边多画 pad 格，留给防烧屏的挪动
     this.s=s;this.V=Math.ceil(dw/s)+pd*2;this.H=Math.min(RH,Math.ceil(dh/s)+pd*2);this.pd=pd;this.cv.style.width=this.V*s/dpr+'px';this.cv.style.height=this.H*s/dpr+'px';this.px=s/dpr;this.shift(this.sf||[0,0]);
-    this.top=this.H>=560?0:Math.max(0,Math.min(466-this.H,106));if(this.H<360)this.top=466-this.H;if(cssH<480)this.top=446-this.H+Math.round(bar/this.px);if(shot?.top)this.top=Math.round(cl(shot.top(this.H,this.V),0,Math.max(0,540-this.H)));this.boardDy=shot?.s?0:Math.max(0,this.top-84); // 画面较矮时翻牌屏往下挪，保证看得全
+    this.top=this.H>=560?0:Math.max(0,Math.min(Math.max(466,444+Math.round(bar/this.px))-this.H,106)); // 工具栏上沿以上，至少看得到人的身子
+    if(this.H<360)this.top=466-this.H;if(cssH<480)this.top=446-this.H+Math.round(bar/this.px);if(shot?.top)this.top=Math.round(cl(shot.top(this.H,this.V),0,Math.max(0,540-this.H)));this.boardDy=shot?.s?0:Math.max(0,this.top-84); // 画面较矮时翻牌屏往下挪，保证看得全
     
     this.q=0;this.grain(this.glide||this.fk>0?this.finest():1);this.floKey='';this.vig=null;this.camMax=(2000-this.V)/2-Math.max(0,(this.V-640)*.1);this.cam=cl(this.cam,-this.camMax,this.camMax);this.camT=cl(this.camT,-this.camMax,this.camMax);this.shadeSkyNow()}
   // 平移时一格分成几份：尽量细到一个屏幕点；屏幕本来就粗，就再细一倍，交给浏览器抹匀。qk 是机器跟不上时的折扣
@@ -45,7 +45,7 @@ export class Scene{
   get camW(){return this.cam/PC}
   // —— 着色 ——
   shadeSkyNow(){if(!this.env)return;const w=this.V||640;if(this.sky[0].width!==w)this.sky=mk(w,300);const g=this.sky[1],im=g.createImageData(w,300);shadeSky(w,300,80,this.env,new Uint32Array(im.data.buffer));g.putImageData(im,0,0)}
-  shadeOne(k){const l=this.L[k];if(!l)return;if(this.ext.includes(k))shadeExterior(l,this.env,l.u,{litFrac:this.litFrac??.8,sg:this.S?.sg??0,st:this.S?.st??0});else{shadeInterior(l,this.env,l.u,this.lampI,this.ic);if(k==='frame')this.sills(l)}l.g.putImageData(l.im,0,0)}
+  shadeOne(k){const l=this.L[k];if(!l)return;if(this.ext.includes(k))shadeExterior(l,this.env,l.u,{litFrac:this.litFrac??.8,sg:this.S?.sg??0,st:this.S?.st??0});else if(l.pal)shadeSprite(l,this.env,l.u,this.ic);else{shadeInterior(l,this.env,l.u,this.lampI,this.ic);if(k==='frame')this.sills(l)}l.g.putImageData(l.im,0,0)}
   // 窗台积雪随雪深增减：frame 层里的白色像素就是雪
   sills(l){if(!l.hh){const {w,h,m}=l,q=l.hh=new Uint8Array(w*h);for(let y=h-1;y>=0;y--)for(let x=0;x<w;x++){const i=y*w+x;if(m[i]===M.WHITEP)q[i]=y<h-1&&q[i+w]?q[i+w]+1:1}}const k=(this.S?.sg??0)*.5;if(k>=6)return;for(let i=0;i<l.hh.length;i++)if(l.hh[i]>k)l.u[i]=0}
   shadeAll(only){this.env=makeEnv(this.cur,this.air);this.ic=interiorCtx(this.env,this.lampI);this.shadeSkyNow();this.clouds.shade(this.env);this.fog.shade(this.env);for(const k of only||[...this.ext,...this.int])this.shadeOne(k);this.derive();this.dirty=[]}
@@ -72,7 +72,7 @@ export class Scene{
     const d=this.camT-this.cam;if(this.drag){this.cam=this.camT}else{this.cam+=d*(1-Math.exp(-dt*7));if(Math.abs(d)<.04)this.cam=this.camT}
     // 动起来才把格子分细；停稳后零头收回去，各层重新对齐到整格
     if(!this.glide){const mv=this.drag||Math.abs(this.camT-this.cam)>.04;this.fk=cl(this.fk+(mv?dt/.1:-dt/.3),0,1)}else this.fk=1;this.grain(this.fk>0?this.finest():1);this.home(1);
-    this.cam=cl(this.cam,-this.camMax,this.camMax);if(this.nx&&this.shut>=1)this.swap();this.stepEnv(dt);if(this.fresh&&!this.dirty.length&&!this.nx){this.fresh=0;this.shutter(0)}if(this.shut!==this.shutTo){const q=this.shutTo?dt/.95:-dt/1.7;this.shut=this.still?this.shutTo:cl(this.shut+q,0,1)}this.pulse.step(dt);this.act(dt);
+    this.cam=cl(this.cam,-this.camMax,this.camMax);if(this.nx&&this.shut>=1)this.swap();this.stepEnv(dt);if(this.fresh&&!this.dirty.length&&!this.nx){this.fresh=0;this.shutter(0)}if(this.shut!==this.shutTo){const q=this.shutTo?dt/.95:-dt/1.7;this.shut=this.still?this.shutTo:cl(this.shut+q,0,1)}this.pulse.step(dt);this.folk.act(dt);
     const {ctx,V,H,top,env}=this,cw=this.camW;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     if(this.shut<1)this.outside(ctx,dt,t);this.windowWall(ctx,t,dt);this.floorAndCeiling(ctx);this.near(ctx,t,dt);
     this.home();if(!this.vig)this.makeVig();ctx.drawImage(this.vig,0,0);this.crew?.draw(ctx);this.home();if(this.veil>0)this.dissolve(ctx,this.veil)}
@@ -124,7 +124,7 @@ export class Scene{
       for(let j=0;j<4;j++){ctx.fillStyle=this.cReveal[15-(j>2?3:0)];ctx.fillRect(F1,BOT-4+j-top,F2-F1,1)}}
     const W=L.wall;ctx.drawImage(W.c,this.sx(-W.ox,1),W.y0-top);this.dev.wall(ctx,t,dt);
     // 巡视的人
-    const p=this.pt,wk=p.st==='walk'&&!p.talk,sp=L['pt_'+(p.talk?'front'+(p.talk===1&&Math.floor(t*7)%2?'t':t%3.7<.14?'b':Math.floor(t*.6)%2):wk?'walk'+(Math.floor(p.f)%8):'stand'+(Math.floor(t*.6)%2))];const x=this.mx(p.x,1.05);this.spr(ctx,sp,x-(p.dir<0&&wk?sp.w-sp.ox:sp.ox),370-sp.oy-top,p.dir<0&&wk)}
+    this.folk.patrol(ctx)}
   // 窗外的钢卷帘
   shutters(ctx){const {V,top,A}=this,K=this.at(KG),e=this.shut,k=e*e*(3-2*e),h=Math.round((BOT-TOP+2)*k);if(!this.cSh){const P=this.P;this.cSh=[13,10,9,8,7,6,4,2].map((s,i)=>P(M.DARKM,s,3,i<2?8:6));this.cHz=[P(M.SIGNY,10,3,8),P(M.BLACK,5,3,6),P(M.DARKM,3,2,5)]}
     for(const [p,q]of A.bays){const x0=K+Math.round(p*KG),x1=K+Math.round(q*KG);if(x1<0||x0>V)continue;const a=Math.max(-1,x0),w=Math.min(V+1,x1)-a;for(let j=0;j<h;j++){const r=(h-1-j);if(r<5)continue;ctx.fillStyle=this.cSh[(r-5)&7];ctx.fillRect(a,TOP+j-top,w,1)}const y=TOP+h-5-top;if(h>5){ctx.fillStyle=this.cHz[0];ctx.fillRect(a,y,w,4);ctx.fillStyle=this.cHz[1];for(let x=x0-4;x<x1;x+=12)for(let j=0;j<4;j++){const X0=Math.max(a,x+j),X1=Math.min(a+w,x+j+6);if(X1>X0)ctx.fillRect(X0,y+j,X1-X0,1)}ctx.fillStyle=this.cHz[2];ctx.fillRect(a,y+4,w,1)}}}
@@ -183,39 +183,20 @@ export class Scene{
     const C=L.cons;ctx.drawImage(C.c,this.sx(-C.ox,PC),C.y0-top);this.dev.cons(ctx,t,dt);
     // 台灯光
     {ctx.globalCompositeOperation='lighter';for(const [X,Y,r] of this.A.desklamps){const x=this.sx(X,PC),y=Y-top,dl=Math.max(lampA,X<0?(this.desk||0)*.95:0);if(dl<.05||x<-60||x>V+60)continue;ctx.globalAlpha=dl*(.3+.7*env.night);ctx.drawImage(glow(r/2|0,'#ffcf80',1.5,.42),x-(r/2|0),y-(r/2|0)+6);ctx.drawImage(this.cone(r*.62|0,44,9,'#ffc878',.26),x-(r*.62|0),y+1)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
-    // 猫
-    const k=this.kitty,cs=L['cat_'+(k.st==='sleep'?'sleep'+(Math.floor(t*.75)%2):(t%3.4<.16?'up1':'up0'))];this.spr(ctx,cs,this.sx(this.catAt[0],PC)-13,this.catAt[1]-cs.h+1-top);
-    if(k.st==='sleep'&&!(k.love>0)){const u=(t*.42)%3;if(u<2.2){ctx.fillStyle=`rgba(236,230,206,${(.75*Math.min(1,(2.2-u)*1.4)).toFixed(2)})`;const x=this.sx(this.catAt[0],PC)-3+Math.round(u*4+Math.sin(u*4)*1.5),y=Math.round(this.catAt[1]-13-u*7-top),n=u>1.1?4:3;ctx.fillRect(x,y,n,1);ctx.fillRect(x,y+n-1,n,1);for(let i=1;i<n-1;i++)ctx.fillRect(x+n-1-i,y+i,1,1)}}
-    if(k.love>0){k.love-=dt;ctx.fillStyle='#e0563f';const x=this.sx(this.catAt[0],PC)-8,y=Math.round(this.catAt[1]-20-(2.2-k.love)*7-top);for(const [i,j,w] of [[0,0,2],[3,0,2],[0,1,5],[1,2,3],[2,3,1]])ctx.fillRect(x+i,y+j,w,1)}
-    this.drawWalker(ctx,t);
-    // 值班员
-    for(const o of this.ops)this.drawOp(ctx,o);
+    // 猫、小陆、值班员
+    this.folk.draw(ctx,dt);
     this.dev.glows(ctx,t);
     if(H>500){const r=L.rail,p=3.4;const y=Math.max(518,H-78)-top;for(let X=-1680;X<1700;X+=420){const x=this.sx(X,p);if(x>V||x+420<0)continue;ctx.drawImage(r.c,x,y)}}
     // 浮尘
     this.home();if(!this.motes){const R=rng(12);this.motes=Array.from({length:46},()=>[R()*900,120+R()*320,R()*6.28,.4+R()])}ctx.fillStyle=rgba([255,236,200],.10+.16*lampA*env.night+.10*(1-env.night));for(const m of this.motes){const x=this.rq(((m[0]+Math.sin(t*.12*m[3]+m[2])*20-this.cam*1.1)%900+900)%900-20),y=this.rq(m[1]+Math.sin(t*.2*m[3]+m[2]*2)*9-top);if(x<V)ctx.fillRect(x,y,1,1)}}
-  opX(o){return this.at(POP)+Math.round(o.off+o.at/PC*POP)}
-  drawOp(ctx,o){const L=this.L,B=L[o.n+'_body'],hd=L[o.n+'_'+o.h],x=this.opX(o),y=474-this.top;if(x<-50||x>this.V+50)return;
-    const br=Math.sin(this.time*1.3+o.at)>.4?1:0,U=this.pulse,nod=o.talk?(Math.floor(this.time*6.5)%2):U.on?U.nod(o.id):o.id==='lin'&&this.playing&&o.h==='head0'?(Math.sin(this.time*3.6)>.55?1:0):0;
-    const al=L[o.n+'_arm'+o.l],ar=L[o.n+'_arm'+o.r];this.spr(ctx,ar,x+13-ar.ox,y-26-br-ar.oy);this.spr(ctx,al,x-13-(al.w-al.ox),y-26-br-al.oy,true);
-    ctx.drawImage(B.c,x-B.ox,y-B.oy-br+1);ctx.drawImage(hd.c,x-hd.ox,y-57-hd.oy-br+1+nod)}
-  // 实习生：在控制台前走来走去
-  drawWalker(ctx,t){const w=this.wk,x=this.mx(w.x,PW),y=458-this.top;if(x<-40||x>this.V+40)return;const L=this.L,side=w.st==='walk',k=side?'wk_'+(w.box?'box':'walk')+(Math.floor(w.f)&7):'wk_'+w.pose+(w.talk===1?(Math.floor(t*7.3)%3===0?'u':Math.floor(t*7.3)%3===1?'t':'0'):w.bl<.13?'b':Math.floor(t*.7)%2),s=L[k];if(!s)return;
-    const f=side&&w.dir<0,bob=!side&&!w.talk&&this.pulse.on&&this.pulse.hit>.45?1:0;ctx.fillStyle='rgba(6,9,10,.34)';for(let j=-2;j<=3;j++){const q=Math.round(Math.sqrt(1-(j-.5)*(j-.5)/12)*17);ctx.fillRect(x-q,y+j,q*2,1)}this.spr(ctx,s,x-(f?s.w-s.ox:s.ox),y-s.oy+bob,f)}
-  walkTo(sx){const w=this.wk;w.to=cl(sx-this.V/2+this.camW*PW,-1010,1010);w.st='walk'}
-  walkStop(){const w=this.wk;if(w.st==='walk'){w.st='stand';w.pose=w.box?'st':w.pose;w.box=false}w.t=Math.max(w.t,4)}
-  // 某个人在画面里的位置：头顶、半宽、身高
-  person(id){const o=this.ops?.find(o=>o.id===id),f=x=>x+this.tf/(this.q||1);if(o)return{x:f(this.opX(o)),y:391-this.top,w:19,h:62};if(id==='eino')return{x:f(this.mx(this.pt.x,1.05)),y:320-this.top,w:9,h:46};if(id==='lu')return{x:f(this.mx(this.wk.x,PW)),y:356-this.top,w:14,h:98};if(id==='cat')return{x:f(this.sx(this.catAt[0],PC)),y:this.catAt[1]-13-this.top,w:14,h:13};return null}
-  // —— 角色行为 ——
-  act(dt){const U=this.pulse;if(U.on&&U.tick)for(const o of this.ops){if(o.talk)continue;const n=U.n;if(o.id==='lin'||o.id==='vera'){o.l=n&1;o.r=1-(n&1);o.ta=1.1}else if(o.id==='qin'&&!(n&1)){o.r=o.r?0:1;o.l=0;o.ta=2}}if(U.k>0&&!this.wasU&&this.kitty.st==='sleep'){this.kitty.st='up';this.kitty.t=7}this.wasU=U.k>0;
-    for(const o of this.ops){o.t-=dt;if(o.t<0){const r=this.R();o.h=r<.5?'head0':r<.75?'headL':'headR';o.t=o.h==='head0'?3+this.R()*6:1+this.R()*2.5}o.ta-=dt;if(o.ta<0){if(o.l||o.r){o.l=o.r=0;o.ta=3+this.R()*7}else{if(this.R()<.5)o.l=1;else o.r=1;o.ta=.8+this.R()*1.8}}}
-    const w=this.wk;w.bl-=dt;if(w.bl<0)w.bl=2.4+this.R()*3.6;if(w.st==='walk'){const d=w.to-w.x,v=Math.min(Math.abs(d),62*dt);w.dir=d<0?-1:1;w.x+=v*w.dir;w.f+=v/10.2;if(Math.abs(d)<1){w.st='stand';w.t=6+this.R()*11;w.pose=w.box?'st':['st','mug','clip'][this.R()*3|0];w.box=false}}else{w.t-=dt;if(w.t<0&&!w.talk){const c=this.camW*PW;let q;for(let i=0;i<6;i++){q=cl(c+(this.R()-.5)*this.V*1.5,-1010,1010);if(Math.abs(q-w.x)>70)break}w.to=q;w.st='walk';w.box=this.R()<.3}}
-    const p=this.pt;p.t-=dt;if(p.talk)p.t=Math.max(p.t,1.5);else if(p.st==='walk'){p.f+=dt*7.2;p.x+=p.dir*dt*11.5;if(p.x>330){p.x=330;p.dir=-1}if(p.x<-330){p.x=-330;p.dir=1}if(p.t<0){p.st='look';p.t=9+this.R()*15}}else if(p.t<0){p.st='walk';p.t=7+this.R()*16;if(this.R()<.4)p.dir*=-1}
-    const k=this.kitty;k.mv-=dt;if(k.mv<0&&!(k.love>0)){k.mv=60+this.R()*90;const seen=c=>{const x=this.sx(c[0],PC);return x>-20&&x<this.V+20};const n=this.spots[this.R()*this.spots.length|0];if(!seen(this.catAt)&&!seen(n))this.catAt=n}k.t-=dt;if(k.t<0){k.st=k.st==='sleep'?'up':'sleep';k.t=k.st==='sleep'?26+this.R()*40:6+this.R()*8}}
+  walkTo(x){this.folk.walkTo(x)}
+  walkStop(){this.folk.walkStop()}
+  person(id){return this.folk?.person(id)??null}
+  get catAt(){return this.folk.catAt}
   makeVig(){const {V,H}=this;const [c,g]=mk(V,H);const im=g.createImageData(V,H),d=new Uint32Array(im.data.buffer);for(let y=0;y<H;y++)for(let x=0;x<V;x++){const u=Math.abs(x/V-.5)*2,v=y/H;let k=Math.pow(u,3.6)*.26+Math.pow(cl((v-.78)/.22,0,1),1.8)*.26+Math.pow(cl((.08-v)/.08,0,1),1.5)*.12;k*=20;const f=Math.floor(k),q=(f+((k-f)>B4[(y&3)*4+(x&3)]?1:0))/20;if(q>0)d[y*V+x]=(Math.round(q*255)<<24)|(0x0c<<16)|(0x08<<8)|0x05}g.putImageData(im,0,0);this.vig=c}
   // —— 点击判定 ——
   hit(cssX,cssY){const x=cssX/this.px,y=cssY/this.px+this.top,A=this.A,V=this.V;const X=x-V/2+this.cam;
-    if(Math.abs(X-this.catAt[0])<15&&y>this.catAt[1]-15&&y<this.catAt[1]+2)return'cat';
+    if(Math.abs(X-this.catAt[0])<15&&y>this.catAt[1]-20&&y<this.catAt[1]+2)return'cat';
     for(const id of['qin','lin','shen','vera','lu','eino']){const p=this.person(id);if(!p||Math.abs(x-p.x)>p.w)continue;const yy=y-this.top;if(yy<p.y||yy>p.y+p.h)continue;if(id==='eino'&&y>356)continue;return'p:'+id}
     if(X>=-211&&X<=-171&&y>=338&&y<=354)return'crew';
     for(const k in A.dev){const [a,b,w,h]=A.dev[k];if(X>=a-3&&X<=a+w+3&&y>=b&&y<=b+h+6)return k}

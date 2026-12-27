@@ -1,5 +1,5 @@
 // 砼核雷达站：启动、数据调度、场景与界面的连接
-import {loadScene} from './scene/assets.js';
+import {loadScene,loadFolk} from './scene/assets.js';
 import {Scene} from './scene/engine.js';
 import {NAMES} from './scene/devices.js';
 import {$,h,setU,U,btn,toast,iconCanvas,Px} from './ui/dom.js';
@@ -157,7 +157,7 @@ async function powerUp(audio,fast){if(powered)return;const g=$('#gate');if(audio
 async function boot(){setU();buildChrome();const log=$('#log'),say=s=>{log.append(h('div',s));while(log.children.length>3)log.firstElementChild.remove()},tell=()=>say(app.now?`${app.place.name}　${sgn(app.now.temp)} ℃　${wx(app.now.code)}`:'暂时连不上接口：'+(app.err||'未知原因'));app.place=null;
   const SU=saverUrl();const sv=SU?.place||D.store.get('place');const p0=sv||guess();if(SU){Object.assign(saver.o,SU.o);if(SU.rg){app.view.rg=SU.rg;app.view.rv=SU.rv}app.view.se=SU.se}D.prune();say('读取场景……');
   const fonts=Promise.all(['12px FP12','10px FP10','8px FP8'].map(f=>document.fonts.load(f,'雷达07'))).catch(()=>{});
-  let d;try{d=await loadScene('assets/scene.bin')}catch(e){say('场景文件没有读到，请刷新重试。');throw e}await fonts;
+  let d;try{const [a,b]=await Promise.all([loadScene('assets/scene.bin'),loadFolk('assets/folk.bin')]);d=a;Object.assign(d.layers,b)}catch(e){say('场景文件没有读到，请刷新重试。');throw e}await fonts;
   scene.power=0;scene.lampI=.04;const s0=A.sun(Date.now(),p0.lat,p0.lon);scene.cur={elev:s0.elev,cloud:.8,vis:16,precip:.1,moon:0};scene.want={...scene.cur};scene.now=()=>Date.now();scene.init(d);scene.pulse.ear=ear;scene.onShut=to=>powered&&sound.sfx('shutter',to);scene.still=matchMedia('(prefers-reduced-motion:reduce)').matches;scene.touch=matchMedia('(pointer:coarse)').matches;scene.crew=new Crew(scene,crewCtx,voice);scene.dev.onFlap=n=>powered&&sound.sfx('flap',n);fit();input();setPlace(p0,!!SU);
   $('#gname').textContent=p0.name;$('#gate').classList.add('ok');$('#knife').disabled=false;$('#mute').disabled=false;requestAnimationFrame(loop);window.ready=1;if(SU){powerUp(false,1);saver.start({by:'url',full:false})}
   say('连接气象接口……');await need('fc');tell();boot.tell=()=>{if(powered)return;log.lastElementChild?.remove();say('连接气象接口……');need('fc').then(()=>{log.lastElementChild?.remove();tell()})};}

@@ -56,17 +56,13 @@ export function winRamp(env,layer,Y){let d=layer.depth*env.haze*(1-.44*env.night
 // —— 室内层 ——
 // 每像素：材质 m、固有明暗 s、窗光 a、灯光 b
 const LV=14,WM=4;
+// 一种反照率在各档亮度、各种冷暖比例下的颜色：暗部偏蓝，亮部偏光源色
+function rowMaker(env){const win=env.win,la=[255,214,160],lc=[232,240,226],lampC=[0,1,2].map(i=>la[i]*.55+lc[i]*.45),sh=[.20,.27,.36];
+  return(a,row,o=0)=>{for(let w=0;w<=WM;w++)for(let v=0;v<=LV;v++){const t=v/LV,wt=w/WM;row[o+w*(LV+1)+v]=pack([0,1,2].map(i=>{const col=((win[i]/255)*(1-wt)+(lampC[i]/255)*wt)*t+sh[i]*(1-t)*.42;return a[i]*255*Math.pow(t,1.12)*col*1.35+(6+i*3)*(1-t)}).map(q))}return row}}
 export function interiorLUT(env,lampI=1){
-  const lut=new Array(64);
-  const win=env.win,wi=env.wi,la=[255,214,160],lc=[232,240,226];
-  const lampC=[0,1,2].map(i=>la[i]*.55+lc[i]*.45);
+  const lut=new Array(64),mk=rowMaker(env);
   for(let mt=20;mt<64;mt++){const a=alb[mt];if(!a)continue;const row=new Uint32Array((LV+1)*(WM+1));
-    for(let w=0;w<=WM;w++)for(let v=0;v<=LV;v++){const t=v/LV,wt=w/WM;let c;
-      if(mt>=50){const o=mt===M.E_WARM?.07+.93*Math.min(1,lampI):1;c=[0,1,2].map(i=>(a[i]*255*(.12+.88*t)+(t>.8?(t-.8)*160:0))*o)}
-      else{ // 暗部偏蓝，亮部偏光源色
-        const Lc=[0,1,2].map(i=>(win[i]/255)*(1-wt)+(lampC[i]/255)*wt);const sh=[.20,.27,.36];
-        c=[0,1,2].map(i=>{const col=Lc[i]*t+sh[i]*(1-t)*.42;return a[i]*255*Math.pow(t,1.12)*col*1.35+ (6+i*3)*(1-t)})}
-      row[w*(LV+1)+v]=pack(c.map(q))}
+    if(mt<50)mk(a,row);else{const o=mt===M.E_WARM?.07+.93*Math.min(1,lampI):1;for(let v=0;v<=LV;v++){const t=v/LV,c=pack([0,1,2].map(i=>(a[i]*255*(.12+.88*t)+(t>.8?(t-.8)*160:0))*o).map(q));for(let w=0;w<=WM;w++)row[w*(LV+1)+v]=c}}
     lut[mt]=row}
   return lut}
 // 大面积粗糙表面抖动多一点，表盘、纸张、铭牌少抖动
@@ -89,6 +85,11 @@ export function shadeInterior(L,env,out,lampI=1,ctx=null){
     let wi=Math.floor(wm[k]+bb*1.6+.5);wi=wi<0?0:wi>WM?WM:wi;
     out[i]=lut[mt][wi*(LV+1)+vi]}}
   return out}
+
+// 人物：形体的明暗已经画在颜色里，这里只乘上屋里此刻的光。每人用自己的颜色表
+export function shadeSprite(L,env,out,c){const {w,h,m,a,b}=L,P=L.rgb??=L.pal.map(v=>hex(v).map(x=>x/255)),N=(LV+1)*(WM+1),lut=new Uint32Array((P.length+1)*N),mk=rowMaker(env),{tp,wm}=c,at=new Uint8Array(256);P.forEach((p,i)=>mk(p,lut,(i+1)*N));
+  for(let k=0;k<256;k++)at[k]=cl(Math.round(wm[k]),0,WM)*(LV+1)+cl(Math.round(tp[k]*.97),0,LV);
+  for(let i=0,n=w*h;i<n;i++){const t=m[i];out[i]=t?lut[t*N+at[a[i]<<4|b[i]]]:0}return out}
 
 // —— 天空（逐行渐变 + 抖动）——
 export function shadeSky(w,h,y0,env,out){
