@@ -1,0 +1,77 @@
+// 整点和半点，全站一起做一个梦。
+// 入梦：眼皮合上，再睁开已经在别处；留下：不留就过三分多钟自己醒；醒来：眼皮再合一次。
+// 主界面上去梦里的门是炉子边那台老收音机（radio.js）
+import {Stage,load,cl,lerp} from './stage.js';
+import {Cast,loadCast} from './cast.js';
+import {A} from './scenes-a.js';
+import {B} from './scenes-b.js';
+import {Crew} from '../crew/talk.js';
+import {store} from '../data/api.js';
+import {mk} from '../scene/fx.js';
+import {h,btn} from '../ui/dom.js';
+export const DREAMS=[...A,...B],BY=Object.fromEntries(DREAMS.map(d=>[d.id,d]));
+export const src=id=>`assets/audio/d-${id}.mp3`;
+const STAY=215,HALF=18e5,L=(a,b,t,u,v)=>lerp(u,v,cl((t-a)/(b-a),0,1)),ease=u=>u*u*(3-2*u);
+// 眼皮合到几分：一段段走。合眼时先沉一下，挣扎着睁开一点，再合死；睁眼反过来
+const LID={close:t=>t<.55?.62*ease(t/.55):t<1?L(.55,1,t,.62,.30):lerp(.30,1,ease(cl((t-1)/1.05,0,1))),open:t=>t<.7?lerp(1,.56,ease(t/.7)):t<1.05?L(.7,1.05,t,.56,.80):lerp(.80,0,ease(cl((t-1.05)/1.35,0,1)))};
+class Talk extends Crew{
+  constructor(S,ctx,blip){super(S,ctx,blip);this.said=store.get('dsaid',[]);this.pace=.82}
+  remember(id){this.said=[id,...this.said.filter(x=>x!==id)].slice(0,240);store.set('dsaid',this.said)}
+  // 先认出这是哪儿，再慢慢看
+  open(id,W){this.stop();this.solo={};this.words=W;this.deck={p:W.DREAM[id]||[],d:W.ANY,w:[],v:[],a:[],b:[],n:[]};const F=(W.FIRST[id]||[]).filter(t=>!this.said.includes(t.id));this.first=F[Math.random()*F.length|0]||null;this.gap=5.2;this.local=2}
+  pick(){if(this.first){const t=this.first;this.first=null;return t}return super.pick()}
+  poke(id){const A=[...(this.words?.SOLO[id]||[])];if(!A.length)return null;const P=this.solo[id]??=[];let L=A.map((s,i)=>[s,i]).filter(([,i])=>!P.includes(i));if(!L.length){P.length=0;L=A.map((s,i)=>[s,i])}const x=L[Math.random()*L.length|0];P.push(x[1]);if(P.length>A.length-1)P.shift();return x[0]}
+}
+export class Dreams{
+  constructor(H){this.H=H;this.S=H.scene;this.o={auto:true,seen:[],bag:[],n:0,...store.get('dream',{})};this.stage=new Stage(this.S);this.cast=new Cast(this.S);this.view=false;this.on=false;this.ph=null;this.near=0;this.key=this.half();this.pend=0;this.lid=0;this.mos=1;this.idle=0;this.words=null;
+    this.talk=new Talk(this.cast,()=>({y:1981,hm:'',place:''}),H.voice);this.build();this.preload=setTimeout(()=>{loadCast().catch(()=>{});this.lines()},2500)}
+  save(){store.set('dream',{auto:this.o.auto,seen:this.o.seen,bag:this.o.bag,n:this.o.n})}
+  lines(){return this.wp??=import('./lines.js').then(m=>this.words=m).catch(e=>{this.wp=null;throw e})}
+  half(n=Date.now()){const d=new Date(n);return Math.floor((n-d.getTimezoneOffset()*6e4)/HALF)}
+  // —— 钟 ——
+  clock(){if(!this.pw&&this.H.powered())this.pw=performance.now();const n=Date.now(),d=new Date(n),ms=(d.getMinutes()%30)*6e4+d.getSeconds()*1e3+d.getMilliseconds(),left=HALF-ms;this.near=this.o.auto&&left<6e4?1-left/6e4:0;const k=this.half(n);
+    if(k!==this.key){this.key=k;this.pip=0;if(this.o.auto&&ms<9e4&&!this.on&&!this.ph)this.pend=n+12e4}
+    if(!this.o.auto){this.pend=0;return}
+    // 报时：五短一长。先把要去的那个梦备好
+    if(left<5600&&!this.pip&&this.free()){this.pip=1;this.nextId=this.draw();load(this.nextId,BY[this.nextId].bits).catch(()=>{});this.H.sound.pips?.(left)}
+    if(this.pend){if(n>this.pend||document.hidden&&n>this.pend-6e4)this.pend=0;else if(this.free())this.fall(this.nextId||this.draw(),'clock')}}
+  free(){return this.pw&&performance.now()-this.pw>2e4&&!document.hidden&&!this.H.open()&&!this.on&&!this.ph&&!this.H.saver.asleep}
+  // 刚进门的头二十秒先让人看看屋子。下一个梦：十六张牌发完再洗，不连着重复
+  draw(){let B=(this.o.bag||[]).filter(i=>BY[i]);if(!B.length){B=DREAMS.map(d=>d.id);for(let i=B.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[B[i],B[j]]=[B[j],B[i]]}if(B.at(-1)===this.last)B.unshift(B.pop())}const id=B.pop();this.o.bag=B;this.save();return id}
+  // —— 入梦、换梦、醒来 ——
+  fall(id,by='hand'){if(this.ph||!BY[id])return;const again=this.view;this.pend=0;this.nextId=null;this.by=by;this.to=id;this.out=false;const C=BY[id];this.pack=Promise.all([load(id,C.bits),this.cast.ready(),this.lines()]);this.pack.catch(()=>{});this.H.close();document.body.classList.remove('quiet');document.body.classList.add('dreaming');this.card(false);this.ctl(false);this.on=true;if(!again)this.stay=by==='url';this.H.sound.sfx('sleep');this.H.sound.sink?.();this.talk.stop();this.ph={k:'close',t:again||this.S.still?.9:0}}
+  wake(){if(!this.view||this.ph)return;this.out=true;this.card(false);this.ctl(false);this.talk.stop();this.H.sound.sink?.();this.ph={k:'close',t:.75}}
+  next(){const id=this.draw();this.fall(id===this.id?this.draw():id,'hand')}
+  async land(){const k=this.ph;try{if(!this.out){const [L]=await this.pack;if(this.ph!==k)return;this.arrive(L)}else this.back();this.ph={k:'open',t:0}}catch(e){console.error(e);this.out=true;if(this.view)this.back();else{this.on=false;document.body.classList.remove('dreaming');this.H.sound.surface?.()}this.H.toast('信号没有收清，梦断在半路上了',4200);this.ph={k:'open',t:.5}}}
+  arrive(L){const S=this.S,H=this.H,C=BY[this.to];if(!this.view){this.keep={cam:S.cam,glide:S.glide};H.halt()}this.view=true;this.id=this.last=C.id;H.fit();S.camMax=this.stage.max();this.dir=Math.random()<.5?-1:1;S.cam=S.camT=-this.dir*Math.min(S.camMax*.42,120);S.drag=false;S.fk=0;this.idle=9;this.stage.set(C,L,this.cast);this.talk.on=store.get('chat',true);this.talk.open(C.id,this.words);this.t0=0;this.down=0;this.hold=false;H.sound.dive?.(src(C.id),C.air,C.name,H.ear?.src==='sys');if(!this.o.seen.includes(C.id))this.o.seen.push(C.id);this.o.n++;this.save();this.shown=0;H.wakelock()}
+  back(){const S=this.S,H=this.H;this.view=false;this.on=false;this.talk.stop();document.body.classList.remove('dreaming');S.glide=H.saver.on&&!!this.keep?.glide;S.fk=0;H.fit();S.cam=S.camT=cl(this.keep?.cam||0,-S.camMax,S.camMax);H.resume();H.sound.surface?.();H.wakelock();this.woke=2.6}
+  // —— 每帧 ——
+  tick(dt){this.clock();const S=this.S,p=this.ph;if(p){p.t+=dt;if(p.k==='close'){this.lid=S.still?cl((p.t-.9)/.9,0,1):LID.close(p.t);if(p.t>=2.05){this.lid=1;p.k='dark';p.t=0}}else if(p.k==='dark'){this.lid=1;if(p.t>(this.out?.25:.7)&&!p.go){p.go=1;this.land()}}
+      else{const q=this.out?1.35:1;this.lid=S.still?1-cl(p.t/1.2,0,1):LID.open(p.t*q);this.mos=S.still?1:Math.max(1,Math.round(9-p.t*q*3.8));if(p.t*q>=2.4){this.ph=null;this.lid=0;this.mos=1;if(this.view){this.t0=0;this.card(true)}}}}
+    if(this.woke>0&&!this.ph&&(this.woke-=dt)<=0)this.H.woke(this.words?.WAKE,this.last);
+    if(!this.view)return;this.t0+=dt;const auto=this.H.saver.on;this.cast.kitty.said=this.talk.cur?.w==='cat'?1:0;
+    // 没人动就慢慢平移，像眼睛自己在看；说话的人不在画面里，就转过去看他
+    if(S.drag){this.idle=0;S.glide=false}else this.idle+=dt;let turn=0;const w=!this.ph&&!S.drag&&!S.still&&this.idle>1.5&&this.talk.cur?.w,o=w&&(w==='cat'?this.cast.cat:this.cast.ops.find(o=>o.id===w));if(o){const m=Math.max(12,S.V/2-(S.V<330?68:46)),d=o.x-S.camT;if(Math.abs(d)>m){turn=1;this.dir=Math.sign(d);S.glide=true;S.camT=cl(S.camT+this.dir*dt*44,-S.camMax,S.camMax)}}
+    if(!turn&&(this.idle>7||auto)&&!S.still&&!this.H.open()){S.glide=true;const m=Math.min(S.camMax,S.V<300?230:300)*(S.V<300?.9:.72);S.camT+=this.dir*dt*(S.V<300?5.2:6.2);if(S.camT>m){S.camT=Math.min(S.camT,S.camMax);this.dir=-1}if(S.camT<-m)this.dir=1}
+    // 先看天，再看人；闲着的时候隔一阵又抬一次头
+    const G=this.stage;if(!this.ph&&!this.hold){if(this.t0>3.6&&!this.down){this.down=1;G.liftT=0;this.upAt=this.t0+34}if(this.down&&this.t0>this.upAt){const up=G.liftT<1&&!this.talk.busy();G.liftT=up?Math.min(110,Math.max(0,500-S.H)):0;this.upAt=this.t0+(up?13:36)}}
+    if(!this.ph)this.talk.update(dt,!document.hidden);if(!this.stay&&!this.ph&&this.t0>STAY)this.wake();
+    if(this.shown>0&&(this.shown-=dt)<=0)this.ctl(false)}
+  frame(dt){if(this.view){this.stage.frame(dt);this.S.home(1);this.talk.draw(this.S.ctx);this.S.home(1)}else this.S.frame(dt);if(this.mos>1)this.mosaic(this.mos);if(this.lid>0)this.lids(this.lid)}
+  // 刚睁眼时看不清：先是大格子，再一级一级变细
+  mosaic(n){const S=this.S,q=S.q,w=Math.ceil(S.V/n),k=Math.ceil(S.H/n);if(!this.mz||this.mz[0].width<w||this.mz[0].height<k)this.mz=mk(Math.ceil(S.V/2)+1,Math.ceil(S.H/2)+1);const [c,g]=this.mz;g.globalCompositeOperation='copy';g.drawImage(S.cv,0,0,S.V*q,S.H*q,0,0,w,k);S.home(1);S.ctx.drawImage(c,0,0,w,k,0,0,w*n,k*n)}
+  lids(v){const S=this.S,g=S.ctx,W=S.V+1,Hh=S.H;S.home(1);if(v>=.995){g.fillStyle='#030506';g.fillRect(0,0,W,Hh);return}const e=1-v,mid=Hh*.56,up=mid*1.25*e,dn=(Hh-mid)*1.3*e,st=S.V>500?4:2,pt=n=>{this.dz??=[];return this.dz[n]??=(()=>{const [c,x]=mk(4,4),B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];x.fillStyle='#030506';for(let i=0;i<16;i++)if(B[i]<n)x.fillRect(i&3,i>>2,1,1);return g.createPattern(c,'repeat')})()};
+    const cv=x=>{const u=(x/W-.5)*2;return 1-u*u*(.62+.2*v)},bands=[['#030506',0],[pt(12),5],[pt(8),10],[pt(4),16]];for(const [f,o]of[...bands].reverse()){g.fillStyle=f;g.beginPath();for(let x=0;x<W;x+=st){const k=cv(x),a=Math.round(mid-up*k-6+o),b=Math.round(mid+dn*k+6-o);if(b<=a){g.rect(x,0,st,Hh);continue}if(a>0)g.rect(x,0,st,a);if(b<Hh)g.rect(x,b,st,Hh-b)}g.fill()}}
+  shot(){return{top:H=>Math.max(0,500-H)}}
+  // 拖动时上下也能看
+  look(dy,from){const m=Math.max(0,500-this.S.H);this.hold=true;this.stage.lift=this.stage.liftT=cl(from+dy,0,m)}
+  // —— 画面上的字 ——
+  build(){this.t1=h('div.no.s');this.t2=h('div.nm');this.t3=h('div.cp');this.cd=h('div.ttl',this.t1,this.t2,this.t3);this.bs=btn('留在梦里',()=>this.keepOn(),{cls:'dk'});this.ct=h('div.ctl',this.bs,btn('换一个梦',()=>{if(!this.ph)this.next()},{cls:'dk'}),btn('醒来',()=>this.wake(),{cls:'rd'}));this.el=h('div#dream',this.cd,this.ct);document.body.append(this.el)}
+  keepOn(v=!this.stay){this.stay=v;this.bs.setAttribute('aria-pressed',v);this.bs.replaceChildren(v?'留下了':'留在梦里');if(!v)this.t0=Math.min(this.t0,STAY-60);this.H.wakelock();this.poke(v?2.6:5);if(v)this.H.toast('那就待着。想回来就点画面，再点“醒来”',3200)}
+  card(v){clearTimeout(this.ch);if(!v){this.cd.classList.remove('on');return}const C=BY[this.id];this.t1.textContent=`${C.kc} 千周`;this.t2.textContent=C.name;this.t3.textContent=C.cap;this.cd.classList.add('on');this.ch=setTimeout(()=>this.cd.classList.remove('on'),8500);this.bs.setAttribute('aria-pressed',!!this.stay);this.bs.replaceChildren(this.stay?'留下了':'留在梦里');if(!this.H.saver.on)this.poke(9)}
+  ctl(v){this.ct.classList.toggle('on',v);this.ct.inert=!v;if(!v)this.shown=0}
+  poke(s=6){if(!this.view||this.ph&&this.ph.k!=='open')return;this.ctl(true);this.shown=s}
+  // 点人说话，点别处叫出按钮
+  hit(cx,cy){const S=this.S,x=cx/S.px,y=cy/S.px;for(const id of['cat','lu','vera','lin','shen','qin','eino']){const p=this.cast.person(id);if(p&&Math.abs(x-p.x)<p.w&&y>p.y-2&&y<p.y+p.h+4)return id}return null}
+  tap(cx,cy){if(!this.view||this.ph)return;const id=this.hit(cx,cy);if(id){this.talk.tap(id);if(id==='cat')this.H.sound.sfx('meow');return}if(this.shown>0&&!this.cd.classList.contains('on'))this.ctl(false);else this.poke()}
+}

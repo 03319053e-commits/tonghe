@@ -1,11 +1,13 @@
 // 六个人和一只猫：谁在哪儿、在做什么、怎么转身、怎么画。造型是预先画好的图集 assets/folk-0.bin 到 folk-3.bin，一套衣服一份
 const cl=(v,a,b)=>v<a?a:v>b?b:v,F=Math.floor,R=Math.round;
 import {PC} from './room.js';
+import {glow} from './fx.js';
 // 猫走的路：从左到右几块台面，HOP 里 1 的那几段是跳过去
 const PATH=[[-320,360],[-152,360],[-62,343],[-38,332],[38,332],[62,350],[150,352],[279,352]],HOP=[0,1,1,0,1,1,0];
 const seg=x=>{let i=0;while(i<PATH.length-2&&x>PATH[i+1][0])i++;return i},yAt=x=>{const i=seg(x),[x0,y0]=PATH[i],[x1,y1]=PATH[i+1],u=cl((x-x0)/(x1-x0),0,1);return y0+(y1-y0)*u-(HOP[i]?4*u*(1-u)*(8+(x1-x0)*.16):0)};
 export const MEALS=['07:00','12:30','18:30'];
 export {PC};export const PW=2.25,POP=2.46; // 操作台、小陆、值班员各自的视差
+export const SET=[803,432]; // 老收音机的位置
 const YO=474,YL=458,YE=370,SPIN=.07;  // 椅脚、小陆的脚、埃诺的脚在画面里的高度；转椅每一格的时间
 // 头顶冒出来的小气泡
 const EMO={note:['#2f5c45','...##..','...#.#.','...#..#','...#...','.###...','####...','.##....'],ask:['#7c2628','.###.','#...#','....#','..##.','..#..','.....','..#..'],bang:['#8a2a2a','##','##','##','##','..','##']};
@@ -58,6 +60,12 @@ export class Folk{
   patrol(ctx,on=0){const S=this.sc,p=this.pt,l=this.L.eino,x=S.mx(p.x,1.05),y=YE-S.top,t=S.time,f=p.dir<0,bl=p.bl<0,br=F(t*.6)%2;if(x<-30||x>S.V+30)return;if(on)this.shadow(ctx,R(x),y-1,13);
     if(p.turn>0){this.doll(ctx,l,x,y,'t0','h9',{fb:f});return}if(p.talk){this.doll(ctx,l,x,y,'f'+br,'hf'+this.lips(p,bl),{fb:f});return}
     if(p.st==='walk')this.doll(ctx,l,x,y,'w'+(F(p.f)&7),bl?'hsb':'hsn',{fb:f});else{this.doll(ctx,l,x,y,'b'+br,'hb');this.emote(ctx,'dots',x+13,y-l.fr.hb[5]+4,p.eu-1.4,2)}}
+  // —— 窗边的老收音机：平时指示管半睁着，离整点、半点越近越亮 ——
+  set(ctx){const l=this.L.set,S=this.sc;if(!l)return;const x=S.sx(SET[0],PC),y=SET[1]-S.top;if(x<-50||x>S.V+50)return;ctx.save();ctx.globalAlpha=.16;ctx.translate(0,y*2);ctx.scale(1,-1);this.put(ctx,l,'r0',x,y-1);ctx.restore();this.put(ctx,l,'r0',x,y);
+    const t=S.time,n=S.omen||0,on=S.power>.5?1:0,k=on*(.34+.10*Math.sin(t*.9)+n*(.4+.26*Math.sin(t*(2+n*4)))),[ex,ey]=l.eye,[a,b,c,d]=l.dial,X=x+ex,Y=y+ey;if(k<.03)return;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,k*.9+.1);ctx.drawImage(glow(13,'#58d078',1.5,.62),X-13,Y-13);ctx.globalAlpha=.30+.12*n;ctx.drawImage(glow(20,'#d8a050',1.6,.5,9),x+((a+c)>>1)-20,y+((b+d)>>1)-9);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+    // 指示管：一圈绿光，中间有一道没合上的缝
+    const g=R(3-2.6*Math.min(1,k*1.1));ctx.fillStyle=k>.55?'#b8ffc8':'#78d890';ctx.fillRect(X-1,Y-2,3,5);ctx.fillRect(X-2,Y-1,5,3);ctx.fillStyle='#163820';if(g>0)ctx.fillRect(X-(g>>1),Y,g,3);ctx.fillRect(X,Y,1,1);
+    ctx.fillStyle='#a8302c';const u=(t*.012+.31)%2,q=a+2+R((c-a-4)*(u<1?u:2-u));ctx.fillRect(x+q,y+b+1,1,d-b-2)}
   // —— 猫 ——
   cat(ctx,dt){const S=this.sc,k=this.kitty,l=this.L.cat,t=S.time,b=this.bowl,bx=S.sx(b.x,PC);
     this.put(ctx,l,'o'+Math.min(3,Math.ceil(b.amt*3)),bx,b.y+1-S.top);

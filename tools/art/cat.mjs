@@ -12,9 +12,9 @@ function head(R,{ear=0,k=1,T=1,up=0,col=1}){if(col&&up)neck(R,T,-4.8,-.6,4.6);if
 // 饭碗：搪瓷的，藏红边；n 是还剩几成
 const BOWL=n=>[['....f..F.f...','..fFfFFfFfF..','.fFfFfFfFfFf.'],['.............','....fF.fF....','..FfFfFfFfF..'],['.............','.............','....f.Ff.f...'],['.............','.............','.............']][3-n].concat(['RrrrrrrrrrrrR','.wwWwwwwwwwg.','..gwwwwwwwg..','...ggggggg...']);
 export const KEY={f:['fish',2],F:['fish',3],r:['crimson',3],R:['crimson',2],w:['bowlw',3],W:['bowlw',4],g:['bowlw',2]};
-export function cat({up=0,br=0,tail=0,ear=0,yaw=8,k=1,T=1,walk=null,eat=null,bowl=null}={}){
+export function cat({up=0,br=0,tail=0,ear=0,yaw=8,k=1,T=1,walk=null,eat=null,bowl=null,sit=0,look=0}={}){
   if(bowl!=null){const R=new Rig({yaw:0,k});R.part('bowl');R.stamp(BOWL(bowl),[0,3.5,0],'bowlw',{key:KEY});return R}
-  if(walk!=null||eat!=null)return side({walk,eat,k,T,tail});
+  if(walk!=null||eat!=null)return side({walk,eat,k,T,tail});if(sit)return sitting({yaw,tail,k,T,look});
   const R=new Rig({yaw,k,pitch:5});
   // 身子：一团
   R.part('body',{k:2.6,cr:3,sd:[1,2]});R.ell([3,5.2+br*.4,-.6],[10,5.6+br*.7,6.6],'fur').ell([8,5+br*.3,-.4],[5.6,5.2+br*.4,5.8],'fur');
@@ -23,6 +23,10 @@ export function cat({up=0,br=0,tail=0,ear=0,yaw=8,k=1,T=1,walk=null,eat=null,bow
   R.part('tail',{k:.8,cr:3});const w=tail;R.chain(w?[[12,4,-1],[15.4,4,2.4],[15.6,7+w,4],[17,10+w*1.6,3.4]]:[[12,3.6,-1],[14.4,2.6,3.6],[9.6,2.1,6.6],[4,2.1,7.2]],[2.2,2.2,2.1,1.7],'fur');
   R.part('paws',{k:.4});if(up)R.ell([-7.6,1.7,6.4],[2.2,1.6,2.4],'cream').ell([-2.8,1.7,6.8],[2.2,1.6,2.4],'cream');else R.ell([1.2,1.6,6.6],[2.6,1.5,2],'cream');
   R.push([-6,up?10.2:7,3.6],[up?-4:2,-6,up?0:7]);head(R,{ear,k,T,up});R.pop();return R}
+// 端端正正地坐着。yaw 180 是背对着人；look 是头再转多少
+function sitting({yaw,tail,k,T,look}){const R=new Rig({yaw,k,pitch:3});R.part('body',{k:2.8,cr:3,sd:[1,2]});R.ell([0,6,-1],[7.6,6.8,6.8],'fur').ell([0,11.6,.6],[5.4,6.6,4.8],'fur');R.part('chest',{k:1,ol:0});R.ell([0,11,3.4],[3.4,4.6,2.6],'cream');
+  for(const s of[-1,1]){R.part('fore'+s,{k:.6,sd:[1,0]});R.cone([s*2.6,9,4],[s*2.4,1.6,5.4],2.1,1.6,'fur').ell([s*2.4,1.2,6.4],[1.9,1.3,2],'cream');R.part('hind'+s,{k:.8,sd:[1,1]});R.ell([s*6.2,3.6,1],[3,3.6,4.6],'fur').ell([s*6,1.2,5],[2,1.2,2.4],'cream')}
+  R.part('tail',{k:.8,cr:3});const w=tail;R.chain([[3,2.6,-6],[9,2,-7.4],[13.6,2.4+w*.5,-5],[15.6+w,5+w*1.8,-3.4]],[2.2,2.1,2,1.4],'fur');R.push([0,19,1],[0,look,0]);head(R,{k,T,up:1});R.pop();return R}
 // 侧身：走路，或者前腿撑着低头吃。朝右
 function side({walk,eat,k,T,tail}){const R=new Rig({yaw:0,k,pitch:3}),w=walk==null?0:walk/8*2*PI,mv=walk!=null,bob=mv?abs(sin(w*1))*.7:0,lo=eat!=null;
   // 腿：对角的一起迈

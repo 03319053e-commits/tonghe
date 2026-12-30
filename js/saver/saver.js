@@ -30,7 +30,7 @@ export class Saver{
   stop(){if(!this.on)return;const H=this.H,S=H.scene,K=this.keep;this.on=false;this.last=Date.now();this.shot=null;this.tr=null;S.veil=0;S.noBoard=false;S.pad=null;S.glide=false;S.fk=0;this.sp=null;document.body.classList.remove('saver');if(this.asleep){this.asleep=false;H.sound.wake();H.sound.fade(1)}
     this.el?.remove();this.el=null;clearTimeout(this.lt);S.desk=0;if(S.lampI!==K.lamp)this.light([[.4,60],[.1,90],[K.lamp,0]]);
     if(H.ear.kind==='own')H.ear.open('off');if(this.touring){this.touring=false;Object.assign(H.app.view,K.view);H.setPlace(K.place,true)}
-    H.fit();S.cam=S.camT=K.cam;if(this.own&&H.full.el())H.full.leave();this.own=false;H.wake();H.onstop?.()}
+    H.fit();if(!H.dreaming?.())S.cam=S.camT=K.cam;if(this.own&&H.full.el())H.full.leave();this.own=false;H.wake();H.onstop?.()}
   // —— 灯 ——
   light(L){clearTimeout(this.lt);const S=this.H.scene,[v,w]=L[0];S.setLamp(v);this.H.sound.sfx('tube');if(L.length>1)this.lt=setTimeout(()=>this.light(L.slice(1)),w)}
   dark(){const o=this.o.lamp;return o==='off'||o==='night'&&(this.H.scene.env?.night??1)>.5}
@@ -52,11 +52,14 @@ export class Saver{
   set(s){const S=this.H.scene;this.shot=s;if(s.flip)s.cam=[s.cam[1],s.cam[0]];S.noBoard=!!s.hide;S.glide=s.id!=='still'&&!S.still;this.H.fit();const m=S.camMax;s.c=s.cam.map(x=>cl(x,-m,m));S.cam=S.camT=s.c[0];
     // 匀速平移，并把速度凑成窗墙隔整数帧挪一步，步子才均匀；多留几秒，换镜头时不会先停住
     const n=Math.abs(s.c[1]-s.c[0])/1.9*S.q,r=n/(s.T+3),R=[60,30,20,15,12,10,7.5,6,5,4,3].reduce((a,b)=>Math.abs(Math.log(b/r))<Math.abs(Math.log(a/r))?b:a);s.pan=s.id==='still'||n<1?1e9:n/R;if(s.pan<1e8)s.T=Math.max(8,s.pan-3)}
+  // 梦醒了，从头挑一个镜头
+  again(){if(!this.on)return;this.tr=null;this.set(this.pick('open'))}
   refit(){if(this.shot){const u=this.shot;this.list().forEach(s=>{if(s.id===u.id){u.s=s.s;u.top=s.top}})}}
   // —— 每帧 ——
-  tick(dt){if(!this.on)return;const S=this.H.scene,s=this.shot,t=performance.now();
+  tick(dt){if(!this.on)return;const S=this.H.scene,s=this.shot,t=performance.now(),dm=this.H.dreaming?.();
     // 防烧屏的挪动也慢慢来：大约一秒挪一个屏幕点
     if(this.goal&&t>(this.spAt||0)){const c=this.sp||=[0,0],u=1/S.s;let m=0;for(const i of[0,1]){const d=this.goal[i]-c[i];if(d){m=1;c[i]=Math.abs(d)<=u*1.01?this.goal[i]:c[i]+Math.sign(d)*u}}if(m){this.spAt=t+800;S.shift(c)}}
+    if(dm){S.veil=0;this.tr=null;if(t>this.nextUi){this.nextUi=t+Math.min(500,6e4-Date.now()%6e4+8);this.ui(t)}if(this.fc?.busy&&this.o.clock!=='off')this.fc.step(dt);return}
     if(this.tr){const q=this.tr;q.t+=dt;if(q.a){S.veil=cl(q.t/.42,0,1);if(q.t>=.46){q.a=0;q.t=0;this.set(q.to)}}else{S.veil=1-cl(q.t/.7,0,1);if(q.t>=.7){this.tr=null;S.veil=0}}}
     if(s){s.t+=dt;if(s.c&&s.id!=='still')S.cam=S.camT=lerp(s.c[0],s.c[1],S.still?.5:cl(s.t/s.pan,0,1));
       // 有拍子就等到拍子上再切
@@ -71,18 +74,20 @@ export class Saver{
   hop(t){const H=this.H,a=H.app;if(this.o.tour==='wet'&&!a.wd?.v&&this.wt++<6){H.world?.();this.hopAt=t+15e3;return}this.wt=0;this.hopAt=t+this.o.every*6e4;const p=nextStop(this.o.tour,a.wd?.v,this.seen);if(!p)return;if(!this.touring){this.touring=true;Object.assign(a.view,{time:'live',wx:'live',aurora:'live',rg:'auto',rv:'',se:-1})}
     this.seen=[p.name,...this.seen].slice(0,40);prune(30);this.cut(this.pick('hop'));H.setPlace(p,true);this.wantCap=p.name}
   // —— 画面上的字 ——
-  build(){this.el?.remove();this.fc=new FlipClock();this.fc1=true;const c=this.cv=this.fc.c,d=this.ln=h('div'),k=this.ck=h('div.ck',c,d),m=this.cap=h('div.cap');this.el=h('div#sv',{'aria-hidden':'true'},h('div.dim'),m,k);document.body.append(this.el);this.nextUi=0;this.corner=0;this.moveAt=performance.now()+rnd(3,4.5)*6e4;this.track=null;this.key='';this.place()}
+  build(){this.el?.remove();this.fc=new FlipClock();this.fc1=true;const c=this.cv=this.fc.c,d=this.ln=h('div'),k=this.ck=h('div.ck',c,d),m=this.cap=h('div.cap');this.el=h('div#sv',{'aria-hidden':'true'},h('div.dim'),m,k);document.body.append(this.el);this.nextUi=0;this.corner=0;this.zz=false;this.moveAt=performance.now()+rnd(3,4.5)*6e4;this.track=null;this.key='';this.place()}
   place(){const k=this.ck,i=this.corner%4,x=Math.round(rnd(0,10)),y=Math.round(rnd(0,10));if(!k)return;const m=(v,q)=>`calc(max(var(--u)*${v},${q}) + var(--u)*${i?x:0})`;k.style.cssText=(i===0||i===3?'left:':'right:')+m(16,'5vw')+';'+(i<2?'bottom:':'top:')+`calc(max(var(--u)*16,5.5vh) + env(safe-area-inset-${i<2?'bottom':'top'},0px) + var(--u)*${i?y:0})`;k.classList.toggle('r',i===1||i===2);this.cap.classList.toggle('top',i<2)}
   say(a,b,ms=8000){const c=this.cap;if(!c)return;c.replaceChildren(h('div',a),b?h('div.s',b):'');c.classList.add('on');clearTimeout(this.ct);this.ct=setTimeout(()=>c.classList.remove('on'),ms)}
   ui(t){const H=this.H,a=H.app,o=this.o,n=a.now,p=a.place,now=Date.now(),D=new Date(now),off=-D.getTimezoneOffset()*60,T=hm(now,off),night=H.scene.env?.night??1;
     // 防烧屏：钟隔几分钟换个角，整幅画面每分钟挪一个像素
-    if(t>this.moveAt){this.moveAt=t+rnd(3.5,5)*6e4;this.ck.classList.add('off');setTimeout(()=>{if(!this.on)return;this.corner++;this.place();this.ck.classList.remove('off')},900)}
+    const zz=!!this.H.dreaming?.(),mv=(ms,f)=>{this.moveAt=t+rnd(3.5,5)*6e4;clearTimeout(this.mt);this.ck.classList.add('off');this.mt=setTimeout(()=>{if(!this.on)return;f();this.place();this.ck.classList.remove('off')},ms)};
+    // 梦里人站在下面，钟挪到上角去，等梦的名字淡掉再出来
+    if(zz!==this.zz){this.zz=zz;mv(zz?14500:900,()=>{this.corner=zz?3:0})}else if(t>this.moveAt)mv(900,()=>{this.corner=zz?5-this.corner%4:this.corner+1})
     const m=Math.floor((t-this.t0)/6e4);if(m!==this.pm){this.pm=m;const P=[[0,0],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[2,-1],[2,0],[2,1],[2,2],[1,2],[0,2],[-1,2],[-2,2],[-2,1],[-2,0],[-2,-1],[-2,-2],[-1,-2],[0,-2],[1,-2],[2,-2]],L=P.length,i=m%(2*L-2);this.goal=P[i<L?i:2*L-2-i]}
     const big=o.clock==='big';this.ck.style.display=o.clock==='off'?'none':'';
     if(o.clock!=='off'){const c=this.fc;c.layout(big,Math.floor(innerWidth/U),Math.round(night*4)/4);const q=c.w+'x'+c.h+'x'+U;if(q!==this.key){this.key=q;this.cv.style.width=c.w*U+'px';this.cv.style.height=c.h*U+'px'}if(c.time(D,this.fc1&&!H.scene.still)&&!this.fc1)H.flaps();this.fc1=false;if(H.scene.still)while(c.busy)c.step(1)
-      const other=n&&Math.abs(a.off-off)>=900?'　当地 '+hm(now,a.off):'';const L1=`${D.getMonth()+1}月${D.getDate()}日 星期${WEEK[D.getDay()]}`,L2=p?p.name+(n?`　${sgn(n.temp)}℃　${wxs(n.code)}`:'')+other:'';const s=big?[L2]:[L1+(p&&n&&!other?'　'+sgn(n.temp)+'℃ '+wxs(n.code):''),other?L2:''];const j=s.join('|');if(j!==this.lk){this.lk=j;this.ln.replaceChildren(...s.filter(Boolean).map(x=>h('div',x)))}}
+      const other=n&&Math.abs(a.off-off)>=900?'　当地 '+hm(now,a.off):'';const L1=`${D.getMonth()+1}月${D.getDate()}日 星期${WEEK[D.getDay()]}`,L2=p?p.name+(n?`　${sgn(n.temp)}℃　${wxs(n.code)}`:'')+other:'';const s=this.zz?[L1]:big?[L2]:[L1+(p&&n&&!other?'　'+sgn(n.temp)+'℃ '+wxs(n.code):''),other?L2:''];const j=s.join('|');if(j!==this.lk){this.lk=j;this.ln.replaceChildren(...s.filter(Boolean).map(x=>h('div',x)))}}
     // 曲名、到站
-    const tr=H.sound.playing?H.sound.track:null;if(tr?.id!==this.track){this.track=tr?.id;if(tr&&!this.wantCap)this.say('♪ '+tr.name,tr.note)}
+    const tr=H.sound.playing&&!H.dreaming?.()?H.sound.track:null;if(tr?.id!==this.track){this.track=tr?.id;if(tr&&!this.wantCap)this.say('♪ '+tr.name,tr.note)}
     if(this.wantCap&&n&&p?.name===this.wantCap&&H.scene.shut<.4){this.wantCap='';this.say(p.name+'　'+hm(now,a.off),`${wx(n.code)}　${sgn(n.temp)} ℃　${n.wspd<.3?'静风':dir8(n.wdir)+'风 '+bft(n.wspd)+' 级'}　${coord(p.lat,p.lon)}`,11000)}
     // 夜里调暗：看本机时间
     const hr=D.getHours()+D.getMinutes()/60,dm=o.dim&&(hr>=22.5||hr<6.5);this.el.firstChild.style.opacity=dm?.2:0;

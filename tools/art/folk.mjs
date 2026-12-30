@@ -108,7 +108,7 @@ const DOT={r:['crimson',3],R:['crimson',2],a:['brass',4],b:['brass',3],c:['brass
 const PEN=['......rr','.....rbR','....abc.','...abc..','..abc...','.wbc....','kw......'],PENRB=PEN.map(r=>r.replace(/[abc]/g,'r').replace(/^(\.{5,6})(r+)R?$/,(_,p,q)=>p+q.replace(/r/g,'n')+(_.endsWith('R')?'N':''))),PENUP=['nN','rR','rR','rR','rR','rR','rR'];
 // 姿势：肘和手的位置（以身子为准，x 向外为正）。flat 的画在纸面上，手举在脸外侧；over 是要叠在脸前面的：1 只有手，2 连小臂
 export const ARM={
-  down:{e:[12.8,8,.6],h:[14.2,-2,2],n:'mitt'},wide:{e:[15,8,2],h:[17.4,-.6,6.4],n:'mitt'},work:{e:[15.4,8.4,4],h:[9,10.6,14.6]},lap:{e:[14.6,7.4,3],h:[6.4,8.4,19],n:'lap'},
+  down:{e:[12.8,8,.6],h:[14.2,-2,2],n:'mitt'},wide:{e:[15,8,2],h:[17.4,-.6,6.4],n:'mitt'},work:{e:[15.4,8.4,4],h:[9,10.6,14.6]},lap:{e:[14.6,7.4,3],h:[6.4,8.4,19],n:'lap'},clasp:{e:[14.2,6.4,3.4],h:[2.6,5.4,13.6],n:'mitt'},
   up:{flat:1,e:[18.4,12.6,0],h:[24,27,0],n:'back'},
   palm:{flat:1,e:[17.4,5.4,8],h:[24.6,18,9],n:'palm'},palm2:{flat:1,e:[17.6,5.6,8],h:[26.4,17.2,9],n:'palm'},
   point:{flat:1,e:[17.4,5.6,8],h:[24,18.2,9],n:'point'},point2:{flat:1,e:[17.4,5.4,8],h:[24,16.4,9],n:'point'},
@@ -188,10 +188,13 @@ const COST={
  lu:{pants:'char',shoe:'leather',tall:4},eino:{pants:'char',shoe:'char',r:5.6},qin:{sit:1,pants:'field',shoe:'char',chair:{seat:'wood'}},lin:{sit:1,pants:'char',shoe:'leather',skirt:'char',chair:{seat:'wine'}},
  shen:{sit:1,pants:'char',shoe:'leather',chair:{seat:'field'}},vera:{sit:1,pants:'char',shoe:'leather',skirt:'crimson',chair:{seat:'wood',back:'paper'}}};
 const cost=(id,T)=>{const c=COST[id];if(id==='shen'&&T>0)return{...c,tails:T===1?'steel':'char'};if(id==='qin')return{...c,pants:T===0?'ivory':'field',...(T>=2?{tails:'field'}:{})};return c};
+// 站着的时候：裙摆垂到小腿，长大衣的下摆盖到膝盖（梦里的人都站着）
+function hang(R,id,C){const long=id==='vera',p=C.skirt;if(p){R.part('skirt',{k:3,cr:3,sd:[2,2]});R.ell([0,2,0],[12.6,8.4,10.6],p).ell([0,long?-7:-3.4,0],[long?14.4:14,long?12.6:9,long?12.4:12],p).box([0,long?-27.6:-19.6,0],[30,12,30],0,null,[0,0,0],'cut')}
+  if(C.tails){R.part('tails',{k:2.4,cr:3,sd:[2,2]});R.ell([0,1,0],[12.8,8,10.6],C.tails).ell([0,-5.4,0],[13.4,10.4,11.2],C.tails).box([0,-23.6,0],[30,12,30],0,null,[0,0,0],'cut').ell([0,-9,14],[2.2,9,8],null,[0,0,0],'cut')}}
 export const HIP=22,SIT=34,NECK=36.2,BS=1.1,HS0=.93;
 // 整个人。yaw 身子的朝向，head 头再转多少，bob 上下，lean 前倾，T 冷热
-export function make(id,o0={}){const o={T:1,...o0},C=cost(id,o.T),R=new Rig({yaw:o.yaw||0,k:(o.k||1)*BS}),B=C.sit?SIT:HIP,HS=o.hs||HS0;
-  if(C.sit&&!o.solo)chair(R,o,C.chair);R.push([0,B+(o.bob||0),0],[0,0,0]);if(!o.solo){C.sit?lap(R,o,C):legs(R,o,C)}
+export function make(id,o0={}){const o={T:1,...o0},C0=cost(id,o.T),C=o.stand?{...C0,sit:0}:C0,R=new Rig({yaw:o.yaw||0,k:(o.k||1)*BS}),B=C.sit?SIT:HIP,HS=o.hs||HS0;
+  if(C.sit&&!o.solo)chair(R,o,C.chair);R.push([0,B+(o.bob||0),0],[0,0,0]);if(!o.solo){C.sit?lap(R,o,C):legs(R,o,C);if(o.stand)hang(R,id,C)}
   R.push([0,o.br||0,0],[o.lean||0,0,0]);BODY[id](R,o);for(const p of[].concat(o.prop||[]))PROP[p](R,o);
   R.push([0,(C.sit?NECK-1.2:NECK)+(o.hop||0)*.2,.6],[o.nod||0,o.head||0,o.tilt||0]);const M0=R.M,k0=R.k;R.M=R.M.map((v,i)=>i%4===3?v:v*HS);R.k*=HS;HEAD[id](R,o);
   R.mark('hd',[0,0,0]).mark('eL',[-7.5,-3.6,11.6],[-.42,0,1]).mark('eR',[7.5,-3.6,11.6],[.42,0,1]).mark('mo',[0,-11.4,12],[0,0,1]).mark('no',[0,-7.6,15.6],[0,0,1]).mark('bL',[-10.2,-9.6,9.6],[-.75,0,1]).mark('bR',[10.2,-9.6,9.6],[.75,0,1]).mark('wL',[-7.5,3.4,12.4],[-.4,0,1]).mark('wR',[7.5,3.4,12.4],[.4,0,1]);
@@ -323,7 +326,9 @@ const MOUTH={
  lips:{n:['.r.r.','kkkkk','.rrr.'],t:['.rrr.','rooor','.rrr.'],u:['rrrrr','rooor','rtttr','.rrr.'],j:['k...k','rrrrr','.rrr.'],k:['krrrk','rooor','rtttr','.rrr.']}
 };
 const put=(O,x,y,p,t,only)=>{x=round(x);y=round(y);if(x<0||y<0||x>=O.w||y>=O.h)return;const i=y*O.w+x;if(only&&!only(i))return;O.pn[i]=p;O.tone[i]=t};
-export function features(O,F,{blink=0,talk=0,joy=0}={}){const m=O.rig.marks,G=O.rig.G,px=p=>[p[0]+O.ox,O.oy-p[1]],nameAt=i=>O.pn[i]&&O.g[i]>=0?G[O.g[i]].name:'',face=i=>nameAt(i)==='face'&&O.ln[i]!==2,near=i=>{const n=nameAt(i);return n==='face'||n==='hair'};
+// 半垂着眼：眼皮落下来两格，盖住虹膜的上半
+const half=E=>E.half??=(()=>{const o={...E,h:{}};for(const z of['f','q','s']){const r=E[z],n=r.findIndex(l=>/d/.test(l)&&!/kkk/.test(l.replace(/k+d+k+/,'')))||0,k=Math.max(1,r.findIndex(l=>l.includes('d'))),b='.'.repeat(r[0].length);o[z]=[b,b,...r.slice(0,k),...r.slice(k+2)];o.h[z]=(E.h?.[z]||[]).filter(([,j])=>j>=k+3)}return o})();
+export function features(O,F,{blink=0,talk=0,joy=0,calm=0}={}){const m=O.rig.marks,G=O.rig.G,px=p=>[p[0]+O.ox,O.oy-p[1]],nameAt=i=>O.pn[i]&&O.g[i]>=0?G[O.g[i]].name:'',face=i=>nameAt(i)==='face'&&O.ln[i]!==2,near=i=>{const n=nameAt(i);return n==='face'||n==='hair'};
   const big=O.rig.k>1.3,sm=O.rig.k<.8,pick=n=>n>.76?'f':n>.44?'q':'s',flipr=r=>[...r].reverse().join('');
   const KEY={k:[F.iris,0],d:[F.iris,1],m:[F.iris,2],l:[F.iris,3],W:[F.iris,4],s:['scl',3],S:['scl',1],p:[F.skin,1],u:[F.skin,1]};
   const map=(E,z,cx,cy,fl,ok)=>{const rows=E[z],w=rows[0].length,x0=round(cx-w/2),y0=round(cy-rows.length/2);rows.forEach((r,j)=>{r=fl?flipr(r):r;for(let i=0;i<w;i++)if(r[i]!=='.')put(O,x0+i,y0+j,...KEY[r[i]],ok)});if(E.h){const [a,b]=E.i[z],i0=fl?w-1-b:a;for(const [i,j]of E.h[z])put(O,x0+i0+i,y0+j,F.iris,4,ok)}return[x0,y0,w]};
@@ -336,7 +341,7 @@ export function features(O,F,{blink=0,talk=0,joy=0}={}){const m=O.rig.marks,G=O.
    F.extra?.(O,{px,put,face,m,blink,talk,pick,sm,big});return O}
   // 眉毛隔着刘海也看得见
   if(F.brow&&!sm)for(const [k,fl]of[['wL',0],['wR',1]]){const q=m[k],n=q.n[2];if(n<.16)continue;const [x,y]=px(q.p),rows=BROW[F.brow[0]][pick(n)],w=rows[0].length,x0=round(x-w/2),y0=round(y-rows.length/2)+(joy?-1:0);rows.forEach((r,j)=>{r=fl?flipr(r):r;for(let i=0;i<w;i++)if(r[i]!=='.'){const a=r[i]==='a';put(O,x0+i,y0+j,F.brow[1],a?3:F.brow[1]==='silver'?1:nameAt((y0+j)*O.w+x0+i)==='hair'?0:1,near)}})}
-  for(const [k,fl]of[['eL',0],['eR',1]]){const q=m[k],n=q.n[2];if(n<.12)continue;const [x,y]=px(q.p),D=sm?'tiny':'',L=!sm&&EYES[F.eye].lash?'L':'';map(joy?EYES[D+'joy']:blink?EYES[D+'shut'+L]:sm?EYES.tiny:EYES[F.eye],pick(n),x,y,fl,F.mono&&fl?near:face)}
+  for(const [k,fl]of[['eL',0],['eR',1]]){const q=m[k],n=q.n[2];if(n<.12)continue;const [x,y]=px(q.p),D=sm?'tiny':'',L=!sm&&EYES[F.eye].lash?'L':'';map(joy?EYES[D+'joy']:blink?EYES[D+'shut'+L]:sm?EYES.tiny:calm?half(EYES[F.eye]):EYES[F.eye],pick(n),x,y,fl,F.mono&&fl?near:face)}
   if(!sm){const q=m.no;if(q.n[2]>.2&&!F.nonose){const [x,y]=px(q.p),fr=q.n[2]>.93;if(fr){put(O,x,y,F.skin,1,face);put(O,x+1,y,F.skin,2,face)}else{put(O,x+1,y,F.skin,1,face);put(O,x,y,F.skin,1,face);put(O,x+1,y-1,F.skin,2,face);put(O,x+1,y-2,F.skin,2,face)}}
    if(joy)for(const k of['bL','bR']){const q=m[k];if(q.n[2]<.25)continue;const [x,y]=px(q.p),w=q.n[2]>.7?4:3;for(let i=0;i<w;i++)put(O,x-w/2+i,y,F.skin,i&1?1:2,face)}}
   if(!F.nomouth&&!sm){const q=m.mo;if(q.n[2]>.25){const [x,y]=px(q.p),M=MOUTH[F.mouth||'flat'][joy?talk===2?'k':'j':talk===2?'u':talk===1?'t':'n'],mk={k:0,o:1,t:2,r:4},cut=q.n[2]<.5?1:0;M.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.'&&i>=cut)put(O,x-r.length/2+i,y+j+(F.my||0),'mouth',mk[c],face)}))}}

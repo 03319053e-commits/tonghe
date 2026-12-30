@@ -144,3 +144,13 @@ body.saver #bar{transform:translateY(110%)}body.saver #toast{display:none}body.s
 #sv .ck{display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*5);transition:opacity .8s steps(8)}#sv .ck.r{align-items:flex-end;text-align:right}#sv .ck.off{opacity:0}
 #sv .cap{left:max(calc(var(--u)*16),5vw);bottom:calc(max(var(--u)*16,5.5vh) + env(safe-area-inset-bottom,0px));opacity:0;transition:opacity .8s steps(8);max-width:90vw;white-space:normal}#sv .cap.top{bottom:auto;top:calc(max(var(--u)*16,5.5vh) + env(safe-area-inset-top,0px))}#sv .cap.on{opacity:1}#sv .cap>:first-child{font-size:calc(var(--u)*24);line-height:calc(var(--u)*30)}
 #body ol.steps{margin:calc(var(--u)*4) 0 calc(var(--u)*4) calc(var(--u)*18);padding:0;color:var(--dim,#aab4ac)}#body ol.steps li{margin-bottom:calc(var(--u)*3)}
+
+/* —— 梦 —— */
+body.dreaming #bar{transform:translateY(110%)}body.dreaming #stage.hot{cursor:pointer}
+#dream{position:fixed;inset:0;z-index:24;pointer-events:none;display:none}body.dreaming #dream{display:block}
+#dream .ttl{position:absolute;left:0;right:0;top:max(9vh,calc(env(safe-area-inset-top,0px) + var(--u)*22));display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*5);text-align:center;color:#ece2c4;opacity:0;transition:opacity 1.6s steps(10);text-shadow:0 var(--u) 0 #0a0c0c,var(--u) 0 0 #0a0c0c,calc(var(--u)*-1) 0 0 #0a0c0c,0 calc(var(--u)*-1) 0 #0a0c0c,0 calc(var(--u)*2) 0 #0a0c0c80;padding:0 calc(var(--u)*14)}
+#dream .ttl.on{opacity:1;transition-duration:2.4s}#dream .nm{font-size:calc(var(--u)*24);line-height:calc(var(--u)*30);letter-spacing:calc(var(--u)*4);margin-right:calc(var(--u)*-4)}#dream .no{color:#d8b878}#dream .cp{color:#d8d0b8}
+#dream .ctl{position:absolute;left:0;right:0;bottom:max(calc(var(--u)*14),calc(env(safe-area-inset-bottom,0px) + var(--u)*8));display:flex;justify-content:center;gap:calc(var(--u)*6);opacity:0;transition:opacity .5s steps(5)}#dream .ctl.on{opacity:1}#dream .ctl.on .btn{pointer-events:auto}
+@media (pointer:coarse){#dream .ctl .btn{min-height:max(calc(var(--u)*30),40px);padding:0 max(calc(var(--u)*9),14px)}}
+body.dreaming #toast{bottom:auto;top:max(9vh,calc(var(--u)*30))}body.saver #dream .ctl{display:none}
+.crt.flat{padding:0}.tun{display:flex;gap:calc(var(--u)*8);align-items:stretch;flex-wrap:wrap}.tun>.cv,.tun>.crt{flex:1 1 calc(var(--u)*170);min-width:0}.tun .tr{flex:1 1 calc(var(--u)*150);display:flex;flex-direction:column;gap:calc(var(--u)*8);justify-content:space-between}.kcs{min-height:calc(var(--u)*62)}.kcs .x2{color:#e0c890}.btn.un{color:#7c8680}.btn:disabled{opacity:.45;cursor:default}

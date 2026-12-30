@@ -50,7 +50,7 @@ export class Crew{
   update(dt,ok){this.ok=ok;if(!ok){if(this.cur||this.q.length)this.stop();return}
     if(this.pend&&!this.busy())this.event(this.pend);
     if(this.wait!=null){this.wait-=dt;if(this.S.wk.st!=='walk'||this.wait<0)this.wait=null;else return}
-    const c=this.cur;if(c){for(const p of this.S.ops)if(p.id!==c.w&&this.who.includes(p.id))p.lis=Math.max(p.lis,.5);if(c.n<c.len){const a=Math.floor(c.n);c.n=this.fast?c.len:Math.min(c.len,c.n+dt*(RATE[c.w]||14));if(Math.floor(c.n)>a&&Math.floor(c.n)%2===1&&!NOHEAD.includes(c.s[Math.floor(c.n)-1]))this.blip(c.w,c.s.join(''),Math.floor(c.n))}else{c.hold-=dt;const S=this.S,op=S.ops.find(p=>p.id===c.w);if(op)op.talk=2;if(c.w==='eino')S.pt.talk=2;if(c.w==='lu')S.wk.talk=2;if(c.hold<0){this.cur=null;this.gap=this.q.length?(c.cut?.05:c.w==='eino'||this.q[0].w==='eino'?.5:.24):this.local>0?8+Math.random()*6:18+Math.random()*20;if(!this.q.length){this.free();this.who=[]}}}return}
+    const c=this.cur;if(c){for(const p of this.S.ops)if(p.id!==c.w&&this.who.includes(p.id))p.lis=Math.max(p.lis,.5);if(c.n<c.len){const a=Math.floor(c.n);c.n=this.fast?c.len:Math.min(c.len,c.n+dt*(RATE[c.w]||14)*(this.pace||1));if(Math.floor(c.n)>a&&Math.floor(c.n)%2===1&&!NOHEAD.includes(c.s[Math.floor(c.n)-1]))this.blip(c.w,c.s.join(''),Math.floor(c.n))}else{c.hold-=dt;const S=this.S,op=S.ops.find(p=>p.id===c.w);if(op)op.talk=2;if(c.w==='eino')S.pt.talk=2;if(c.w==='lu')S.wk.talk=2;if(c.hold<0){this.cur=null;this.gap=this.q.length?(c.cut?.05:c.w==='eino'||this.q[0].w==='eino'?.5:.24):this.local>0?8+Math.random()*6:18+Math.random()*20;if(!this.q.length){this.free();this.who=[]}}}return}
     this.gap-=dt;if(this.gap>0)return;
     if(this.q.length){const l=this.q.shift();const g=this.S.ctx;const V=this.view?this.view[1]-this.view[0]:this.S.V;const n=[...l.s].length,L=wrap(g,l.s,Math.min(V-34,n>70?300:n>40?244:172)),cut=l.s.endsWith('——'),fit=Math.max(3,Math.floor(this.S.H*.40/LH));
       // 边打字边能读，长的打完再留一会儿；放不下的往上卷
@@ -58,7 +58,7 @@ export class Crew{
     if(this.on){const t=this.pick();if(t)this.start(t);else this.gap=20}}
   draw(g){const c=this.cur;if(!c)return;const S=this.S,a=S.person(c.w),P=BY[c.w];if(!a)return;S.home();const [L,R]=this.view||[0,S.V];if(this.near&&(a.x<L-6||a.x>R+6))return; // 屏保拍近景时，画面外的人说话不出字
     g.font='12px FP12,FP12X,monospace';let i0=0;if(c.L.length>c.fit){let q=0,k=0;while(k<c.L.length-1&&(q+=[...c.L[k]].length)<c.n)k++;i0=cl(k-c.fit+1,0,c.L.length-c.fit)}const T=c.L.slice(i0,i0+c.fit),nm=P.call,W=Math.max(...c.L.map(s=>Math.round(g.measureText(s).width)));g.font='10px FP10,FP12,FP12X,monospace';const nw=Math.round(g.measureText(nm).width)+8,w=Math.max(W+13,nw+14),h=T.length*LH+8;
-    const off=a.x<L+4?-1:a.x>R-4?1:0;let x=off<0?L+9:off>0?R-w-9:S.rq(cl(a.x-w*.42,L+5,R-w-5)),y=Math.round(off?S.H*.5-h/2:a.y-h-8);y=Math.max(y,14);
+    const off=a.x<L+4?-1:a.x>R-4?1:0;let x=off<0?L+9:off>0?R-w-9:S.rq(cl(a.x-w*.42,L+5,R-w-5)),y=Math.round(off?S.H*.5-h/2:a.y-h-8);y=cl(y,14,Math.max(14,S.H-h-9));
     const B='#c9c1a8',E='#12110d',F=(c2,X,Y,a,b)=>{g.fillStyle=c2;g.fillRect(X,Y,a,b)};
     F('rgba(6,8,9,.42)',x+2,y+3,w,h);F(E,x-1,y,w+2,h);F(E,x,y-1,w,h+2);F(B,x,y,w,h);F('#dfd7bf',x+1,y,w-2,1);F('#dfd7bf',x,y+1,1,h-2);F('#9d957c',x+1,y+h-1,w-2,1);F('#9d957c',x+w-1,y+1,1,h-2);
     // 尾巴：指向说话的人；人在画面外时指向那一侧
