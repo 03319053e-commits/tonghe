@@ -129,14 +129,18 @@ export const HANDS={
 const DOT={r:['crimson',3],R:['crimson',2],a:['brass',4],b:['brass',3],c:['brass',2],w:['card',4],k:['char',0]};
 // 铅笔：斜着拿、竖着举
 const PEN=['......rr','.....rbR','....abc.','...abc..','..abc...','.wbc....','kw......'],PENRB=PEN.map(r=>r.replace(/[abc]/g,'r').replace(/^(\.{5,6})(r+)R?$/,(_,p,q)=>p+q.replace(/r/g,'n')+(_.endsWith('R')?'N':''))),PENUP=['nN','rR','rR','rR','rR','rR','rR'];
-// 姿势：肘和手的位置（以身子为准，x 向外为正）。flat 的画在纸面上，手举在脸外侧；over 是要叠在脸前面的：1 只有手，2 连小臂
+// 嘴在纸面上的位置（以身子的原点为准）：H 头朝哪边，N 低多少头，up 坐转椅时脖子矮多少。送到嘴边的东西都照这个摆，不照身子的朝向摆
+export const mouth=(H=0,N=0,up=0)=>{const c=cos(rad(N)),s=sin(rad(N)),y=-11.4*c-12*s,z=12*c-11.4*s;return[sin(rad(H))*z*.93,NECK-up+y*.93,cos(rad(H))*z*.93]};
+// 姿势：肘和手的位置（以身子为准，x 向外为正）。abs 的直接给纸面上的坐标；也可以写成函数，拿到这一张的参数再算。flat 的画在纸面上，手举在脸外侧；over 是要叠在脸前面的：1 只有手，2 连小臂
 export const ARM={
   down:{e:[12.8,8,.6],h:[14.2,-2,2],n:'mitt'},wide:{e:[15,8,2],h:[17.4,-.6,6.4],n:'mitt'},work:{e:[15.4,8.4,4],h:[9,10.6,14.6]},lap:{e:[14.6,7.4,3],h:[6.4,8.4,19],n:'lap'},clasp:{e:[14.2,6.4,3.4],h:[2.6,5.4,13.6],n:'mitt'},
   up:{flat:1,e:[18.4,12.6,0],h:[24,27,0],n:'back'},
   palm:{flat:1,e:[17.4,5.4,8],h:[24.6,18,9],n:'palm'},palm2:{flat:1,e:[17.6,5.6,8],h:[26.4,17.2,9],n:'palm'},
   point:{flat:1,e:[17.4,5.6,8],h:[24,18.2,9],n:'point'},point2:{flat:1,e:[17.4,5.4,8],h:[24,16.4,9],n:'point'},
   ears:{flat:1,over:2,e:[21.4,11.6,7],h:[24.6,28.4,10],n:'cup'},earsU:{flat:1,over:2,e:[21.6,12.6,7],h:[24.8,31,10],n:'cup'},earsD:{flat:1,over:2,e:[21.2,10.8,7],h:[24.2,25.8,10],n:'cup'},
-  mug:{e:[14,6.6,4.4],h:[5.6,10,19],n:'grip'},sip:{e:[15.6,9.6,6],h:[5.8,19,22],n:'grip',over:1},
+  mug:{e:[14,6.6,4.4],h:[5.6,10,19],n:'grip'},
+  // 喝一口：杯沿碰着嘴，手在杯子外侧，小臂从脸前面过
+  sip:(o,s)=>{const [x,y]=mouth(o.hy,o.hn,o.hu),c=o.hy>34;return{abs:1,over:2,e:c?[3.6,8.6,14]:[s*15.8,9,8],h:c?[x+4.4,y-5.2,25]:[x+s*5.5,y-3.8,25],n:'grip',side:c?-1:s}},
   knitA:{e:[14.4,7,4],h:[6.4,10.2,18],n:'pen'},knitB:{e:[14.6,7.6,4],h:[7.2,11.8,18],n:'pen'},
   hold:{e:[14,6.4,4.6],h:[8.4,7.6,18],n:'lap'},draw:{e:[14.2,7.6,5],h:[4.4,11.6,20],n:'pen'},box:{e:[13.6,7,5],h:[11.4,6.8,14.4]},
   carry:{e:[13.8,6.6,5],h:[8.2,9.4,17.6],n:'grip'},
@@ -145,17 +149,17 @@ export const ARM={
   salute:{flat:1,over:2,e:[22.4,19.4,6],h:[18.4,41.5,16],n:'back'},stop:{flat:1,over:1,e:[16.4,9,9],h:[17.4,22,14],n:'palm'},
   lift:{flat:1,e:[18.6,15,-2],h:[20.6,31,-2],n:'back'},lift2:{flat:1,e:[18.4,22,-2],h:[17.6,43,-2],n:'back'}};
 // paint 袖子，fore 小臂（短袖就是皮肤），cuff 袖口那一圈，r 粗细
-function arms(R,o,{paint,fore=paint,cuff=fore,hand='skin',r=4.4}){for(const s of[-1,1]){const k=(s<0?o.la:o.ra)||'down',P=typeof k==='string'?ARM[k]:k,c=P.over?'over':'body';let S=[s*9.2,15.4,0],E=V(s,P.e),H=V(s,P.h),side=s;
+function arms(R,o,{paint,fore=paint,cuff=fore,hand='skin',r=4.4}){for(const s of[-1,1]){const k=(s<0?o.la:o.ra)||'down',P0=typeof k==='string'?ARM[k]:k,P=typeof P0==='function'?P0(o,s):P0,c=P.over?'over':'body';let S=[s*9.2,15.4,0],E=V(s,P.e),H=V(s,P.h),side=s;
   // 走路时胳膊前后摆
   if(k==='down'&&o.walk!=null){const w=-sin(o.walk/8*2*PI+(s>0?PI:0)),a=rad(w*38),b=rad(w*38+max(0,w)*26+10),tw=(p,q,t)=>[p[0],q[1]+(p[1]-q[1])*cos(t),q[2]-(p[1]-q[1])*sin(t)],hx=H[0];E=tw([E[0],E[1],0],S,a);H=tw([hx,E[1]-8.4,0],E,b)}
   if(k==='draw')H[0]+=o.write||0;
-  if(P.flat){const q=R.at(S);side=q[0]<0?-1:1;S=q;E=[side*P.e[0],P.e[1],q[2]+P.e[2]];H=[side*P.h[0],P.h[1],q[2]+P.h[2]];R.flat()}else side=R.at(H)[0]<R.at([0,H[1],H[2]])[0]?-1:1;
+  if(P.abs){const q=R.at(S);S=q;E=[...P.e];H=[...P.h];side=P.side||(H[0]<q[0]?-1:1);R.flat()}else if(P.flat){const q=R.at(S);side=q[0]<0?-1:1;S=q;E=[side*P.e[0],P.e[1],q[2]+P.e[2]];H=[side*P.h[0],P.h[1],q[2]+P.h[2]];R.flat()}else side=R.at(H)[0]<R.at([0,H[1],H[2]])[0]?-1:1;
   const d=[H[0]-E[0],H[1]-E[1],H[2]-E[2]],l=hypot(...d)||1,on=t=>E.map((v,i)=>v+d[i]/l*t),wr=max(.5,l-3.2),sh=fore!==paint,rf=sh?r-1.1:r-.2;
   R.part('arm'+s,{k:.8,cr:3,sd:[1,2]});R.cone(S,E,r+(o.puff?1:0),r-.2,paint);if(sh){R.part('slv'+s,{k:0,edge:1,sd:[1,1]});R.tube(E.map((v,i)=>mix(v,S[i],.34)),E.map((v,i)=>mix(v,S[i],.1)),r+.3,.5,paint)}
-  if(P.over===2||sh)R.part('fore'+s,{k:.8,cr:3,c,sd:[1,2]});R.cone(E,on(wr-1.4),rf,rf-.6,fore);
-  if(P.n&&R.k>.8){R.part('cuff'+s,{c,edge:1,sd:[1,1]});R.tube(on(wr-2.6),on(wr),rf-(sh?.4:0),.5,cuff)}
+  if(P.over===2||sh)R.part('fore'+s,{k:.8,cr:3,c,sd:[1,2]});R.cone(E,on(wr-1.4-max(0,rf-4.6)),rf,rf-.6,fore);
+  if(P.n&&R.k>.8){R.part('cuff'+s,{c,edge:1,sd:[1,1]});R.tube(on(wr-2.6-max(0,rf-4.6)*.6),on(wr-max(0,rf-4.6)*.6),rf-(sh?.4:0),.5,cuff)}
   if(P.n){const m=R.k<.8&&!o.fit?'mini':P.n==='point'&&o.pencil?'point':P.n;R.part('hand'+s,{c,edge:1});if(o.pencil&&P.n==='point')R.stamp(PENUP,[H[0]-side*.5,H[1]+6,H[2]+.5],'brass',{key:DOT,flip:side>0});if(k==='draw'){H[2]+=3;R.stamp(o.prop==='chart'?PENRB:PEN,[H[0]+3,H[1]+3,H[2]-.1],'brass',{key:DOT})}R.stamp(HANDS[m],H,hand,{flip:side>0})}
-  if(P.flat)R.pop()}}
+  if(P.flat||P.abs)R.pop()}}
 function legs(R,o,{pants,shoe,r=4.7,tall=0}){const ph=o.walk==null?0:o.walk/8*2*PI,st=o.walk==null?0:1;
   for(const s of[-1,1]){const p=ph+(s>0?PI:0),a=st*sin(p)*30,kn=st*max(0,cos(p))*44;const L=o.legs?.[s<0?0:1];R.push([s*4.7,0,0],L?[-L[0],0,s*(L[2]||0)]:[-a,0,0]);R.part('leg'+s,{k:.8,sd:[1,0]});R.cone([0,0,0],[0,-8,0],r,r-.3,pants);R.push([0,-8,0],[L?L[1]:kn,0,0]);R.tube([0,1,0],[0,-7.6,0],r-.2,1,pants);foot(R,s,shoe,r,-10,1.8,tall);R.pop().pop()}}
 const foot=(R,s,shoe,r,y,z,tall=0)=>{R.part('boot'+s,{k:1.2,sd:[1,1]});R.ell([0,y,z],[r+.2,3.9,7],shoe).cone([0,y+3+tall,0],[0,y+.6,0],r-.1,r,shoe).box([0,y-6.6,0],[20,3,20],0,null,[0,0,0],'cut')};
@@ -224,7 +228,7 @@ function hang(R,id,C){const long=C.long??id==='vera',p=C.skirt;if(p){R.part('ski
 export const HIP=22,SIT=34,NECK=36.2,BS=1.1,HS0=.93;
 // 整个人。yaw 身子的朝向，head 头再转多少，bob 上下，lean 前倾，T 冷热
 export const FITS={}; // 家常衣服、睡衣、浴袍：casual.mjs 往里填 {body, cost, tex, head}
-export function make(id,o0={}){const o={T:1,...o0},F=o.fit?FITS[o.fit]:null,C0=F?F.cost(id):cost(id,o.T),seat=o.seat,C=o.stand?{...C0,sit:0}:seat!=null?{...C0,sit:1}:C0,R=new Rig({yaw:o.yaw||0,k:(o.k||1)*BS}),B=seat!=null?seat:C.sit?SIT:HIP+(o.drop||0),HS=o.hs||HS0;
+export function make(id,o0={}){const o={T:1,id,...o0},F=o.fit?FITS[o.fit]:null,C0=F?F.cost(id):cost(id,o.T),seat=o.seat,C=o.stand?{...C0,sit:0}:seat!=null?{...C0,sit:1}:C0,R=new Rig({yaw:o.yaw||0,k:(o.k||1)*BS}),B=seat!=null?seat:C.sit?SIT:HIP+(o.drop||0),HS=o.hs||HS0;
   if(C.sit&&!o.solo&&seat==null)chair(R,o,C.chair);if(o.empty)return R;R.push([o.dx||0,B+(o.bob||0),o.dz||0],[0,0,0]);if(!o.solo){C.sit?lap(R,o,C):legs(R,o,C);if(o.stand)hang(R,id,C)}o.pre?.(R,o);
   R.push([0,o.br||0,0],[o.lean||0,o.twist||0,o.side||0]);if(F)F.body[id](R,o);else BODY[id](R,o);for(const p of[].concat(o.prop||[]))PROP[p](R,o);
   R.push([0,(C.sit&&seat==null?NECK-1.2:NECK)+(o.hop||0)*.2,.6+(o.neck||0)],[o.nod||0,o.head||0,o.tilt||0]);const M0=R.M,k0=R.k;R.M=R.M.map((v,i)=>i%4===3?v:v*HS);R.k*=HS;HEAD[id](R,o);
@@ -236,6 +240,10 @@ const pix=(w,h,f)=>Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>f(x
 Object.assign(DOT,{w:['white',3],W:['white',4],g:['white',2],G:['white',1],n:['steel',3],N:['steel',2],p:['paper',3],P:['paper',4],q:['paper',2],o:['wood',3],O:['wood',2],l:['silver',3],L:['silver',4],m:['silver',2],x:['card',3],X:['card',4],y:['card',2],Y:['card',1],u:['wood',4],K:['char',2],e:['crimson',4],i:['crimson',1],f:['fur',2],F:['fur',3]});
 // 茶杯：铜杯托里一只白瓷杯
 const MUG=['WwwwwwwG'.replace('G','g'),'rrrrrrrr','bwbwbwbg','babababc','cbcbcbcc','.bbbbbb.','..cccc..'];
+// 送到嘴边：看不见茶面了，杯底露出来；侧着脸喝，杯子朝嘴这边倾
+const MUGQ=['rrrrrrrr','WwwwwwwG','bwbwbwbg','babababc','cbcbcbcc','.bbbbbb.','..kkkk..'];
+const turn=(rows,deg)=>{const W=rows[0].length,H=rows.length,a=rad(deg),n=Math.ceil(hypot(W,H));return pix(n,n,(x,y)=>{const u=x+.5-n/2,v=y+.5-n/2,i=floor(u*cos(a)-v*sin(a)+W/2),j=floor(u*sin(a)+v*cos(a)+H/2);return rows[j]?.[i]==='.'?'':rows[j]?.[i]||''})};
+const MUGS=turn(['rrrrrrrr',...MUGQ.slice(1)],34);
 const CLIP=['....lLLm....','.ooolmmloooo'.slice(0,12),'oppppppppppO','opGGGGGppppO','oppppppppppO','opGGGpGGGppO','oppppppppppO','opGGGGGGpppO','oppppppppppO','opGGGGpppppO','oppppppppqqO','OOOOOOOOOOOO'];
 const WATCH=['...aab...','...b.b...','..abbbb..','.abwwwbc.','abwwkwwbc','abwwkwwbc','abwwkkwbc','.bwwwwbc.','.bbbbbcc.','..cccc...'];
 // 天气图：等压线绕着一个低压
@@ -245,7 +253,7 @@ const BOX=pix(23,17,(x,y)=>x>18?(y===0?'x':'y'):y===0?'X':x>7&&x<11?(y===0?'P':'
 // 猫饭碗：搪瓷的，蓝边掉了一块；里面是鱼
 const BOWL=['...FfF.fF...','.fFfFFfFfFf.','WwwwwwwwwwwW','rwwwwwwwwwwr','.gwwwwwwwwg.','..ggggggggg.'.slice(0,12)];
 export const PROP={
-  mug(R){R.part('mug');R.stamp(MUG,[.4,11,19.6],'white',{key:DOT})},sip(R){R.part('mug',{c:'over'});R.stamp(MUG,[.4,20.2,23],'white',{key:DOT})},
+  mug(R){R.part('mug');R.stamp(MUG,[.4,11,19.6],'white',{key:DOT})},sip(R,o){const [x,y]=mouth(o.hy,o.hn,o.hu),c=o.hy>34;R.flat();R.part('mug',{c:'over'});R.stamp(c?MUGS:MUGQ,c?[x+5.4,y-.7,24]:[x+.2,y-2.7,24],'white',{key:DOT});R.pop()},
   clip(R,o){R.part('board');R.stamp(CLIP,[-2.6,10,17.4],'white',{key:DOT})},box(R){R.flat();R.part('box',{c:'over'});R.stamp(BOX,[17.4,11.6,20],'card',{key:DOT});R.part('grip',{c:'over',edge:1});R.stamp(HANDS.lap,[10,5.4,22],'skin');R.pop()},
   bowl(R){R.part('bowl');R.stamp(BOWL,[0,11.4,20],'white',{key:DOT})},
   // 毛线活：两根针架着，织好的垂下来
@@ -272,6 +280,11 @@ export const TEX={
     if(g==='belt'&&z>3){if(abs(x)<1.9)return{pn:'brass',t:abs(x)<.8&&p!=='brass'?1:4}}
     if(g.startsWith('lens')){return{t:abs(x-y*.5-(x>0?1:-10.4))<1.1?4:y>9.6?1:t}}
     if(g==='piece'){const r=mod(round(y),6);if(r<2)return{pn:'crimson',t};if(mod(round(x)+round(y),2)<1&&r>3)return{pn:'white',t:2}}
+    // 书：外面的人看见的是书皮，上沿露出一条书页
+    if(g.startsWith('cover')){const f=g==='cover1';if(abs(x)<.9)return{t:1};if(abs(x)>7.5||abs(y)>5)return{t:max(1,t-1)};if(f&&y>1&&y<2.2&&x>2&&x<6.6||f&&y>-1.4&&y<-.4&&x>2.8&&x<5.8)return{pn:'brass',t:3}}
+    if(g.startsWith('pages'))return{t:mod(round(z*2.2),2)?2:4};
+    // 报纸：头版朝外，红报头、大标题、一张照片、几栏字
+    if(g.startsWith('news')){const u=abs(x),f=g==='news1';if(u<.5)return{t:1};if(u<1.2||u>12||abs(y)>8.8)return null;if(f){if(y>6.2)return u<5?{pn:'crimson',t:3}:y>7?null:{t:1};if(y>4&&y<5.2)return{pn:'char',t:1};if(u<6.4&&y<3.2&&y>-2.6)return{pn:'char',t:h2(round(x),round(y))>.5?2:3}}else if(y>6.6&&y<7.8&&u<9)return{pn:'char',t:2};else if(u>7&&y<-3.4)return{pn:'char',t:abs(u-9.6)<1.4&&abs(y+6.2)<1.4?4:3};if(abs(u-6.8)<.6)return null;return mod(round(y),2)?{t:1}:null}
     if(g.startsWith('fringe'))return{t:mod(round(z*1.2+x),2)?4:2};if(g.startsWith('board'))return mod(round(x*1.4),2)?{t:4}:{t:2};
     return null},
   lu(g,p,x,y,z,t,T){if(p==='chest'&&g==='hair')return seam(x,y,z,t,[[-44,-10,16,.2],[-22,-2,24,.25],[1,1,20,.2],[24,-2,26,-.1],[44,-10,14,-.2],[-74,-30,4,.1],[74,-30,4,-.1]])||strand(x,y,z,t,20,-4,40,a=>a<104||a>256);
@@ -410,4 +423,4 @@ export const draw=(id,o={},v)=>{const W=o.bare?{...WHO[id],...BARE[id]}:WHO[id],
 // 叠在脸前面的那一层
 export const front=(id,o,v)=>{const R=make(id,o);return only(ink(shoot(R,v),{tex:o.fit?texFit(id,o.fit):texOf(id,o.T??1),dither:1}),'over')};
 // 给 casual.mjs 用的零件
-export const KIT={trunk,collar,arms,cape,strap,furcol,furring,scarf,board,bow,tuft,cap,skull,ears,pix,DOT,V,seg,mod,h2,brassAt,abs,round,floor};
+export const KIT={turn,trunk,collar,arms,cape,strap,furcol,furring,scarf,board,bow,tuft,cap,skull,ears,pix,DOT,V,seg,mod,h2,brassAt,abs,round,floor};

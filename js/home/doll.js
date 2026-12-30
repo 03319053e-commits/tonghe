@@ -7,9 +7,9 @@ import {SHAD} from './room.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,F=Math.floor,R=Math.round,W=200,H=176,OX=100,OY=150,DIM=6;
 const got={};let uid=0;
 // 每人一份：h 家常 p 睡衣 r 浴袍；值班和出门的衣服按冷热另成四份，跟控制室里穿的一样
-export const need=k=>got[k]??=loadFolk(`assets/home/${k}.bin?v=1`).then(L=>got[k].v=L).catch(e=>{delete got[k];throw e});
+export const need=k=>got[k]??=loadFolk(`assets/home/${k}.bin?v=2`).then(L=>got[k].v=L).catch(e=>{delete got[k];throw e});
 export const have=k=>got[k]?.v;
-const q=v=>{v=cl(v,0,255);const s=v<72?2:v<140?4:6;return R(v/s)*s};
+const q=v=>{v=cl(v,0,255);const s=v<72?2:v<140?4:6;return Math.min(255,R(v/s)*s)};
 export class Dolls{
   constructor(){[this.c,this.g]=mk(W,H);this.im=this.g.createImageData(W,H);this.u=new Uint32Array(this.im.data.buffer);this.b=new Uint8Array(W*H);this.lut=new Map()}
   // 一套颜色在这样的光下是什么样：头顶亮，脚底暗，分六级

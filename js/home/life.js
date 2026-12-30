@@ -37,9 +37,11 @@ export class Life{
     if(k==='duty'){a.fit='d';a.room='ctrl';a.at='ctrl';a.act=ACT.duty;a.left=30+Math.random()*60;return}
     a.fit=['sleep','wake','bed'].includes(k)?'p':'h';if(k==='sleep'&&put('sleep')){a.left=1e6;return}if(k==='wake'&&put(one(['brush','edge'])))return;if(k==='bed'&&put(one(['read0','brush','edge'])))return;if((k==='meal'||k==='snack')&&put('eat'))return;
     for(let i=0;i<8;i++){const T=ACT[this.idea(a)];if(T&&!T.two&&!T.home&&put(T.id))return}put('edge')}
+  // 站搬到了别的时区，或者窗景里把天色拨到了夜里：照新的钟点重新各就各位
+  reseed(){for(const a of this.L){if(a.mate){a.mate.mate=null;a.mate=null}this.pool.quit(a);a.meet=a.next=a.lastAct=null;a.guest=a.host=false;a.fade=1;a.face='';a.talk=0;a.y=0;this.seed(a)}this.tn=turn(this.h)}
   // 一件事具体落在哪儿
   place(a,n,o={}){const T=ACT[n];if(!T)return null;if(n==='duty')return{act:T,room:'ctrl',sp:'',x:0,z:WALK,dir:1,y:0,o};let room=T.room,sp;if(T.bed)[room,sp]=BED[a.id];else if(T.edge){room=HOMEOF[a.id];sp=EDGE[a.id]}else if(T.home){room=HOMEOF[a.id];sp={qin:'hook',vera:'screen',lin:'shL',shen:'shR',lu:'g1',eino:'win'}[a.id]}else{if(T.bar&&this.taken(room,T.bar,a))return null;const L=T.sp.filter(s=>!this.taken(room,s,a));if(!L.length)return null;sp=n==='desk'?(a.id==='lin'?'a':'b'):n==='wc'?one(L):o.sp&&L.includes(o.sp)?o.sp:['brush','shave','dry','eat','tea','l0'].includes(n)&&Math.random()<.5?one(L):L[0];if(n==='desk'&&this.taken(room,sp,a))return null}
-    if(o.sp)sp=o.sp;if(o.room)room=o.room;const S=ROOMS[room].s[sp];if(!S)return null;let y=S[3]||0;if(T.bed)y=BED[a.id][2];return{act:T,room,sp,x:S[0],z:S[1],dir:S[2]||1,y,o}}
+    if(o.sp)sp=o.sp;if(o.room)room=o.room;const S=ROOMS[room].s[sp];if(!S)return null;let y=S[3]||0;if(T.bed)y+=BED[a.id][2];return{act:T,room,sp,x:S[0],z:S[1],dir:S[2]||1,y,o}}
   begin(a,p){a.fade=1;a.face='';a.act=p.act;a.room=p.room;a.at=p.room;a.sp=p.sp;a.x=p.x;a.z=p.z;a.y=p.y;a.dir=p.o?.dir||p.dir;a.st='do';a.t=0;a.v++;a.guest=!!p.o?.guest;a.host=!!p.o?.host;a.left=p.o?.dur||(p.act.dur?rn(...p.act.dur):60);if(p.act.id==='sleep')a.left=1e6;if(p.act.wash)this.wash.t=150;if(p.act.id==='pool')this.pool.join(a);this.H.on?.('act',a)}
   // —— 往哪儿走 ——
   go(a,p,fit){const P=[],W=ROOMS[a.room],T=ROOMS[p.room];a.y0=a.y;if(a.room!==p.room){if(a.room==='ctrl')P.push({k:'wait',t:16},{k:'pop',room:'hall',x:T0('ctrl'),z:13});else if(a.room==='roof')P.push({k:'to',x:ROOMS.roof.s.door[0],z:ROOMS.roof.s.door[1]},{k:'pop',room:'hall',x:T0('roof'),z:13});else if(a.room!=='hall')P.push({k:'to',x:W.door*(W.w-.3),z:WALK},{k:'to',x:W.door*(W.w+.75),z:WALK,open:1},{k:'pop',room:'hall',x:W.hall,z:13});
@@ -81,7 +83,7 @@ export class Life{
     this.go(a,this.place2('visit',HOMEOF[b.id],G[1],{guest:1,dur:d,dir:-1}));b.left=1e3;b.meet={sp:G[0],dur:d};this.H.on?.('pair',a,b,'visit');return true}
   place2(n,room,sp,o){const S=ROOMS[room].s[sp];return{act:{...ACT[n],room},room,sp,x:S[0],z:S[1],dir:S[2]||1,y:S[3]||0,o}}
   // —— 每一步 ——
-  step(dt){this.t+=dt;this.h=this.H.hour();const d=this.H.day();this.d=d;{const k=turn(this.h);if(this.tn==null)this.tn=k;else if(this.tn!==k){this.tn=k;this.H.on?.('shift',null,k,this.on)}}if(this.wash.t>0)this.wash.t-=dt;this.pool.step(dt);
+  step(dt){this.t+=dt;{const h=this.H.hour(),j=((h-this.h+36)%24)-12;this.h=h;this.d=this.H.day();if(Math.abs(j)>.3)this.H.on?.('jump')}{const k=turn(this.h);if(this.tn==null)this.tn=k;else if(this.tn!==k){this.tn=k;this.H.on?.('shift',null,k,this.on)}}if(this.wash.t>0)this.wash.t-=dt;this.pool.step(dt);
     for(const a of this.L){a.s+=dt;a.bl-=dt;if(a.bl<-.14)a.bl=2.2+Math.random()*3.8;if(a.st==='go')this.walk(a,dt);else{a.t+=dt;
         // 有人敲门，起来招呼；钟点到了，手上的事放下
         if(a.meet&&a.mate?.room===a.room&&a.mate.st==='go'){const m=a.meet;a.meet=null;if(a.sp!==m.sp)this.go(a,this.place2('visit',a.room,m.sp,{host:1,dur:m.dur,dir:1}));else{a.act={...ACT.visit,room:a.room};a.t=0;a.left=m.dur;a.host=true}continue}
@@ -110,5 +112,5 @@ export class Pool{
     for(let k=0;k<4;k++){const h=dt/4;for(const b of B){if(b.out)continue;b.x+=b.vx*h;b.z+=b.vz*h;const s=Math.hypot(b.vx,b.vz);if(s>0){const f=Math.max(0,s-.55*h*1.1)/s;b.vx*=f;b.vz*=f}for(const px of[-BW,0,BW])for(const pz of[-BH,BH])if(Math.hypot(b.x-px,b.z-pz)<(px?.085:.068)){b.out=1;b.vx=b.vz=0;if(b.c)this.in++;this.L.H.on?.('pot')}if(b.out)continue;if(Math.abs(b.x)>BW-BR){b.x=Math.sign(b.x)*(BW-BR);b.vx*=-.78;if(s>.3)this.L.H.on?.('rail')}if(Math.abs(b.z)>BH-BR){b.z=Math.sign(b.z)*(BH-BR);b.vz*=-.78}}
       for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const p=B[i],q=B[j];if(p.out||q.out)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>=2*BR||!d)continue;const nx=dx/d,nz=dz/d,o=(2*BR-d)/2;p.x-=nx*o;p.z-=nz*o;q.x+=nx*o;q.z+=nz*o;const r=(p.vx-q.vx)*nx+(p.vz-q.vz)*nz;if(r>0){const e=r*.96;p.vx-=e*nx;p.vz-=e*nz;q.vx+=e*nx;q.vz+=e*nz;if(r>.25)this.L.H.on?.('click',null,Math.min(1,r))}}}}
   // 打球的人伏在台边，等着的人拄杆站在外头
-  an(a,t){const me=this.on&&this.shooter()===a;if(me&&(this.st==='aim'&&this.t>.6||this.st==='hit')){const k=this.st==='hit'?(this.t<.12?'pa0':'pa1'):Math.sin(this.t*5)>.2?'pa0':'pa1';return[k,a.talk?'hs'+['n','t','u'][F(t*6)%3]:a.bl<0?'hsb':'hsn']}return[t%9<1.6&&!a.talk?'ps1':'ps0',a.talk===1?'hf'+['n','t','u'][F(t*6.4)%3]:a.bl<0?'hfb':'hfn',null,{stand:1}]}
+  an(a,t){const me=this.on&&this.shooter()===a;if(me&&(this.st==='aim'&&this.t>.6||this.st==='hit')){const k=this.st==='hit'?(this.t<.12?'pa0':'pa1'):Math.sin(this.t*5)>.2?'pa0':'pa1';return[k,a.talk?'hs'+['n','t','u'][F(t*6)%3]:a.bl<0?'hsb':'hsn']}if(t%19>16&&!a.talk)return['ps2','hd'+(a.bl<0?'b':'n'),null,{stand:1}];return[t%4<1.6?'ps1':'ps0',a.talk===1?'hf'+['n','t','u'][F(t*6.4)%3]:a.bl<0?'hfb':'hfn',null,{stand:1}]}
 }

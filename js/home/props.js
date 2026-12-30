@@ -1,5 +1,5 @@
 // 屋里会动的东西：钟、灯、电视、滚筒、球台上的球、炉火、热气，楼顶的风向袋和气球。under 画在人后头，over 画在人前头
-import {glow} from '../scene/fx.js';
+import {glow,mk} from '../scene/fx.js';
 import {ROOMS} from './places.js';
 import {PAD} from './roof.js';
 const F=Math.floor,R=Math.round,cl=(v,a,b)=>v<a?a:v>b?b:v,{sin,cos,PI}=Math,TAU=PI*2;
@@ -10,6 +10,12 @@ const at=(h,x,y,z)=>{const r=h.room;return[h.X(r.sx(x,z)),h.Y(r.sy(y,z))]};
 const G=(g,x,y,r,c,a,p=1.7,k=.6,ry=r)=>{if(a<.03)return;g.globalCompositeOperation='lighter';g.globalAlpha=cl(R(a*12)/12,0,1);g.drawImage(glow(r,c,p,k,ry),R(x)-r,R(y)-ry);g.globalAlpha=1;g.globalCompositeOperation='source-over'};
 const px=(g,c,x,y,w=1,hh=1)=>{g.fillStyle=c;g.fillRect(R(x),R(y),w,hh)};
 const ln=(g,c,x0,y0,x1,y1)=>{const n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))));g.fillStyle=c;for(let i=0;i<=n;i++)g.fillRect(R(x0+(x1-x0)*i/n),R(y0+(y1-y0)*i/n),1,1)};
+// 一条垂下来的线
+const qd=(g,c,x0,y0,cx,cy,x1,y1)=>{const n=Math.ceil(Math.hypot(cx-x0,cy-y0)+Math.hypot(x1-cx,y1-cy));for(let i=0;i<=n;i++){const u=i/n,v=1-u;px(g,c,v*v*x0+2*u*v*cx+u*u*x1,v*v*y0+2*u*v*cy+u*u*y1)}};
+// 探空气球：没松手的时候绳子攥在右手里；松了手越飞越高，顺着风走
+const BL={};
+const ball=(q,n)=>BL[q+'|'+n]??=(()=>{const [c,g]=mk(q*2+3,q*2+6),P=['#5d5b50','#8a8673','#b2ac95','#d2ccb4','#ece6cf'].map(v=>{const [a,b,d]=rgb(v),k=1-n*.17;return`rgb(${R(a*k)},${R(b*k)},${R(d*k+n*4)})`});for(let y=-q;y<=q+3;y++)for(let x=-q;x<=q;x++){const w=y>0?1-y/q*.16:1,e=x/w;if(e*e+y*y>q*q+q*.4){if(!(y>q-1&&Math.abs(x)<=1))continue}const v=2.5-(x*.62+y*.86)/q*1.7+(((x+q)&1)*2+((y+q)&1)*3-2.5)*.12;px(g,P[cl(R(v),0,4)],x+q+1,y+q+1)}px(g,n>2?P[4]:'#fffbe8',q+1-R(q*.42),q+1-R(q*.52),R(q*.22)+1,2);return c})();
+const bal=(h,g,a,t)=>{const u=a.t,W=h.S.wx.wind||0,k=u<14?.46+.54*cl(u/11,0,1):1,s=a.dir<0?-1:1,rise=u<14?0:Math.pow(u-14,1.35)*7,q=R(18*k),x0=a._[0]+s*22,y0=a._[1]-67,x=R(x0+(u<14?sin(t*.9)*2:sin(t*.9)*3+(u-14)*W*.9)),y=R(y0-13-q-rise);if(u<14)qd(g,'#3e3b31',x,y+q+2,x0+s*3,y0-8,x0,y0);else{ln(g,'#3e3b31',x,y+q+2,x,y+q+26);px(g,'#d6d0b8',x-3,y+q+26,6,5);px(g,'#7e7a68',x-3,y+q+30,6,1);px(g,'#33404e',x-1,y+q+28,2,1)}g.drawImage(ball(q,R(h.S.env.night*4)),x-q-1,y-q-1)};
 // 一团团升起来的热气
 const steam=(h,g,id,x,y,{n=5,up=26,w=5,a=.34,sp=.5,c='226,232,226',s0=1,s1=5}={})=>{const t=h.t;for(let i=0;i<n;i++){const u=((t*sp/ (up/26)+i/n)%1),k=a*(1-u)*Math.min(1,u*5);if(k<.03)continue;const r=R(s0+(s1-s0)*u);g.fillStyle=`rgba(${c},${(R(k*16)/16).toFixed(3)})`;const X=x+sin(u*5+i*2.4+t*.3)*w*u,Y=y-u*up;for(let j=-r;j<=r;j++){const q=R(Math.sqrt(r*r+.6-j*j));g.fillRect(R(X-q),R(Y+j),q*2+1,1)}}};
 // 太阳从窗子里斜着进来：窗框四角顺着光落到地上，连成一片
@@ -40,10 +46,13 @@ const ROOM={
    // 三盏罩灯底下的光锥，烟和灰在里头浮着
    if(k>.2)for(let i=-1;i<=1;i++){const [x,y]=at(h,.30+i*.86,2.10,12.95);g.globalCompositeOperation='lighter';g.globalAlpha=.36*k;g.drawImage(S.cone(38,76,11,'#ffd08a',.20),x-38,y);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
    if(k>.3)for(let i=0;i<4;i++){const u=((t*.03+i*.27)%1),[x,y]=at(h,-.9+i*.8+sin(t*.2+i)*.3,1.0+u*1.0,12.6);g.fillStyle=`rgba(220,214,190,${(.10*sin(u*PI)).toFixed(3)})`;for(let j=0;j<3;j++)g.fillRect(x-12+j*5+R(sin(t*.7+j+i)*4),y+j*2,16,1)}
-   const [nx,ny]=at(h,-4.45,3.52,14.6),fl=(t%11<.12||t%11>.2&&t%11<.26)?.3:1;G(g,nx,ny,58,'#e8382c',.40*h.lon[3]*fl,1.8,.6,26)}},
+   const [nx,ny]=at(h,-4.45,3.52,14.6),fl=(t%11<.12||t%11>.2&&t%11<.26)?.3:1;G(g,nx,ny,58,'#e8382c',.40*h.lon[3]*fl,1.8,.6,26);
+   // 掷出去的那支镖，从手里飞到靶上
+   const a=h.life.L.find(a=>a.room==='pool'&&a.st==='do'&&a.act?.id==='dart'&&a._);if(a){const u=(a.t%4.4-2.6)/.32,s=a.dir<0?-1:1;if(u>0&&u<1){const [bx,by]=at(h,6.46,1.5,12.35),x0=a._[0]+s*31,y0=a._[1]-50,x=x0+(bx-x0)*u,y=y0+(by-y0)*u-sin(u*PI)*5;px(g,'#a83a34',x-(s>0?5:-2),y-1,3,3);px(g,'#c8c4b0',x-(s>0?2:3),y,5,1)}}}},
  wash:{
   u(h,g,dt,t){const L=h.life,oc=s=>L.L.some(a=>a.room==='wash'&&a.st==='do'&&a.sp===s);for(const [s]of[['wc0'],['wc1']]){const [X,Y]=at(h,s==='wc0'?-5.97:-5.53,1.16,12.39),v=oc(s);px(g,'#0c1110',X-3,Y-2,7,5);px(g,v?'#d8402f':'#58c078',X-2,Y-1,5,3);G(g,X,Y,6,v?'#ff5038':'#58d080',.6,1.5)}
-   for(const a of L.L)if(a.room==='wash'&&a.st==='do'&&['brush','shave'].includes(a.act?.id)){const [x,y]=at(h,a.x+.12,.72,13.5);px(g,'rgba(190,214,216,.6)',x,y-3,1,4)}},
+   // 水龙头：洗脸、冲剃刀的时候开着
+   for(const a of L.L)if(a.room==='wash'&&a.st==='do'&&(a.act?.id==='brush'?a.t%30>19&&a.t%30<24.4:a.act?.id==='shave'&&a.t%7<1.5)&&/^k/.test(a.sp)){const c=-3.55+1.2*+a.sp[1],[x,y0]=at(h,c,1.02,13.5),[,y1]=at(h,c,.86,13.46);for(let y=y0;y<y1;y++)px(g,(R(y+t*26)%4)?'rgba(196,220,222,.72)':'rgba(240,248,246,.9)',x-1,y,2,1)}},
   o(h,g,dt,t){const L=h.life,sh=L.L.find(a=>a.room==='wash'&&a.st==='do'&&a.act?.id==='shower'),sa=L.L.find(a=>a.room==='wash'&&a.st==='do'&&a.act?.id==='sauna');
    if(sh){const [x,y]=at(h,2.36,1.9,12.7);steam(h,g,'s',x,y,{n:12,up:70,w:26,s0:3,s1:12,a:.34,sp:.24});steam(h,g,'s2',x+10,y+4,{n:8,up:50,w:20,s0:2,s1:9,a:.26,sp:.2});const [fx,fy]=at(h,2.36,.03,12.5);px(g,'rgba(170,200,196,.35)',fx-18,fy,38,1);px(g,'rgba(170,200,196,.25)',fx-10,fy+2,30,1);h.em.push(['note',x+(F(t/7)&1?-20:24),y-6,t%7-.8])}
    if(sa){const [x,y]=at(h,5.5,1.62,13.0),f=flick(t);G(g,x,y,30,'#ff9c50',.42*f,1.6);const [a,b]=at(h,5.5,2.12,13.0);steam(h,g,'q',a,b,{n:9,up:46,w:18,s0:2,s1:9,a:.28,sp:.2})}}},
@@ -56,7 +65,12 @@ const ROOM={
  ls:{u(h,g,dt,t){if(h.lon[1]>.3)for(let i=0;i<19;i++){const x=-5.32+i*.19,v=(x+5.4)/1.15,y=3.62-.24*(1-Math.pow(2*((v%1+1)%1)-1,2))-.04,[X,Y]=at(h,x,y,13.92),k=.6+.4*sin(t*1.7+i*2.1);G(g,X,Y,6,i%3?'#ffd890':'#ff9a70',.5*k,1.5)}},o(){}},
  le:{u(h,g,dt,t){const [x,y]=at(h,-.92,.60,13.0),f=flick(t);G(g,x,y,34,'#ff8a3c',.44*f,1.7);const [a,b]=at(h,-1.18,1.22,13.2);steam(h,g,'k',a,b,{n:4,up:22,w:5,s1:4,a:.30});if(near(h,'bench')){const [q,p]=at(h,3.5,.78,13.2);g.fillStyle='#a8f0b8';for(let i=-4;i<5;i++)g.fillRect(R(q+i),R(p+sin(i*.9+t*6)*2.4),1,1);G(g,q,p,9,'#74e090',.4)}},
   o(h,g,dt,t){for(const A of h.life.L)if(A.room==='le'&&A.st==='do'&&A.act?.id==='bench'&&A.t%6<.3){const [x,y]=at(h,2.6,.72,13.1);G(g,x,y,12,'#cfe4ff',.9*Math.random(),1.3);for(let i=0;i<4;i++)px(g,'#fff0c0',x-6+Math.random()*12,y-Math.random()*8)}}},
- hall:{u(h,g,dt,t){const [x,y]=at(h,4.75,1.87,13.3);G(g,x,y,13,'#7fe0a0',.4,1.5)},o(){}},
+ hall:{u(h,g,dt,t){const [x,y]=at(h,4.75,1.87,13.3);G(g,x,y,13,'#7fe0a0',.4,1.5);
+   // 有人在打电话：挂钩上的听筒拿走了
+   if(near(h,'phone')){const r=h.room,[a,b]=at(h,14.18,1.90,13.24);const X=R(a)-3,Y=R(b),w=5,q=16;g.drawImage(r.c,R(r.sx(14.18,13.24))-3-r.x0-8,R(r.sy(1.90,13.24))-r.y0,w,q,X,Y,w,q);px(g,'rgba(18,20,16,.34)',X,Y,w,q)}},
+  o(h,g){const a=h.life.L.find(a=>a.room==='hall'&&a.st==='do'&&a.act?.id==='phone'&&a._);if(!a)return;
+   // 听筒上的卷线，从话机底下垂过来
+   const [bx,by]=at(h,14.30,1.52,13.2),s=a.dir<0?1:-1,ex=a._[0]+s*3,ey=a._[1]-45,cx=bx+(ex-bx)*.3,cy=Math.max(by,ey)+30;for(let i=0;i<=92;i++){const u=i/92,v=1-u,x=v*v*bx+2*u*v*cx+u*u*ex,y=v*v*by+2*u*v*cy+u*u*ey;px(g,'#0e1316',x,y,i%6<3?2:1,1);if(i%6===1)px(g,'#5d6a70',x,y)}}},
  roof:{
   u(h,g,dt,t){const S=h.S,r=h.room,H=h.heli,wind=S.wx.wind||0;
    // 坪边的灯
@@ -64,14 +78,18 @@ const ROOM={
    // 风向袋：风越大张得越平
    {const [X,Y]=at(h,11.4,5.05,19.5),w=cl(Math.abs(wind)/13,0,1),d=wind<0?-1:1;let x=X,y=Y;for(let i=0;i<9;i++){const a=(1-w)*1.25+sin(t*(3+w*5)-i*.8)*.16*(.4+w),nx=x+d*cos(a)*3,ny=y+sin(a)*3,q=4-(i>>1)*.6;g.fillStyle=i%3===1?'#b8b4a0':'#8a2a24';g.fillRect(R(Math.min(x,nx)),R(ny-q),4,R(q*2));x=nx;y=ny}}
    if((t*.55)%2.2<.5){const [X,Y]=at(h,11.4,5.26,19.5);G(g,X,Y,10,'#ff3a22',.8);const [a,b]=at(h,-8.2,6.75,15.3);G(g,a,b,11,'#ff3a22',.8)}
+   // 气球在手里胀着，浮在他头顶后头；放走以后他背过身去看，球也在他那一头
+   for(const a of h.life.L)if(a.room==='roof'&&a.st==='do'&&a.act?.id==='balloon'&&a._&&(a.t<14||a.t>=15.6))bal(h,g,a,t);
    const [px0,py0]=[h.X(r.sx(PAD[0],PAD[1])),h.Y(r.sy(.1,PAD[1]))];if(H.st)H.draw(g,px0,py0,S.env,n,t,{sun:h.sun||0});
    const [hx,hy]=at(h,-6.45,2.28,13.4);G(g,hx,hy,20,'#eef0d0',.3+.35*n,1.6);
    if(H.lon2);},
   o(h,g,dt,t){const S=h.S,H=h.heli;if(H.st&&!['in','gone'].includes(H.st)){const [x,y]=at(h,7.55,2.95,12.9);G(g,x,y,22,'#e8f0ff',.7,1.5)}
-   // 气球：先在手里胀着，松了手就往上去
-   for(const a of h.life.L)if(a.room==='roof'&&a.st==='do'&&a.act?.id==='balloon'){const u=a.t,W=S.wx.wind||0,k=u<14?.5+.5*cl(u/11,0,1):1,rise=u<14?0:Math.pow(u-14,1.35)*7,[X,Y]=at(h,a.x+.3,1.95,a.z),x=X+R(sin(t*.9)*3*(u<14?.6:1)+(u<14?0:(u-14)*W*.9)),y=Y-24-rise,q=R(13*k);g.fillStyle='rgba(20,28,28,.8)';ln(g,'#5a5648',x,y+q,X+(u<14?-6:x-X),u<14?Y+6:y+q+22);px(g,'#cfcab4',(u<14?X-9:x-2),(u<14?Y+6:y+q+22),5,4);for(let j=-q;j<=q;j++){const w=Math.sqrt(q*q-j*j)*(j>0?1-j/q*.28:1);g.fillStyle=j<-q*.3?'#d8d2ba':j<q*.4?'#bab39c':'#8f8a78';g.fillRect(R(x-w),R(y+j),R(w*2)+1,1)}px(g,'#efe9d2',x-q*.4,y-q*.5,3,2)}
+   // 松了手的气球往上去，底下拖着探空仪
+   for(const a of h.life.L)if(a.room==='roof'&&a.st==='do'&&a.act?.id==='balloon'&&a._&&a.t>=14&&a.t<15.6)bal(h,g,a,t);
    // 小陆的相机支在三脚架上
-   for(const a of h.life.L)if(a.room==='roof'&&a.st==='do'&&a.act?.id==='stars'){const [x,y]=at(h,a.x+.55,0,a.z);ln(g,'#2a3030',x,y-34,x-8,y);ln(g,'#2a3030',x,y-34,x+8,y);ln(g,'#2a3030',x,y-34,x+1,y);px(g,'#15191a',x-5,y-42,11,8);px(g,'#4a5250',x-3,y-45,6,3);px(g,'#a83a34',x+4,y-40,1,1)}}}
+   for(const a of h.life.L)if(a.room==='roof'&&a.st==='do'&&a.act?.id==='stars'){const [x,y]=at(h,a.x+.55,0,a.z);ln(g,'#2a3030',x,y-34,x-8,y);ln(g,'#2a3030',x,y-34,x+8,y);ln(g,'#2a3030',x,y-34,x+1,y);px(g,'#15191a',x-5,y-42,11,8);px(g,'#4a5250',x-3,y-45,6,3);px(g,'#a83a34',x+4,y-40,1,1);
+    // 快门线捏在手里
+    if(a._)qd(g,'#0f1416',x-5,y-36,x-12,y-13,a._[0]+17,a._[1]-22)}}}
 };
 const S0=(h,g,x,y)=>{const t=h.t;for(let i=0;i<3;i++){const p=(t*.55+i/3)%1;g.fillStyle=`rgba(240,242,236,${(.4*(1-p)*Math.min(1,p*5)).toFixed(2)})`;g.fillRect(x+R(sin(p*5+i*2.1)*1.6)+i-1,y-R(p*11),1,p<.5?2:1)}};
 // —— 能点的东西 —— [左右, 高, 远近, 半宽, 半高（格）, 名字]

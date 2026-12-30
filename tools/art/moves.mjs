@@ -11,11 +11,11 @@ function seat(id,{py=18,hob,hh={},g='palm',pencil}){const w={yaw:W,la:'work',ra:
   const h=(n,o)=>L.push([n,H,o]);h('hw',{yaw:W});h('h1',{yaw:108});h('h9n',{yaw:90});h('h9b',{yaw:90,blink:1});h('h2n',{yaw:66});for(const [k,o]of FACES)h('h3'+k,{yaw:30,...o});for(const [k,o]of[['n',{}],['b',{blink:1}],['j',{joy:1}]])h('hp'+k,{yaw:py,...hh,...o});return L}
 const step=i=>{const p=i/8*2*PI;return{walk:i,bob:cos(2*p)*1.5-.7}},eight=f=>Array.from({length:8},(_,i)=>f(i));
 export const LIST={
-  qin:seat('qin',{py:20,g:'point',hob:[{la:'mug',ra:'mug',prop:'mug'},{la:'sip',ra:'sip',prop:'sip'},{la:'lap',ra:'hold',prop:'watch'}],hh:{nod:5}}),
+  qin:seat('qin',{py:20,g:'point',hob:[{la:'mug',ra:'mug',prop:'mug'},{la:'sip',ra:'sip',prop:'sip',hy:20,hn:5,hu:1.2,nod:5},{la:'lap',ra:'hold',prop:'watch'}],hh:{nod:5}}),
   lin:[...seat('lin',{py:0,hob:[{la:'earsD',ra:'earsU'},{la:'earsU',ra:'earsD'}]}),['hw-',H,{yaw:W,sway:-3}],['hw+',H,{yaw:W,sway:3}],['hpl',H,{yaw:0,blink:1,tilt:7}],['hpr',H,{yaw:0,blink:1,tilt:-7}]],
   shen:seat('shen',{py:18,g:'point',pencil:1,hob:[{la:'hold',ra:'draw',prop:'chart'},{la:'hold',ra:'draw',prop:'chart',write:-3}],hh:{nod:11}}),
   vera:seat('vera',{py:14,hob:[{la:'knitA',ra:'knitB',prop:'knit'},{la:'knitB',ra:'knitA',prop:'knit',stitch:1}],hh:{nod:7}}),
-  lu:(L=>{both(L,'m1',{yaw:0,la:'sip',ra:'sip',prop:'sip'});both(L,'g0',{yaw:26,ra:'palm'});both(L,'g1',{yaw:26,ra:'palm2'});return L})([...eight(i=>['w'+i,B,{yaw:60,...step(i),wind:sin(i/4*PI)*2+1.4}]),...eight(i=>['x'+i,B,{yaw:60,...step(i),la:'box',ra:'box',prop:'box'}]),['x0',O,{yaw:60,la:'box',ra:'box',prop:'box'}],
+  lu:(L=>{both(L,'m1',{yaw:0,la:'sip',ra:'sip',prop:'sip',hy:0,hn:0,hu:0});both(L,'g0',{yaw:26,ra:'palm'});both(L,'g1',{yaw:26,ra:'palm2'});return L})([...eight(i=>['w'+i,B,{yaw:60,...step(i),wind:sin(i/4*PI)*2+1.4}]),...eight(i=>['x'+i,B,{yaw:60,...step(i),la:'box',ra:'box',prop:'box'}]),['x0',O,{yaw:60,la:'box',ra:'box',prop:'box'}],
     ...eight(i=>['y'+i,B,{yaw:60,...step(i),la:'carry',ra:'carry',prop:'bowl'}]),['k0',B,{yaw:172,la:'lift',ra:'lift'}],['k1',B,{yaw:172,la:'lift2',ra:'lift2'}],['k2',B,{yaw:172}],['hk',H,{yaw:172}],
     ['t0',B,{yaw:30}],['s0',B,{yaw:0}],['s1',B,{yaw:0,br:1}],['a0',B,{yaw:26}],['a1',B,{yaw:26,br:1}],['m0',B,{yaw:0,la:'mug',ra:'mug',prop:'mug'}],['c0',B,{yaw:0,la:'hold',ra:'draw',prop:'clip'}],['c1',B,{yaw:0,la:'hold',ra:'draw',prop:'clip',write:-2}],
     ['hsn',H,{yaw:46}],['hsb',H,{yaw:46,blink:1}],['hsh',H,{yaw:46,hop:2.4}],['h0n',H,{yaw:0}],['h0b',H,{yaw:0,blink:1}],...FACES.map(([k,o])=>['hf'+k,H,{yaw:26,...o}]),['hdn',H,{yaw:0,nod:10}],['hdb',H,{yaw:0,nod:10,blink:1}]]),

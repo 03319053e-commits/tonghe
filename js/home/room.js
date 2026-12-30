@@ -17,7 +17,7 @@ const PT=new Float32Array(15);for(let i=0;i<15;i++)PT[i]=Math.pow(i/14,1.22);
 const got=new Map();
 function unpaeth(d,w,h,o){const p=new Uint8Array(w*h);for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){const a=x?p[i-1]:0,b=y?p[i-w]:0,c=x&&y?p[i-w-1]:0,t=a+b-c,u=Math.abs(t-a),v=Math.abs(t-b),z=Math.abs(t-c);p[i]=d[o+i]+(u<=v&&u<=z?a:v<=z?b:c)&255}return p}
 export async function loadRoom(id){if(got.has(id)){const p=got.get(id);got.delete(id);got.set(id,p);return p}
-  const p=(async()=>{const r=await fetch(`assets/home/${id}.bin?v=1`);if(!r.ok)throw Error('room '+r.status);const raw=await gunzip(await r.arrayBuffer()),n=new DataView(raw.buffer,raw.byteOffset).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(raw.subarray(4,4+n))),b=4+n,P={};for(const [k,f,o]of H.pl)P[k]=f?unpaeth(raw,H.w,H.h,b+o):raw.slice(b+o,b+o+H.w*H.h);return new Room(H,P)})();
+  const p=(async()=>{const r=await fetch(`assets/home/${id}.bin?v=2`);if(!r.ok)throw Error('room '+r.status);const raw=await gunzip(await r.arrayBuffer()),n=new DataView(raw.buffer,raw.byteOffset).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(raw.subarray(4,4+n))),b=4+n,P={};for(const [k,f,o]of H.pl)P[k]=f?unpaeth(raw,H.w,H.h,b+o):raw.slice(b+o,b+o+H.w*H.h);return new Room(H,P)})();
   got.set(id,p);p.catch(()=>got.delete(id));while(got.size>5){const k=got.keys().next().value;got.delete(k)}return p}
 export class Room{
   constructor(H,P){Object.assign(this,H);this.pl=P;const n=H.w*H.h,z=new Float32Array(256),far=H.far;for(let i=0;i<256;i++)z[i]=i/(far?6:12)+5;this.zv=z;this.z=P.z;const Z=new Uint8Array(n);P.none=Z;for(const k of['a','u','l0','l1','l2','l3'])P[k]??=Z;
