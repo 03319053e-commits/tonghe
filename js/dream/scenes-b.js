@@ -16,15 +16,21 @@ export const B=[
   D.lay('city');D.twinkle(M.w,.26,'#ffe8b0',.10);D.flick(M.w.slice(0,16),.26,7,'#e8a050',.3,.5);D.smoke('a',-206,352,.26,{c:'#8a7868',up:7,wind:5,r:1,grow:2,life:9,a:.4,every:.5});D.smoke('b',246,346,.26,{c:'#8a7868',up:7,wind:5,r:1,grow:2,life:9,a:.4,every:.5});D.flock('b',{n:5,p:.3,y:250,v:-15,s:2,c:'#e8d8c0',dir:-1,gap:14,sp:6});
   D.lay('stage');D.flick(M.l.slice(0,5),1,20,'#ffb860',.35);D.folk();D.dust('d',{n:50,c:'#fff0c8',a:.6,vx:4,vy:-1.4,y0:190,y1:474,p:.95,sz:2});D.edge()}},
 
-{id:'nave',no:10,max:330,kc:1003,name:'教堂',cap:'石头很重，往上长的时候看不出来',bits:['monk0','monk1','monk2'],bg:'#0a0e0e',air:{wind:0},
+{id:'nave',no:10,half:780,max:330,kc:1003,name:'教堂',cap:'石头很重，往上长的时候看不出来',bits:['monk0','monk1','monk2','monk3','monk4','monk5'],bg:'#0a0e0e',air:{wind:0},
  at:{vera:[-46,1],eino:[34,-1],lin:[-108,1],qin:[106,-1],shen:[-330,1],lu:[326,-1],cat:[2,1,4]},light:{lo:'#4c4a3c',hi:'#a89a74',rim:'#ffd890',rk:.4},
- init(D){D.m.p=[];for(let i=0;i<14;i++)D.m.p.push({z:17+i*3.1,s:i&1?1:-1,f:D.R()*6});D.m.f=D.bright('stage',(r,g,b,x,y)=>r>240&&g>190&&b<215&&y<430,80);D.m.n=D.bright('near',(r,g,b)=>r>245&&g>215&&b>140,60);D.m.g=D.bright('mid',(r,g,b)=>r>230&&g>190&&b<150,60)},
- monk(D,q){const Y=HZ+470*3.435/q.z,h=470*1.75/q.z,n=h>42?0:h>25?1:2,k=h/[52,31,19][n];D.spr('monk'+n,floor(D.t*1.1+q.f)&1,q.s*1.25*470/q.z,Y,pr(Y),{k:round(k*8)/8});D.glow(q.s*1.25*470/q.z+h*.17,Y-h*.80,pr(Y),max(5,round(h*.34)),'#ffc870',.55,1.5)},
- draw(D){const t=D.t,M=D.m;D.lay('apse');D.glow(0,205,.10,70,'#c8b480',.20+.03*sin(t*.4),1.8);D.lay('mid');for(const q of M.p){q.z+=D.dt*.42;if(q.z>60)q.z=17}const P=[...M.p].sort((a,b)=>b.z-a.z);for(const q of P)if(q.z>=24)this.monk(D,q);D.flick(M.g.slice(0,24),.26,8,'#e8a850',.4);
-  D.lay('near');for(const q of P)if(q.z<24)this.monk(D,q);
-  // 光从左边的窗进来，也从右边的窗进来
-  const L=(x,s,c,a)=>D.shaft([[x,96],[x+s*6,214],[x+s*300,462],[x+s*150,462]],.5,c,a*(.8+.2*sin(t*.3+x)));L(-352,1,'#c8a060',.10);L(-352,1,'#8a3a34',.05);L(352,-1,'#7ab0a4',.10);L(352,-1,'#c8a060',.06);L(-150,1,'#d8b878',.06);L(150,-1,'#a8c0a4',.06);
-  D.lay('stage');D.flick(M.f.slice(0,34),1,11,'#ffb050',.42);D.flick(M.n.slice(0,16),.5,16,'#e8a850',.4);D.folk();D.smoke('c',-214,FOOT-52,1,{c:'#b8b09a',up:11,wind:1,r:1,grow:1.5,life:9,a:.28,every:.45});D.dust('d',{n:110,c:'#ffe8b8',a:.7,vx:1.6,vy:-1,y0:120,y1:470,p:.7,sz:2});D.edge()}},
+ // 整座教堂只有一个镜头、一个灭点：石头、修士、光柱都从这一条式子投到画面上（米 → 格）
+ at3:(x,y,z)=>[620*x/z,HZ+(3.435-y)*620/z],
+ init(D){const M=D.m,P=this.at3;M.p=Array.from({length:18},(_,i)=>({u:(i>>1)*6.1+D.R()*.7,s:i&1?1:-1,f:D.R()*6}));M.f=D.bright('all',(r,g,b,x,y)=>r>240&&g>190&&b<225&&y>325&&y<440,80);M.g=D.bright('all',(r,g,b,x,y)=>r>238&&g>176&&b<200&&y<240&&y>100,60);
+  // 太阳在左上方：每扇高窗一束，斜着落到右半边的地上；左边侧廊的矮窗也有
+  M.s=[];const beam=(x,y0,y1,z,w,a)=>{const g=(y,z)=>{const t=min(y/1.75,(7-x)/1);return[x+t,y-t*1.75,z-.22*t]},A=[[y1,z-w],[y1,z+w],[y0,z+w],[y0,z-w]],T=A.map(([y,z])=>P(x,y,z)),F=A.map(([y,z])=>P(...g(y,z)));M.s.push({q:[T[0],T[1],F[1],F[0]],a},{q:[T[1],T[2],F[2],F[1]],a},{q:[T[3],T[0],F[0],F[3]],a},{f:F,a})};
+  for(let k=4;k<10;k++)beam(-7.2,18.9,24.2,k*7.6+3.8,1.7,[.055,.055,.05,.045,.04,.035][k-4]);beam(-13.8,3.4,9.2,19,1.3,.08);beam(-13.8,3.4,9.2,26.6,1.3,.05)},
+ monk(D,q){const W=8.35,k=min(1,q.u/W),x=lerp(9.6,1.25,k)*q.s,z=q.u<W?19+2.8*k*k:21.8+(q.u-W),yaw=k>.94?0:k>.82?1:2,F=[31,24,18.5,14,10.5,8],f=620/z;let n=0;while(n<5&&abs(F[n+1]-f)<abs(F[n]-f))n++;const s=round(f/F[n]*16)/16,[X,Y]=this.at3(x,0,z),a=cl((66-z)/7,0,1);if(a<=0)return;D.spr('monk'+n,yaw*2+(floor(D.t*1.15+q.f)&1),X,Y,1,{k:s,flip:q.s>0,a});const o=[.30,.34,.34][yaw]*f*-q.s;D.glow(X+o,Y-f*1.41,1,max(5,round(f*.62)),'#ffc870',.55*a,1.5);if(n<3)D.glow(X+o*.6,Y,1,round(f*.9),'#c88a48',.16*a,1.6,max(2,round(f*.20)))},
+ draw(D){const t=D.t,M=D.m;D.lay('all');D.glow(0,177,1,78,'#c8b480',.20+.03*sin(t*.4),1.8);for(const q of M.p){q.u+=D.dt*.5;if(q.u>54.9)q.u-=54.9}
+  for(const s of M.s)if(s.f)D.shaft(s.f,1,'#d8b878',s.a*2.6*(.86+.14*sin(t*.23+s.f[0][0])));
+  for(const q of [...M.p].sort((a,b)=>b.u-a.u))this.monk(D,q);D.flick(M.g.slice(0,30),1,8,'#e8a850',.36);
+  for(const s of M.s)if(s.q)D.shaft(s.q,1,'#d8b878',s.a*(.86+.14*sin(t*.23+s.q[0][0])));
+  D.dust('f',{n:70,c:'#ffe8b8',a:.6,vx:1,vy:-.7,y0:60,y1:420,p:1,pv:0,span:1500,sway:3});D.lay('front');D.flick(M.f.slice(0,34),1,11,'#ffb050',.40);
+  D.smoke('c',-239,356,1,{c:'#b8b09a',up:9,wind:1,r:1,grow:1.5,life:9,a:.24,every:.6});D.folk();D.dust('d',{n:50,c:'#ffe8b8',a:.7,vx:1.6,vy:-1,y0:120,y1:470,p:1,pv:0,span:1500,sz:2});D.edge()}},
 
 {id:'harvest',no:11,kc:1078,name:'丰收祭',cap:'稻子、麦子和谷子在同一天熟了',bg:'#1a262a',air:{wind:2},
  at:{eino:[-206,1],lu:[-142,1],lin:[-46,1],vera:[26,-1],qin:[132,-1],shen:[206,-1],cat:[66,-1,2]},light:{lo:'#6a5a44',hi:'#c49a68',rim:'#ffd488',rk:.5},
@@ -94,19 +100,27 @@ export const B=[
    else{const n=q.y<392?'ls':q.y<424?'lm':'ll',h=n==='ls'?6:n==='lm'?11:17;g.globalAlpha=.30;for(let j=0;j<h;j+=1)D.dot(c,x-h*.28+sin(t*2.2+j*.8+q.f)*1.2,y+2+j,q.p,round(h*.56*(1-j/h*.5)),1);g.globalAlpha=1;D.spr(n,q.k,x,y,q.p);D.glow(x,y-h*.4,q.p,round(h*1.5),C[q.k],.30+.06*sin(t*6+q.f),1.7)}}
   D.lay('stage');D.flick([[-383,FOOT-44,1],[336,FOOT-40,2]],1,30,'#ffb868',.5,.5);D.folk();D.dust('f',{n:20,c:'#d8f0a8',a:.9,vx:2,vy:-1,y0:260,y1:470,p:.9,sz:2,sway:16});D.edge()}},
 
-{id:'train',no:16,kc:1455,name:'海上夜车',cap:'铁轨在水底下，火车没有减速',bg:'#0c1a22',air:{wind:8},
- at:{lu:[-168,1],shen:[-44,1],lin:[34,-1],eino:[108,-1],vera:[-262,1],qin:[250,-1],cat:[-104,1,1]},light:{lo:'#5a5040',hi:'#a89a78',rim:'#ffd898',rk:.42},
- init(D){D.m.i=Array.from({length:7},(_,i)=>({z:60+i*84,x:(i&1?1:-1)*(16+D.R()*34),k:[0,2,1,3,4,0,3][i]}))},
- draw(D){const t=D.t,g=D.g,S=D.S,V=6.2;D.lay('sky');if((t+3)%11<.9){const u=((t+3)%11)/.9,x=-180+floor(t/11)*97%360,y=110+floor(t/11)*31%70;for(let i=0;i<34;i++){g.globalAlpha=max(0,(1-i/34)*(1-u));D.dot('#e8f4f4',x+u*90-i*1.5,y+u*34-i*.56,.02)}g.globalAlpha=1}
+{id:'train',no:16,flat:2,folk:'t',half:780,max:330,kc:1455,name:'海上夜车',cap:'铁轨在水底下，火车没有减速',bg:'#0c1a22',air:{wind:8},
+ // 露台只有两米九宽：前后三排，一排两个人。每人离镜头多远（米）见 tools/art/dream.mjs 的 FAR
+ at:(()=>{const F={vera:[-.95,1,10.9],qin:[.95,-1,10.9],lin:[-.40,1,12.9],lu:[.42,-1,12.9],eino:[-1.02,1,15.6],shen:[1.02,-1,15.6]},o={};for(const k in F){const [x,d,z]=F[k];o[k]=[round(x*620/z),d,round(HZ+3.435*620/z)-FOOT]}o.cat=[-3,1,21];return o})(),light:{lo:'#5a5040',hi:'#a89a78',rim:'#ffd898',rk:.42},
+ // 水面比露台低一米：离镜头 z 米的水在画面上的高度
+ sea:z=>HZ+620*4.485/z,
+ init(D){const R=D.R;D.m.i=Array.from({length:14},(_,i)=>({z:40+i*43,x:(i&1?1:-1)*(14+R()*52),k:[0,2,1,3,4,0,3,2,1,0,3,4,2,3][i]}));D.m.f=Array.from({length:300},(_,i)=>({z:12+R()*120,s:i&1?1:-1,w:R()*R()*R(),q:R()*6}))},
+ draw(D){const t=D.t,g=D.g,V=6.2,Y0=this.sea;D.lay('sky');if((t+3)%11<.9){const u=((t+3)%11)/.9,x=-300+floor(t/11)*197%640,y=110+floor(t/11)*31%70;for(let i=0;i<34;i++){g.globalAlpha=max(0,(1-i/34)*(1-u));D.dot('#e8f4f4',x+u*90-i*1.5,y+u*34-i*.56,1)}g.globalAlpha=1}
   D.mirror(292,640,{a:.80,tint:'#0c1c24',amp:.45,sp:.8});
   // 小岛、小站、灯塔，一座一座退到后面去
-  const I=[...D.m.i];for(const q of I){q.z+=V*D.dt;if(q.z>640){q.z=52;q.x=(D.R()<.5?1:-1)*(15+D.R()*36);q.k=D.R()*5|0}}I.sort((a,b)=>b.z-a.z);for(const q of I){const f=620/q.z,Y=HZ+f*3.435,X=q.x*f,n=f>9?0:f>5?1:2,k=cl(f/[14,7,3.6][n],.6,1.5),a=q.z<62?(q.z-52)/10:1,p=pr(Y);g.save();const l=D.L['i'+n],Xp=D.M(X,p),Yp=round(Y-D.top);g.globalAlpha=.42*a;g.translate(0,Yp*2);g.scale(1,-1);g.drawImage(l.im,q.k*l.w,0,l.w,l.h,Xp-l.ax*k,Yp-l.ay*k,l.w*k,l.h*k);g.restore();D.spr('i'+n,q.k,X,Y,p,{k,a});if(q.k===1&&n<2){D.beam(X,Y-l.h*k*.80,p,sin(t*.6+q.x)>0?PI/2:-PI/2,.05,abs(sin(t*.6+q.x))*200,'#ffe0a0',.10*a)}}
+  const I=[...D.m.i];for(const q of I){q.z+=V*D.dt;if(q.z>640){q.z=40;q.x=(D.R()<.5?1:-1)*(16+D.R()*46);q.k=D.R()*5|0}}I.sort((a,b)=>b.z-a.z);for(const q of I){const f=620/q.z,Y=Y0(q.z),X=q.x*f,n=f>9?0:f>5?1:2,k=round(cl(f/[14,7,3.6][n],.6,1.6)*16)/16,a=q.z<50?(q.z-40)/10:1;g.save();const l=D.L['i'+n],Xp=D.M(X,1),Yp=round(Y-D.top);g.globalAlpha=.42*a;g.translate(0,Yp*2);g.scale(1,-1);g.drawImage(l.im,q.k*l.w,0,l.w,l.h,Xp-l.ax*k,Yp-l.ay*k,l.w*k,l.h*k);g.restore();D.spr('i'+n,q.k,X,Y,1,{k,a});if(q.k===1&&n<2){D.beam(X,Y-l.h*k*.80,1,sin(t*.6+q.x)>0?PI/2:-PI/2,.05,abs(sin(t*.6+q.x))*200,'#ffe0a0',.10*a)}}
   // 水底下的枕木和铁轨，一行一个远近
-  for(let y=max(HZ+5,D.top);y<456;y++){const z=2130/(y-HZ),p=pr(y),X=D.X(0,p),Y=y-D.top,f=620/z,k=((z-t*V)/.95%1+1)%1,a=cl((y-HZ-4)/40,0,1);if(k<.45){g.globalAlpha=.50*a;g.fillStyle='#1a2a2c';const w=round(1.35*f);g.fillRect(X-w,Y,w*2,1);g.globalAlpha=.30*a;g.fillStyle='#5a6c64';if(k<.10)g.fillRect(X-w,Y,w*2,1)}g.globalAlpha=.85*a;const r=max(1,round(.075*f)),x=round(.75*f),s=round(sin(t*2+y*.6)*.6);g.fillStyle='#8fa8a0';g.fillRect(X-x+s,Y,r,1);g.fillRect(X+x+s,Y,r,1)}g.globalAlpha=1;
-  // 船尾一样的水痕
-  for(let i=0;i<150;i++){const z=14+((i*7.31+t*V)%120),f=620/z,y=HZ+f*3.435,s=i&1?1:-1,w=((i*37)%19)/19,x=s*(1.5+(z-14)*(.02+.05*w)+w*1.1)*f;g.globalAlpha=.34*(1-(z-14)/120)*(.4+.6*sin(t*3+i));if(g.globalAlpha>.04)D.dot('#a8c0b8',x,y,pr(y),max(1,round(f*(.06+.12*w))),1)}g.globalAlpha=1;
-  // 电线杆，一根一根退远
-  const Q=[];for(let i=0;i<16;i++)Q.push(((i*27+t*V)%432)+15.5);Q.sort((a,b)=>b-a);let L=null;for(const z of Q){const f=620/z,p=pr(HZ+f*3.435),X=4.6*f,b=HZ+f*3.435,T=HZ-f*3.1,w=max(1,round(f*.13));D.line('#1a2426',X,b,X,T,p,w);D.line('#1a2426',X-f*.8,T+f*.5,X+f*.8,T+f*.5,p,max(1,w>>1));g.globalAlpha=.35;D.line('#1a2426',X,b,X,b+(b-T)*.9,p,w);g.globalAlpha=1;const c=[-1,1].map(s=>[X+s*f*.7,T+f*.4]);
-   if(L)for(const j of[0,1]){const [x0,y0]=L.c[j],[x1,y1]=c[j],n=max(6,round(abs(x1-x0)/3)),P0=D.S.camX(0,1.9*L.p),P1=D.S.camX(0,1.9*p);g.fillStyle='#22302f';let q=null;for(let i=0;i<=n;i++){const u=i/n,X2=lerp(x0+P0,x1+P1,u*u*.5+u*.5),Y2=lerp(y0,y1,u*u*.5+u*.5)+sin(u*PI)*f*.35-D.top;if(q){const m=max(1,round(abs(X2-q[0])));for(let a=0;a<m;a++)g.fillRect(round(lerp(q[0],X2,a/m)),round(lerp(q[1],Y2,a/m)),1,1)}q=[X2,Y2]}}L={c,p}}
-  D.bob=(sin(t*7.1)+sin(t*4.3)>1.25?1:0)+(sin(t*.7)*.6);S.home(1);D.lay('stage',{dy:round(D.bob)});for(const s of[-1,1])D.glow(s*456+sin(t*2.2)*.8,300+round(D.bob),1,46,'#ffc070',.62+.05*sin(t*9),1.6);D.folk();D.dust('w',{n:20,c:'#ffe8c0',a:.35,vx:-30,vy:2,y0:180,y1:470,p:1,sway:3});D.edge()}}
+  for(let y=max(HZ+6,D.top);y<470;y++){const z=2781/(y-HZ),X=D.X(0,1),Y=y-D.top,f=620/z,k=((z-t*V)/.95%1+1)%1,a=cl((y-HZ-5)/40,0,1);if(k<.45){g.globalAlpha=.50*a;g.fillStyle='#1a2a2c';const w=round(1.35*f);g.fillRect(X-w,Y,w*2,1);g.globalAlpha=.30*a;g.fillStyle='#5a6c64';if(k<.10)g.fillRect(X-w,Y,w*2,1)}g.globalAlpha=.85*a;const r=max(1,round(.075*f)),x=round(.75*f),s=round(sin(t*2+y*.6)*.6);g.fillStyle='#8fa8a0';g.fillRect(X-x+s,Y,r,1);g.fillRect(X+x+s-r,Y,r,1)}g.globalAlpha=1;
+  // 车身两侧推开的水，到了后面合不拢，拖成两道
+  for(const q of D.m.f){q.z+=V*D.dt;if(q.z>132)q.z-=120;const z=q.z,f=620/z,y=Y0(z),u=(z-12)/120,x=q.s*(2.15+.19*(z-10)+q.w*(1.1+.13*z))*f;g.globalAlpha=(.66*(1-q.w*.7))*(1-u*u)*(.62+.38*sin(t*2.6+q.q));if(g.globalAlpha>.04)D.dot('#b8d0c8',x,y,1,max(1,round(f*(.14+.30*q.w))),f>30&&q.w<.4?2:1)}g.globalAlpha=1;
+  // 右边的电线杆、左边的里程桩，一根一根退远
+  const Q=[];for(let i=0;i<16;i++)Q.push(((i*27+t*V)%432)+11);Q.sort((a,b)=>b-a);let L=null;for(const z of Q){const f=620/z,X=4.6*f,b=Y0(z),T=HZ-f*3.1,w=max(1,round(f*.13)),m=(z*1+6)%432,x2=-3.6*f;D.line('#1a2426',X,b,X,T,1,w);D.line('#1a2426',X-f*.8,T+f*.5,X+f*.8,T+f*.5,1,max(1,w>>1));g.globalAlpha=.35;D.line('#1a2426',X,b,X,b+(b-T)*.9,1,w);g.globalAlpha=1;
+   if(f<44){const h=round(f*.95),v=max(1,round(f*.17));D.dot('#a8a890',x2,b-h,1,v,h);D.dot('#9a3436',x2,b-h+round(h*.18),1,v,max(1,round(h*.16)));g.globalAlpha=.3;D.dot('#a8a890',x2,b,1,v,round(h*.8));g.globalAlpha=1}
+   const c=[-1,1].map(s=>[X+s*f*.7,T+f*.4]);if(L)for(const j of[0,1]){const [x0,y0]=L[j],[x1,y1]=c[j],n=max(6,round(abs(x1-x0)/3)),O=D.M(0,1);g.fillStyle='#22302f';let q=null;for(let i=0;i<=n;i++){const u=i/n,e=u*u*.5+u*.5,X2=O+lerp(x0,x1,e),Y2=lerp(y0,y1,e)+sin(u*PI)*f*.35-D.top;if(q){const m=max(1,round(abs(X2-q[0])));for(let a=0;a<m;a++)g.fillRect(round(lerp(q[0],X2,a/m)),round(lerp(q[1],Y2,a/m)),1,1)}q=[X2,Y2]}}L=c}
+  D.bob=(sin(t*7.1)+sin(t*4.3)>1.25?1:0)+(sin(t*.7)*.6);D.S.home(1);const by=round(D.bob);
+  // 灯：三道拱，左右各一盏，近的大远的小；光落在车边的水上
+  for(const s of[-1,1])D.glow(s*132+sin(t*1.7)*2,484,1,74,'#b87838',.30,1.5,34);
+  D.lay('stage',{dy:by});for(const z of[16.5,13.2,9.9]){const f=620/z;for(const s of[-1,1])D.glow(s*1.87*f+sin(t*2.2+z)*.6,HZ+.385*f+by,1,round(f*.62),'#ffc070',.60+.05*sin(t*9+z),1.6)}D.glow(0,HZ-.985*37.6+by,1,15,'#e8483c',.5+.12*sin(t*1.9),1.6);
+  D.folk();D.dust('w',{n:20,c:'#ffe8c0',a:.35,vx:-30,vy:2,y0:180,y1:470,p:1,sway:3});D.edge()}}
 ];

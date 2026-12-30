@@ -81,10 +81,11 @@ class Book: # 一个梦的全部图层：名字、视差、位置
     def __init__(s,id): s.id=id;s.L=[];s.J={}
     def add(s,name,img,x0,y0,p,colors=200,**k):
         img=pal(img,colors);im,dx,dy=trim(img);f=f'{s.id}-{name}.webp';Image.fromarray(im).save(os.path.join(OUT,f),lossless=True,quality=100,method=6,exact=False);s.L.append((name,im,x0+dx,y0+dy,p));s.J[name]=dict(x=x0+dx,y=y0+dy,p=p,**k);print(f'  {name} {im.shape[1]}x{im.shape[0]} {len(np.unique(im[im[...,3]>0][:,:3],axis=0))}色 {os.path.getsize(os.path.join(OUT,f))//1024} KB',flush=True)
-    def sheet(s,name,frames,**k): # 动作图：一排等大的格子
-        h=max(f.shape[0] for f in frames);w=max(f.shape[1] for f in frames);A=np.zeros((h,w*len(frames),4),np.uint8)
-        for i,f in enumerate(frames): over(A,f,i*w+(w-f.shape[1])//2,h-f.shape[0])
-        A=pal(A,120);f=f'{s.id}-{name}.webp';Image.fromarray(A).save(os.path.join(OUT,f),lossless=True,quality=100,method=6);s.J[name]=dict(n=len(frames),w=w,h=h,**k);print(f'  {name} {len(frames)}格 {w}x{h} {os.path.getsize(os.path.join(OUT,f))//1024} KB',flush=True)
+    def sheet(s,name,frames,cols=0,colors=120,**k): # 动作图：一排等大的格子；太多就折成几行
+        h=max(f.shape[0] for f in frames);w=max(f.shape[1] for f in frames);c=cols or len(frames);A=np.zeros((h*-(-len(frames)//c),w*c,4),np.uint8)
+        for i,f in enumerate(frames): over(A,f,i%c*w+(w-f.shape[1])//2,i//c*h+h-f.shape[0])
+        if cols: k['c']=c
+        A=pal(A,colors);f=f'{s.id}-{name}.webp';Image.fromarray(A).save(os.path.join(OUT,f),lossless=True,quality=100,method=6);s.J[name]=dict(n=len(frames),w=w,h=h,**k);print(f'  {name} {len(frames)}格 {w}x{h} {os.path.getsize(os.path.join(OUT,f))//1024} KB',flush=True)
     def view(s,path,V=720,H=430,top=80,cam=0,k=2): # 拼一张看看
         o=np.zeros((H,V,4),np.uint8);o[...,3]=255
         for n,im,x,y,p in s.L:

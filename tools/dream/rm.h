@@ -58,7 +58,7 @@ static float D,LIM;static int M,L; // LIM：这一步最多走多远（一格一
 #define CUT(d) do{float d_=-(d);if(d_>D)D=d_;}while(0)
 void map(V p);
 // —— 画幅与镜头，由 layer(k) 填 ——
-static int W=1200,H=400,X0=-600,Y0=0,SS=3,STEPS=160,CYLP=0,ORTHO=0,SHAD=1,AOS=5; // ORTHO：平行投影，F 是每单位几格，画动作图用
+static int W=1200,H=400,X0=-600,Y0=0,SS=3,STEPS=160,CYLP=0,ORTHO=0,SHAD=1,AOS=5,AOK=0; /* AOK：先量一下贴着面的距离打了几折，再算遮蔽 */ // ORTHO：平行投影，F 是每单位几格，画动作图用
 static float F=620,YH=292,TMAX=4000,TMIN=.1f,EPS=.0006f,KSTEP=.9f,AOR=1.f,SHK=14,SHMAX=600;
 static V CAM={0,0,0},SUN={-.6f,.5f,-.4f};static float AMB=.34f,KEY=.62f,RIM=.0f,BOU=.10f;
 int layer(int k);                                   // 返回 0 表示没有这一层
@@ -68,7 +68,7 @@ static inline float dst(V p){D=1e9f;LIM=1e9f;M=0;map(p);return D;}
 static float march(V o,V d,int*mt){float t=TMIN;for(int i=0;i<STEPS;i++){V p=add(o,mul(d,t));float q=dst(p);if(q<EPS*t+1e-4f){*mt=M;return t;}t+=mn(q*KSTEP,LIM);if(t>TMAX)break;}*mt=0;return TMAX;}
 static V grad(V p,float t){float e=mx(.001f,EPS*t*1.4f);V a=v3(1,-1,-1),b=v3(-1,-1,1),c=v3(-1,1,-1),d=v3(1,1,1);return nrm(add(add(mul(a,dst(add(p,mul(a,e)))),mul(b,dst(add(p,mul(b,e))))),add(mul(c,dst(add(p,mul(c,e)))),mul(d,dst(add(p,mul(d,e)))))));}
 static float shadow(V p,V n,float t){float r=1,s=mx(.02f,t*.004f);p=add(p,mul(n,s*.6f));for(int i=0;i<70;i++){float q=dst(add(p,mul(SUN,s)));if(q<.0004f*t)return 0;r=mn(r,SHK*q/s);s+=cl(mn(q*.95f,LIM),t*.003f,SHMAX*.12f);if(s>SHMAX)break;}return r*r*(3-2*r);}
-static float occl(V p,V n){float o=0,k=1;for(int i=1;i<=AOS;i++){float h=AOR*i*i*.16f,q=dst(add(p,mul(n,h)));o+=(h-q)*k/AOR;k*=.62f;}return cl(1-1.5f*o,0,1);}
+static float occl(V p,V n){float o=0,k=1,z=1;if(AOK){float e=.06f*AOR;z=cl(dst(add(p,mul(n,e)))/e,.35f,1);}for(int i=1;i<=AOS;i++){float h=AOR*i*i*.16f,q=dst(add(p,mul(n,h)))/z;o+=mx(h-q,0)*k/AOR;k*=.62f;}return cl(1-1.5f*o,0,1);}
 typedef struct{uint8_t m;float s,z;}Px;
 static void shot(float x,float y,Px*o){V d=ray(x,y),E=CAM;if(ORTHO){d=v3(0,0,1);E=v3(CAM.x+x/F,CAM.y+(YH-y)/F,CAM.z);}int m;float t=march(E,d,&m);o->m=0;o->z=TMAX;o->s=0;if(!m)return;V p=add(E,mul(d,t)),n=grad(p,t);float a=occl(p,n),nl=mx(dot(n,SUN),0),sh=nl>0&&SHAD?shadow(p,n,t):nl>0;
   float s=AMB*a*(.62f+.38f*n.y)+KEY*nl*sh*(.55f+.45f*a)+BOU*a*mx(-n.y,0)+RIM*powf(1-mx(-dot(n,d),0),3)*a;skin(p,n,t,&m,&s);o->m=m;o->s=s;o->z=t*(CYLP?1:d.z);}

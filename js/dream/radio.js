@@ -4,7 +4,7 @@ import {DREAMS,BY,src} from './index.js';
 import {store} from '../data/api.js';
 import {unlock} from '../audio/sound.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,LO=530,HI=1500,TW=120,TH=64;
-let pic=null;const pics=()=>pic??=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='assets/dream/thumbs.webp?v=1'});
+let pic=null;const pics=()=>pic??=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='assets/dream/thumbs.webp?v=2'});
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 // 离得越近信号越强；半个频道宽以内算锁住
 const near=f=>{let b=DREAMS[0];for(const d of DREAMS)if(Math.abs(d.kc-f)<Math.abs(b.kc-f))b=d;const k=Math.abs(b.kc-f);return[b,cl(1-(k-1.2)/12,0,1)]};
@@ -40,5 +40,5 @@ export const radio={id:'set',title:'老收音机',build(app,ui){const el=h('div'
   const seek=d=>{press();const L=DREAMS.map(x=>x.kc).filter(v=>d>0?v>f+3:v<f-3);to=L.length?(d>0?Math.min(...L):Math.max(...L)):d>0?DREAMS[0].kc:DREAMS.at(-1).kc};
   let raf=0,pt=0;const tick=n=>{if(dead)return;raf=requestAnimationFrame(tick);if(n-pt<45)return;const dt=Math.min(.1,(n-pt)/1000);pt=n;t+=dt;noiseT=(noiseT+1)%997;if(to!=null&&!drag){const e=to-f,v=Math.sign(e)*Math.max(24*dt,Math.min(Math.abs(e)*3.2*dt,240*dt));if(Math.abs(e)<=Math.abs(v)){set(to);to=null;store.set('kc',f)}else set(f+v)}dial.draw();win.draw();tune()};
   start();labels();auto();show();raf=requestAnimationFrame(tick);
-  add(el,dial.el,h('div.row.nw',btn('◂ 往前找',()=>seek(-1),{cls:'dk grow'}),btn('往后找 ▸',()=>seek(1),{cls:'dk grow'})),h('div.tun',win.el,h('div.tr',say,go)),head('听到过的台'),cnt,tag,sw,h('div.note.s','薇拉说好电台都藏在两格之间。每到整点和半点，全站的人会一起睡过去一会儿；想自己去，就在这里拧。梦里什么也不用管，过三分多钟自己会醒，也可以留下。'));
+  add(el,dial.el,h('div.row.nw',btn('◂ 往前找',()=>seek(-1),{cls:'dk grow'}),btn('往后找 ▸',()=>seek(1),{cls:'dk grow'})),h('div.tun',win.el,h('div.tr',say,go)),head('听到过的台'),cnt,tag,sw,h('div.note.s','薇拉说好电台都藏在两格之间。每到整点和半点，全站的人会一起睡过去一会儿；想自己去，就在这里拧。梦里什么也不用管，那边的曲子放完，再过二十秒自己会醒，也可以留下。'));
   return{el,update(){},close(){dead=true;cancelAnimationFrame(raf);stop();dial.stop();win.stop();store.set('kc',f)}}}};

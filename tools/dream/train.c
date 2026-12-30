@@ -1,17 +1,24 @@
 // 海面上的夜车：站在最后一节车厢的露台上，铁轨在水底下
 #include "rm.h"
-enum{WOOD=1,WOOD2,IRON,BRASS,RED,GLASS,LAMP,FLOOR,ROOF,CLOTH,SAND,STONE,WHITE,TREE,LIT,DARK,LEATH,CREAM};
+enum{WOOD=1,WOOD2,IRON,BRASS,RED,GLASS,LAMP,FLOOR,ROOF,CLOTH,SAND,STONE,WHITE,TREE,LIT,DARK,LEATH,CREAM,TAIL};
+#define HWD 1.45f
 static void lampx(V p){U(cyl(sub(p,v3(0,.17f,0)),.13f,.03f),BRASS);U(frus(sub(p,v3(0,.25f,0)),.12f,.03f,.05f),BRASS);U(cyl(sub(p,v3(0,-.17f,0)),.12f,.03f),BRASS);U(ell(p,v3(.115f,.15f,.115f)),LAMP);V q=p;pol(&q.x,&q.z,6);U(cap(q,v3(.13f,-.16f,0),v3(.13f,.16f,0),.012f),BRASS);U(torz(sub(p,v3(0,.36f,0)),.08f,.014f),BRASS);}
 void map(V p){
-  if(L==9){ // 露台：地板、铁花栏杆、两边的车门和立柱、弯弯的檐
-    U(bx(sub(p,v3(0,-1,PZ-6)),60,1,8.3f),FLOOR);float z=p.z-PZ-2.05f;U(bx(v3(p.x,p.y-1.04f,z),60,.05f,.08f)-.022f,BRASS);U(bx(v3(p.x,p.y-.12f,z),60,.05f,.05f),IRON);
-    {float x=rep(p.x,2.7f),v=p.y-.58f;U(cyl(v3(x,p.y-.55f,z),.05f,.55f),IRON);U(sph(v3(x,p.y-1.17f,z),.085f),BRASS);x=rep(p.x-1.35f,2.7f);float a=ab(x);U(mx(ab(h2(a-.62f,v)-.36f)-.020f,ab(z)-.022f),IRON);U(mx(ab(h2(a-.62f,v)-.17f)-.016f,ab(z)-.022f),IRON);U(mx(ab(h2(x,v)-.24f)-.018f,ab(z)-.022f),IRON);U(mx(mn(ab(v-x*.62f),ab(v+x*.62f))*.85f-.013f,mx(h2(x,v)-.24f,ab(z)-.02f)),IRON);U(sph(v3(x,v,z),.055f),BRASS);U(mx(ab(a-1.08f)-.014f,mx(ab(v)-.44f,ab(z)-.02f)),IRON);}
-    for(int s=-1;s<=1;s+=2){V q=sub(p,v3(s*8.6f,0,PZ+2.0f));U(cyl(sub(q,v3(0,2.7f,0)),.075f,2.7f),IRON);for(int k=0;k<3;k++)U(tor(sub(q,v3(0,1.3f+k*1.5f,0)),.085f,.028f),BRASS);for(int e=-1;e<=1;e+=2){V b=sub(q,v3(e*.62f,4.72f,0));U(mx(ab(h2(b.x-e*.0f,b.y+.0f)-.60f)-.022f,mx(ab(q.z)-.022f,mx(-b.x*-e,b.y*0-1)))*.8f,IRON);}lampx(sub(q,v3(-s*.0f,3.25f,-.42f)));U(cap(q,v3(0,3.66f,0),v3(0,3.62f,-.42f),.018f),BRASS);
-      // 再往外是车厢的墙：木板、窗、门
-      V w=sub(p,v3(s*13.6f,0,PZ+1.4f));float d=bx(sub(w,v3(0,2.9f,0)),3.4f,2.9f,.22f);d=mx(d,-bx(sub(w,v3(-s*1.5f,3.0f,0)),.86f,.92f,1));d=mx(d,-bx(sub(w,v3(s*.75f,3.0f,0)),.62f,.92f,1));U(d,WOOD);for(int k=0;k<2;k++){V f=sub(w,v3(k?s*.75f:-s*1.5f,3.0f,-.22f));float a=k?.62f:.86f;U(mx(bx(f,a+.12f,1.04f,.05f),-bx(f,a,.92f,1)),BRASS);U(bx(sub(f,v3(0,0,.26f)),a,.92f,.02f),LIT);U(bx(sub(f,v3(-a*.72f,.05f,.18f)),a*.26f,.90f,.04f)-.03f*sinf(p.x*22),CLOTH);U(bx(sub(f,v3(a*.72f,.05f,.18f)),a*.26f,.90f,.04f)-.03f*sinf(p.x*22),CLOTH);U(bx(sub(f,v3(0,.0f,.20f)),.02f,.92f,.02f),BRASS);}
-      U(bx(sub(w,v3(0,1.62f,-.24f)),3.4f,.05f,.04f),BRASS);U(bx(sub(w,v3(0,4.42f,-.24f)),3.4f,.05f,.04f),BRASS);for(int k=0;k<4;k++)U(mx(ab(bx(sub(w,v3(-2.4f+k*1.6f,.86f,-.23f)),.62f,.52f,.02f))-.02f,-1e9f),BRASS);}
-    {V q=sub(p,v3(-5.2f,0,PZ+1.1f));U(bx(sub(q,v3(0,.34f,0)),.52f,.32f,.30f)-.03f,LEATH);for(int s=-1;s<=1;s+=2)U(bx(sub(q,v3(s*.30f,.34f,0)),.045f,.365f,.345f),BRASS);U(bx(sub(q,v3(.12f,.86f,.02f)),.36f,.18f,.24f)-.025f,RED);U(torz(sub(q,v3(.12f,1.08f,.02f)),.09f,.02f),LEATH);}
-    {V q=sub(p,v3(5.4f,0,PZ+1.0f));for(int s=-1;s<=1;s+=2){U(cap2(q,v3(s*.36f,0,.25f),v3(s*.36f,1.05f,.36f),.028f,.022f),IRON);U(cap2(q,v3(s*.36f,0,-.28f),v3(s*.36f,.46f,-.24f),.028f,.022f),IRON);U(cap(q,v3(s*.36f,.66f,-.26f),v3(s*.36f,.70f,.30f),.024f),WOOD);}U(bx(sub(q,v3(0,.48f,0)),.37f,.04f,.30f)-.02f,CLOTH);U(bx(rX(sub(q,v3(0,.84f,.32f)),.12f),.35f,.24f,.03f)-.02f,CLOTH);}
+  if(L==9){ // 车尾的露台：两米九宽，站不下三个人。两边是栏杆，栏杆外头就是海
+    float x=p.x,y=p.y,z=p.z,ax=ab(x);
+    U(bx(sub(p,v3(0,-.10f,10.3f)),HWD+.07f,.10f,6.35f),FLOOR);U(bx(v3(ax-HWD-.05f,y+.06f,z-10.3f),.05f,.09f,6.42f),BRASS);U(bx(sub(p,v3(0,-.08f,16.70f)),HWD+.10f,.13f,.06f),BRASS);U(bx(sub(p,v3(0,-.55f,10.3f)),HWD-.12f,.40f,6.2f),DARK);
+    // 栏杆：两边和车尾同一种花样
+    {float rx=ax-HWD;if(ab(rx)<.6f){U(mx(h2(rx,y-1.04f)-.042f,z-16.55f),BRASS);U(mx(bx2(rx,y-.10f,.022f,.030f),z-16.55f),IRON);U(mx(bx2(rx,y-.86f,.016f,.020f),z-16.55f),IRON);if(z<16.6f){float q=rep(z-.35f,.70f),v=y-.48f;U(mx(h2(rx,q)-.026f,mx(-y,y-1.04f)),IRON);U(sph(v3(rx,y-1.12f,rep(z-.35f,1.40f)),.055f),BRASS);float w=rep(z,.70f);U(mx(ab(h2(w,v)-.255f)-.018f,ab(rx)-.018f),IRON);U(mx(ab(h2(w,v)-.12f)-.014f,ab(rx)-.018f),IRON);U(sph(v3(rx,v,w),.035f),BRASS);}}else CELL(ab(rx)-.5f,.03f);}
+    {float q=z-16.55f;if(ab(q)<.6f&&ax<HWD+.1f){U(mx(h2(q,y-1.04f)-.042f,ax-HWD),BRASS);U(mx(bx2(q,y-.10f,.022f,.030f),ax-HWD),IRON);U(mx(bx2(q,y-.86f,.016f,.020f),ax-HWD),IRON);float c=HWD/2,w=rep(x,c),v=y-.48f,e=rep(x-c/2,c);U(mx(h2(q,e)-.026f,mx(-y,y-1.04f)),IRON);U(mx(ab(h2(w,v)-.255f)-.018f,ab(q)-.018f),IRON);U(mx(ab(h2(w,v)-.12f)-.014f,ab(q)-.018f),IRON);U(sph(v3(w,v,q),.035f),BRASS);}}
+    // 三道铁拱，撑着一条窄窄的布篷
+    static const float ZA[3]={9.9f,13.2f,16.5f};for(int k=0;k<3;k++){float q=z-ZA[k];if(ab(q)>.9f){CELL(ab(q)-.8f,.05f);continue;}U(mx(h2(ax-HWD,q)-.052f,mx(-y,y-4.05f)),IRON);for(int e=0;e<4;e++)U(tor(v3(ax-HWD,y-(e==0?.12f:e==1?1.25f:e==2?2.6f:3.95f),q),.062f,.028f),BRASS);
+      float a=h2(x/HWD,mx(y-4.05f,0)/.80f);if(y>3.95f)U(mx(ab(a-1)*.72f-.040f,mx(ab(q)-.045f,4.0f-y)),IRON);
+      {V b=v3(ax-HWD+.36f,y-3.70f,q);U(mx(ab(h2(b.x,b.y)-.30f)-.020f,mx(ab(q)-.022f,mx(b.x-.36f,-b.y-.05f))),IRON);U(mx(ab(h2(b.x-.05f,b.y-.05f)-.13f)-.016f,ab(q)-.02f),IRON);}
+      if(k<2||1){V l=v3(ax-HWD-.42f,y-3.05f,q);U(cap(v3(ax-HWD,y-3.62f,q),v3(0,0,0),v3(.42f,.06f,0),.022f),IRON);U(cap(v3(ax-HWD,y-3.35f,q),v3(0,0,0),v3(.30f,.30f,0),.016f),IRON);U(cap(l,v3(0,.34f,0),v3(0,.62f,0),.012f),IRON);lampx(l);}}
+    // 布篷：贴着拱顶，边上垂一圈花边
+    if(z>9.6f&&z<16.9f&&y>3.4f){float a=h2(x/(HWD+.06f),mx(y-4.05f,0)/.86f);U(mx(mx(ab(a-1)*.75f-.022f,4.02f-y),mx(9.75f-z,z-16.75f)),CLOTH);float sc=.09f*ab(sinf(z*5.4f));U(mx(ab(ax-HWD-.06f)-.018f,mx(mx(y-4.06f,3.70f-sc-y),mx(9.75f-z,z-16.75f)))*.8f,RED);}else if(y<=3.4f)CELL(3.55f-y,.02f);
+    // 车尾正中一盏红灯
+    {V q=sub(p,v3(0,4.42f,16.5f));U(ell(q,v3(.15f,.17f,.15f)),TAIL);U(tor(sub(q,v3(0,.0f,0)),.155f,.02f),BRASS);U(cap(q,v3(0,.15f,0),v3(0,.45f,0),.02f),IRON);}
     return;}
   // 远处水上的小站、灯塔、孤零零的树和屋子（平行投影，三种大小）
   int k=(L-11)%5;U(mx(ell(sub(p,v3(0,-.35f,0)),v3(k==1?2.6f:4.4f,.62f+.0f,1.6f))-.10f*vn2(p.x*2,p.z*2,3),-p.y),k==1?STONE:SAND);
@@ -21,9 +28,10 @@ void map(V p){
   if(k==3){U(bx(sub(p,v3(0,1.0f,0)),1.25f,.8f,.7f),WOOD2);U(mx(ab(p.z)*.62f+(p.y-1.8f)*.78f-.60f,mx(ab(p.x)-1.5f,1.7f-p.y)),ROOF);U(bx(sub(p,v3(.8f,2.6f,.1f)),.15f,.5f,.15f),STONE);for(int s=-1;s<=1;s+=2)U(bx(sub(p,v3(s*.66f,1.05f,-.71f)),.24f,.22f,.03f),LIT);U(bx(sub(p,v3(0,.75f,-.71f)),.20f,.52f,.03f),DARK);U(cap(p,v3(-2.6f,-.1f,0),v3(-2.6f,1.2f,0),.04f),WOOD);U(cap(p,v3(-2.2f,.9f,0),v3(-3.0f,.9f,0),.03f),WOOD);}
   if(k==4){for(int s=-1;s<=1;s+=2)U(cap(p,v3(s*.55f,0,0),v3(s*.40f,3.4f,0),.05f),IRON);for(int i=0;i<5;i++)U(mn(cap(p,v3(-.5f+.03f*i,.5f+i*.6f,0),v3(.5f-.03f*i,1.0f+i*.6f,0),.022f),cap(p,v3(.5f-.03f*i,.5f+i*.6f,0),v3(-.5f+.03f*i,1.0f+i*.6f,0),.022f)),IRON);U(bx(sub(p,v3(0,3.5f,0)),.62f,.07f,.3f),IRON);U(sph(sub(p,v3(-.32f,3.85f,-.05f)),.19f),LAMP);U(sph(sub(p,v3(.32f,3.85f,-.05f)),.19f),RED);U(cap2(p,v3(.0f,3.0f,-.1f),v3(1.5f,3.5f,-.1f),.09f,.12f),RED);}}
 int layer(int k){YH=292;F=620;SUN=v3(-.3f,.6f,-.55f);AMB=.42f;KEY=.34f;BOU=.14f;SHAD=0;
-  if(k==9){STAGE W=1700;H=640;X0=-850;Y0=0;STEPS=360;KSTEP=.8f;AMB=.46f;KEY=.34f;return 1;}
+  if(k==9){STAGE W=300;H=520;X0=-150;Y0=0;STEPS=460;KSTEP=.8f;AMB=.46f;KEY=.34f;TMIN=4;TMAX=22;AOR=.22f;AOK=1;return 1;}
   if(k>=11&&k<=25){static const float S[3]={14,7,3.6f};int q=(k-11)/5;ORTHO=1;YH=0;TMAX=30;AOR=.3f;STEPS=200;KSTEP=.8f;CAM=v3(0,0,-12);F=S[q];W=(int)(9.6f*F)+2;H=(int)(7.2f*F)+2;X0=-W/2;Y0=-H+1;return 1;}return 0;}
 void skin(V p,V n,float t,int*m,float*s){
   if(L!=9)return;
   if(*m==FLOOR){float a=fr(p.x/.42f);*s*=.78f+.28f*hs((int)floorf(p.x/.42f),2,3)+.10f*vn2(p.x*14,p.z*1.6f,2);if(a<.06f)*s*=.5f;}if(*m==WOOD){*s*=.80f+.26f*vn2(p.x*18,p.y*1.4f,4);if(fr(p.x/.36f)<.06f)*s*=.6f;}if(*m==LEATH)*s*=.84f+.24f*vn3(mul(p,7),3);if(*m==LIT)*s=.42f+.3f*vn2(p.x*2,p.y*1.4f,4)-.18f*(p.y<2.6f);
-  float g=0;for(int a=-1;a<=1;a+=2){V l=sub(v3(a*8.6f,3.25f,PZ+1.45f),p);float d=len(l);g+=.95f/(1+d*d*.16f)*cl(.3f+.7f*dot(n,mul(l,1/d)),0,1);}if(*m!=LAMP&&*m!=LIT)*s=*s*.95f+g*.62f;}
+  if(*m==CLOTH)*s=*s*(fr(p.z/.66f)<.5f?1.05f:.62f)+(fr(p.z/.66f)<.5f?.16f:.05f);if(*m==RED)*s+=.10f;
+  float g=0;for(int k=0;k<3;k++)for(int a=-1;a<=1;a+=2){V l=sub(v3(a*(HWD+.42f),3.05f,9.9f+3.3f*k),p);float d=len(l);g+=.62f/(1+d*d*.30f)*cl(.35f+.65f*dot(n,mul(l,1/d)),0,1);}if(*m!=LAMP&&*m!=LIT&&*m!=TAIL)*s=*s*.80f+g*.52f;else if(*m==TAIL)*s=.7f;}

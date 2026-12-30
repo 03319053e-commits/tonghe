@@ -1,4 +1,4 @@
-# 十六个梦的开场曲：每首一分钟上下，写进 assets/audio/d-*.mp3。python3 dreams.py [编号或名字 …]，不写就全做
+# 十六个梦的开场曲，加上气密门后面那张唱片：每首一分钟上下，写进 assets/audio/d-*.mp3。python3 dreams.py [编号或名字 …]，不写就全做
 # 音阶、节拍各走各的：世博会是跑了一点音的圆舞曲，双翼 5/4，猫 7/8，亚历山大 10/8，天体仪是 3:4:5:7 四套齿轮
 import sys,os
 _d=os.path.dirname(os.path.abspath(__file__))
@@ -451,7 +451,55 @@ def train():
     T=S.T(103);m.put('nz',0,noise(T,.020,320,.7,3,6,.7,.06));m.put('nz',0,noise(T,.006,2400,.5,3,6,.7,.06));m.sec=T
     return m.master(rt=2.4,damp=.50,size=1.2,revg=.9,dt=q*.75,dfb=.34,dlp=2600,fade=6,lufs=-17,wow=.14,hiss=.0010,warm=1.4)
 
-META=[('expo','世博会',expo),('biplane','双翼',biplane),('cats','猫的夜行',cats),('babel','巴别塔',babel),('ruins','绿地',ruins),('icelake','冰湖',icelake),('fleet','无畏舰',fleet),('elephant','巨象',elephant),('alex','亚历山大',alex),('nave','教堂',nave),('harvest','丰收祭',harvest),('neon','霓虹游行',neon),('whales','雪城的鲸',whales),('orrery','天体仪',orrery),('lanterns','一万盏河灯',lanterns),('train','海上夜车',train)]
+# 门后面 石灯路 ———— 一九四七年的一张舞曲唱片：慢狐步，九十二拍，摇着走。先照着录音室做干净，再灌进唱片、从喇叭里放出来：
+# 只剩中间那一段频率，单声道，转盘每转一圈音高晃一下；电车过去的时候针往回跳了一圈；放到头，针在空槽里转
+def mute(m,dur,vel=.5,att=.05,rel=.14): # 小号加弱音器
+    o=brass(m,dur,vel,att,rel);return [f32((bp(x,1450,1.1)*1.5+bp(x,2600,1.6)*.7+hp(x,300)*.18)) for x in o]
+def first():
+    S=P(92,26,4,.60);m=S.m;q=S.q
+    m.bus('bs',.80,0,.10,0,hpf=50);m.bus('pn',.86,-.1,.16,0,hpf=120);m.bus('br',.42,0,.12,0);m.bus('cl',.62,.1,.22,0);m.bus('vn',.60,-.1,.30,0,hpf=190);m.bus('tp',.52,.1,.24,0);m.bus('st',.30,0,.34,0,hpf=170)
+    C={'F6':('F2','C3','A3 C4 D4 F4'),'D7':('D2','A2','C4 F#4 A4'),'Gm7':('G2','D3','Bb3 D4 F4'),'C7':('C3','G2','Bb3 E4 G4'),'Abo':('Ab2','D3','B3 D4 F4'),'Bb6':('Bb2','F2','Bb3 D4 G4'),'Bbm6':('Bb2','F2','Bb3 Db4 G4'),'F/A':('A2','C3','A3 C4 F4'),'G7':('G2','D3','B3 F4 G4'),'A7':('A2','E3','C#4 G4 A4'),'Dm':('D2','A2','A3 D4 F4')}
+    A='F6 D7 Gm7 C7 F6 Abo Gm7/C7 F6'.split();B='Bb6 Bbm6 F/A D7 G7 G7 Gm7 C7'.split();A2='F6 D7 Gm7 C7 A7 Dm Gm7/C7 F6'.split()
+    MA='0,C5,1 1,D5,.5 1.5,F5,.5 2,A5,1.5 3.5,G5,.5 4,F#5,1.5 5.5,E5,.5 6,D5,1.8 8,G5,1 9,Bb5,.5 9.5,A5,.5 10,G5,1 11,D5,1 12,E5,1.5 13.5,F5,.5 14,G5,1.8 16,F5,1 17,A5,.5 17.5,C6,.5 18,D6,1 19,C6,1 20,B5,.5 21,Ab5,.5 22,F5,1.4 23.5,D5,.5 24,Bb5,1 25,A5,.5 25.5,G5,.5 26,E5,1 27,D5,1 28,F5,2.8'
+    MB='0,D5,1.5 1.5,F5,.5 2,G5,1 3,Bb5,1 4,Db6,1.5 5.5,Bb5,.5 6,G5,1.9 8,A5,1 9,C6,1 10,A5,.5 10.5,G5,.5 11,F5,1 12,F#5,1.5 13.5,A5,.5 14,D6,1.9 16,B5,1 17,A5,.5 17.5,G5,.5 18,F5,1 19,D5,1 20,E5,1 21,F5,.5 21.5,G5,.5 22,B5,1.6 24,Bb5,1 25,D6,.5 25.5,C6,.5 26,Bb5,1 27,A5,1 28,G5,1.5 29.5,E5,.5 30,C5,1.7'
+    MC='0,C5,1 1,D5,.5 1.5,F5,.5 2,A5,1.5 3.5,G5,.5 4,F#5,1.5 5.5,E5,.5 6,D5,1.8 8,G5,1 9,Bb5,.5 9.5,A5,.5 10,G5,1 11,D5,1 12,E5,1.5 13.5,F5,.5 14,G5,1.8 16,C#6,1.5 17.5,B5,.5 18,A5,1 19,G5,1 20,F5,1.5 21.5,A5,.5 22,D6,1.9 24,Bb5,1 25,A5,.5 25.5,G5,.5 26,E5,1 27,G5,1 28,F5,3'
+    def bars(b,L,v=1.,st=0):
+        for i,c in enumerate(L):
+            t=b+i*4;p=c.split('/') if c not in C else [c];p=p*2 if len(p)==1 else p
+            for h,x in enumerate(p):
+                r,f5,vo=C[x];u=t+h*2;S.hit('bs',u,upright(N(r if h==0 or p[0]!=p[1] else f5),q*1.7,.62*v))
+                S.ch('pn',piano,u+1,vo,.34,(.30 if h else .33)*v,.004,bright=1.1);S.hit('br',u,brush(.12*v,.06,3800));S.hit('br',u+1,brush(.34*v,.07,3400));S.hit('br',u+1.5,brush(.10*v,.04,4200))
+                if h: S.ch('pn',piano,u+1.5,vo.split()[-1],.22,.16*v,0)
+            if st: S.ch('st',strings,t-.1,C[p[0]][2],3.9 if p[0]==p[1] else 1.9,.30*v*st,att=.3,rel=.5,nv=5)
+            if st and p[0]!=p[1]: S.ch('st',strings,t+1.9,C[p[1]][2],1.9,.30*v*st,att=.3,rel=.5,nv=5)
+    # 前奏两小节：提琴往下走
+    bars(0,'Bb6 C7'.split(),.8);S.mel('vn',cello,0,'0,A5,1 1,G5,1 2,F5,1 3,E5,1 4,D5,1 5,Db5,1 6,C5,1.8',.50,att=.08,rel=.2,vib=22)
+    b=8;bars(b,A,.92);S.mel('cl',clar,b,MA,.56,leg=.94,vib=10);S.mel('tp',mute,b+28,'1,A5,.4 1.5,C6,.4 2,D6,.5 2.5,C6,.4 3,A5,.8',.42)
+    b=40;bars(b,B,1.,.7);S.mel('vn',cello,b,MB,.60,att=.07,rel=.2,vib=24);[S.mel('tp',mute,b+a,x,.36) for a,x in ((6,'.5,Bb5,.3 1,G5,.4 1.5,E5,.4'),(14,'.5,F#5,.3 1,A5,.4 1.5,C6,.4'),(22,'1,D5,.3 1.5,F5,.4'))]
+    b=72;bars(b,A2,1.,.8);S.mel('tp',mute,b,MC,.50,leg=.92);S.mel('cl',clar,b,[(a,{0:-3,1:-3}.get(int(a)%2,-3)+n if d>.6 else n-4,d) for a,n,d in seqp(MC)],.32,leg=.9)
+    T=S.T(104)
+    for i,n in enumerate(Ns('F5 A5 C6 D6 F6 A6')): S.hit('pn',101.5+i*.25,piano(n,1.2,.30,1.1))
+    m.sec=T+1.;O=m.master(rt=1.0,damp=.5,size=.8,revg=.8,fade=2.,lufs=-16,warm=.6)
+    # 灌片：单声道，两头的频率都没有了，喇叭自己有几个共鸣
+    x=f32((O[0]+O[1])*.5);x=x[:int((T+1.2)*SR)];rev=60/78.;k=int(rev*SR);a=int(S.T(63.5)*SR);h=int(.004*SR) # 针往回跳一圈
+    x=np.concatenate([x[:a],x[a-k:]]);j0=a/SR
+    x=hp(hp(lp(lp(x,3300,.8),3900,.7),230,.8),190,.7);x=peak(peak(peak(x,640,3.5,1.6),1150,3.,2.),2350,4.,1.6);x=np.tanh(x*2.4)/2.0
+    lead_=1.7;tail=4.6;n=int(lead_*SR)+len(x)+int(tail*SR);y=np.zeros(n);y[int(lead_*SR):int(lead_*SR)+len(x)]=x;t=np.arange(n)/SR
+    # 转盘：每圈晃一下
+    d=.0011*np.sin(2*np.pi*t/rev)+.0004*np.sin(2*np.pi*2*t/rev+1);i=np.clip(np.arange(n)+d*SR,0,n-2);y=np.interp(i,np.arange(n),y)
+    # 沙沙声：一直有；每圈同一处有两粒灰；跳针、落针各一声；放到头，空槽里一圈一声
+    c=np.zeros(n);end=lead_+len(x)/SR-.6
+    for p in rg.integers(int(.5*SR),n-400,int(n/SR*11)): c[p:p+60]+=rg.normal(0,1,60)*np.exp(-np.arange(60)/7)*rg.random()**3*.16
+    for u in np.arange(.75,n/SR-.1,rev):
+        for o_,g in ((0,.10),(.21,.05)): p=int((u+o_)*SR);p<n-90 and c.__setitem__(slice(p,p+80),c[p:p+80]+rg.normal(0,1,80)*np.exp(-np.arange(80)/9)*g)
+        if u>end: p=int(u*SR);z=min(1800,n-p);w=np.arange(z)/SR;c[p:p+z]+=.13*np.sin(2*np.pi*120*w)*np.exp(-w/.018)+rg.normal(0,1,z)*np.exp(-w/.004)*.10
+    for u,g in ((.55,.42),(lead_+j0,.34)): p=int(u*SR);w=np.arange(2600)/SR;c[p:p+2600]+=g*(np.sin(2*np.pi*95*w)*np.exp(-w/.022)+rg.normal(0,1,2600)*np.exp(-w/.005)*.6)
+    e=np.clip((t-.5)/.3,0,1);hs_=bp(rg.normal(0,1,n),2100,.5)*.020*e*(1+.35*np.sin(2*np.pi*t/rev));y=f32(y*.62+lp(f32(c),5200)*.8+hs_)
+    # 屋子里：小，木头多
+    R=Mix(n/SR-3.6,6);R.bus('g',1.,-.12,.20,0,lpf=5200);R.put('g',0,[y,np.roll(y,int(.0005*SR))]);R.sec=n/SR-2.2
+    return R.master(rt=.55,damp=.6,size=.55,revg=.9,fade=3.2,lufs=-18,warm=.4,glue=False)
+
+META=[('expo','世博会',expo),('biplane','双翼',biplane),('cats','猫的夜行',cats),('babel','巴别塔',babel),('ruins','绿地',ruins),('icelake','冰湖',icelake),('fleet','无畏舰',fleet),('elephant','巨象',elephant),('alex','亚历山大',alex),('nave','教堂',nave),('harvest','丰收祭',harvest),('neon','霓虹游行',neon),('whales','雪城的鲸',whales),('orrery','天体仪',orrery),('lanterns','一万盏河灯',lanterns),('train','海上夜车',train),('first','石灯路',first)]
 if __name__=='__main__':
     import time
     W=sys.argv[1:]

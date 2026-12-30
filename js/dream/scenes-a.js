@@ -21,8 +21,9 @@ export const A=[
   {const g=D.g,x=D.X(-279,1),y=round(322-D.top);for(const [r,c]of[[14,'#0e1214'],[13,'#a88848'],[11,'#d8cda8']]){g.fillStyle=c;for(let j=-r;j<=r;j++){const w=floor(Math.sqrt(r*r+r*.8-j*j));g.fillRect(x-w,y+j,w*2+1,1)}}g.fillStyle='#3a342a';for(let i=0;i<12;i++){const a=i/12*TAU;g.fillRect(x+round(sin(a)*9),y-round(cos(a)*9),i%3?1:2,i%3?1:2)}g.fillRect(x,y,1,1)}
   D.folk();D.edge()}},
 
-{id:'biplane',no:2,kc:612,name:'双翼',cap:'飞机把天空一层一层地叠起来，没有一架要去哪里',bits:['planem','planes'],bg:'#8a9088',air:{wind:11},
- at:{shen:[-210,1],eino:[-140,1],lu:[-28,1],lin:[34,-1],qin:[118,-1],vera:[206,-1],cat:[-74,1,2]},light:{lo:'#5c6a70',hi:'#d0b490',rim:'#ffe4b4',rk:.5,side:1},
+{id:'biplane',no:2,kc:612,name:'双翼',cap:'隔着舷窗看出去，飞机把天空一层一层地叠起来',bits:['planem','planes'],bg:'#8a9088',air:{wind:11},
+ // 一行人在飞艇的驾驶舱里，站成一排，隔着舷窗往外看
+ half:780,max:360,at:{shen:[-196,1],eino:[-124,1],lu:[-56,1],lin:[8,1],qin:[128,-1],vera:[196,1],cat:[-88,1,3]},light:{lo:'#3e4a4e',hi:'#a08c70',rim:'#ffe0a8',rk:.62,side:1},
  init(D){const R=D.R,W=D.m.w=[],F=[];
   // 十层远的、七层中等的、三队近的，各有各的方向
   for(let i=0;i<10;i++)F.push([.045+.003*i,'planes',44+i*23+R()*8,8+R()*6,9+(R()*8|0)]);for(let i=0;i<7;i++)F.push([.115+.011*i,'planem',62+i*29+R()*8,17+R()*11,5+(R()*4|0)]);F.push([.34,'plane',150,44,3],[.30,'plane',226,38,3],[.32,'plane',66,41,5]);
@@ -33,22 +34,32 @@ export const A=[
    D.spr(w.n,abs(b)>.82&&w.n!=='planes'?(b>0?8:9):w.f+(b>.4?1:0),x,y,w.p,{flip:w.d<0})}},
  draw(D){const t=D.t,W=D.m.w;D.lay('sky');for(const w of W)if(w.p<.1)this.wing(D,w);D.lay('sea');for(const w of W)if(w.p>.1&&w.p<.2)this.wing(D,w);
   D.spr('ship',0,((t*3.2+820)%1500)-620,166+sin(t*.12)*5,.11);D.lay('bank');for(const w of W)if(w.p>.2)this.wing(D,w);
-  D.glow(250,236,.03,96,'#ffd890',.28,1.8);D.lay('stage');D.folk();D.dust('w',{n:26,c:'#fff4dc',a:.35,vx:-90,vy:3,y0:130,y1:470,p:1.1,sway:0,span:1100,tw:0});D.edge()}},
+  D.glow(250,236,.03,96,'#ffd890',.28,1.8);
+  // 舱里：玻璃上两道斜斜的反光，太阳从每一格窗里斜着照进来
+  for(let i=-4;i<5;i++){const x=i*124.4;if(abs(x-D.cam)>D.W/2+70)continue;const e=abs((D.cam-x)*.35)%60-20;D.shaft([[x-40+e,176],[x-28+e,176],[x-62+e*.4,300],[x-74+e*.4,300]].map(([a,b])=>[cl(a,x-50,x+50),b]),1,'#fff0d0',.07);D.shaft([[x-20+e,176],[x-16+e,176],[x-50+e*.4,300],[x-54+e*.4,300]].map(([a,b])=>[cl(a,x-50,x+50),b]),1,'#fff0d0',.06)}
+  D.bob=sin(t*.5)*1.1;const by=round(D.bob);D.lay('stage',{dy:by});
+  for(let i=-4;i<5;i++){const x=i*124.4;D.shaft([[x-50,204],[x+50,204],[x-96,498],[x-206,498]],1,'#f0c888',.035+.012*sin(t*.21+i))}
+  // 舵轮没有人扶，自己慢慢地转
+  const a=(sin(t*.23)*.9+sin(t*.41+1)*.5)*3.2,k=floor(((a%1)+1)%1*6);D.spr('helm',k,68,390+by,1);for(const s of[-1,1])D.glow(s*261,52+by,1,30,'#ffc878',.34,1.6);
+  D.folk();D.dust('w',{n:34,c:'#ffeccc',a:.5,vx:2,vy:-1.2,y0:180,y1:470,p:1,sway:5,span:1100});D.edge()}},
 
-{id:'cats',no:3,kc:648,name:'猫的夜行',cap:'全世界的猫排成一队，走得很整齐',bg:'#0a1218',air:{wind:1},
- at:{lin:[-150,1],vera:[-84,1],eino:[-18,1],lu:[64,-1],qin:[158,-1],shen:[224,-1],cat:[22,1,3]},light:{lo:'#3e5054',hi:'#90a090',rim:'#e4ecc4',rk:.5,side:1},
- road:x=>292-620*((4.7+.85*sin(x*.05484*.085+.6)+.42*sin(x*.05484*.21+2))+.5-9)/34,
- init(D){const R=D.R,q=(n,s)=>Array.from({length:n},(_,i)=>({o:i*s+R()*s*.34,c:R()*8|0,f:R()*12,k:.92+R()*.16}));D.m.a=q(34,46);D.m.b=q(17,82);D.m.g=[{o:0,c:0,f:0},{o:520,c:2,f:5},{o:1010,c:4,f:9}];D.m.w=D.bright('roofs',(r,g,b)=>r>182&&g>132&&r>b+88,40);D.m.st={i:-1,t:0,n:9}},
- draw(D){const t=D.t,M=D.m,go=v=>((v%1564)+1564)%1564-782;D.lay('sky');
-  // 最远的比楼还高，慢慢走过月亮前面
-  for(const q of M.g){const x=782-((t*11+q.o)%1564);D.spr('g'+q.c,floor(t*4.4+q.f),x,330,.05)}
-  D.lay('far');D.lay('roofs');for(const q of M.a){const x=go(q.o-t*13);D.spr('c'+q.c,floor(t*9+q.f),x,this.road(x)+1,.30)}
-  D.flick(M.w.slice(0,18),.30,8,'#d89a50',.22,.4);
-  D.lay('stage');
-  // 女儿墙上的一队；偶尔有一只停下来看人，后面的都等着
-  const S=M.st;S.n-=D.dt;if(S.n<0&&S.i<0){let b=-1,d=1e9;M.b.forEach((q,i)=>{const x=((q.o-(M.u||0)*17)%1394+1394)%1394-697,e=abs(x-D.cam-20);if(e<d){d=e;b=i}});if(d<60){S.i=b;S.t=5.5}else S.n=1}if(S.i>=0){S.t-=D.dt;if(S.t<0){S.i=-1;S.n=16+D.R()*16}}else M.u=(M.u||0)+D.dt;
-  M.b.forEach((q,i)=>{const x=((q.o-(M.u||0)*17)%1394+1394)%1394-697;if(i===S.i)D.spr('s'+q.c,0,x,400,1);else if(S.i>=0)D.spr('c'+q.c,q.f,x,400,1);else D.spr('c'+q.c,floor((M.u||0)*9+q.f),x,400,1)});
-  D.folk();D.dust('f',{n:18,c:'#e4ecc0',a:.5,y0:250,y1:440,vx:1.5,vy:-1.5,p:.6});D.edge()}},
+{id:'cats',no:3,half:780,max:330,kc:648,name:'猫的夜行',cap:'全世界的猫排成一队，走得很整齐',bg:'#0a1218',air:{wind:1},
+ at:{lin:[-150,1],vera:[-84,1],eino:[-18,1],lu:[64,1],qin:[158,1],shen:[224,-1],cat:[22,1,3]},light:{lo:'#3e5054',hi:'#90a090',rim:'#e4ecc4',rk:.5,side:1},
+ // 一条路，从近处的女儿墙一直到山顶。路上每一点在画面哪儿、有多远，都是跟底图一起算出来的
+ init(D){const M=D.m,J=D.L.$,[a,d,e]=J.step,Q=J.road,n=Q.length/5,R=D.R;M.w=D.bright('all',(r,g,b,x,y)=>r>200&&g>132&&r>b+80&&y<396,150);M.u=0;M.st={i:-1,t:0,n:9};M.n=n;M.len=a+(n-1-a/d)*e;
+  M.at=s=>{const f=s<a?s/d:a/d+(s-a)/e,i=min(n-2,max(0,floor(f))),u=min(1,f-i),k=i*5,l=k+5;return[lerp(Q[k],Q[l],u)/2,lerp(Q[k+1],Q[l+1],u)/2,lerp(Q[k+2],Q[l+2],u)/10,Q[u<.5?k+3:l+3]*3,Q[k+4]&Q[l+4]]};
+  const c=round(M.len/2.05);M.gap=M.len/c;M.c=Array.from({length:c},(_,i)=>({o:(i+R()*.34)*M.gap,c:R()*8|0,f:R()*8,k:.92+R()*.16}))},
+ // 一只猫：z 是离镜头多远，大小由它定；远到只剩几格的，画两笔和一点灯
+ one(D,q,s,step){const M=D.m,[X,Y,z,h,v]=M.at(s);if(!v)return;const x=D.M(X,1);if(x<-40||x>D.W+40)return;const F=333.6/z,g=D.g,y=round(Y-D.top);const right=h<90,t=right?h:180-h;
+  if(F>5){const S=M.sz??=[0,1,2,3,4,5].map(i=>D.L['w'+i].f);let n=0;while(n<5&&abs(S[n+1]-F)<abs(S[n]-F))n++;const e=t<17?0:t<46?1:t<75?2:3,k=round(F/S[n]*q.k*16)/16,l=D.L['w'+n];D.spr('w'+n,q.c*32+e*8+(step&7),X,Y+(F>12?1:.6),1,{flip:right,k});
+   const w=(right?-1:1)*.86*cos((t-6)*PI/180)*F;D.glow(X+w,Y-1.38*F,1,max(4,round(F*.62)),'#ffc870',.42+.08*sin(D.t*5+q.f*3),1.5);return}
+  const L=max(1,round(1.25*F*max(.45,cos(t*PI/180)))),H=max(1,round(.5*F)),b=right?1:-1,T=max(1,round(F*1.2));g.fillStyle=['#5c645c','#7a5c40','#1c2426','#8a8a7c','#7c7668','#7a7060','#2c3436','#566468'][q.c];g.fillRect(x-(L>>1),y-H-(F>2.6?1:0),L,H);if(F>2.6){g.fillRect(x-(L>>1),y-1,1,1);g.fillRect(x+(L>>1)-1,y-1,1,1)}if(F>1.6)g.fillRect(x+(b>0?-(L>>1):(L>>1)-1),y-T,1,T-H+1);
+  const a=.72+.28*sin(D.t*(3+q.k)+q.f*5);g.globalAlpha=min(1,a*(F>1?1:.8));g.fillStyle='#ffd48a';g.fillRect(x+(b>0?-(L>>1):(L>>1)-1),y-T-1,1,1);g.globalAlpha=1;if(F>2.2)D.glow(X-b*(L>>1),Y-T,1,4,'#ffb860',.4*a,1.5)},
+ draw(D){const t=D.t,M=D.m,S=M.st;D.lay('all');D.twinkle(M.w.slice(40),1,'#ffe0a0',.06);D.flick(M.w.slice(0,16),1,7,'#d89a50',.26,.4);
+  // 全队同一个步子；偶尔有一只停下来看人，后面的、前面的都等着
+  S.n-=D.dt;if(S.n<0&&S.i<0){let b=-1,d=1e9;M.c.forEach((q,i)=>{const s=(q.o+M.u)%M.len;if(s>32)return;const x=M.at(s)[0],e=abs(x-D.cam+20)+(x<-300&&x>-470||x>270?99:0);if(e<d){d=e;b=i}});if(d<70){S.i=b;S.t=5.5}else S.n=1}if(S.i>=0){S.t-=D.dt;if(S.t<0){S.i=-1;S.n=16+D.R()*16}}else M.u+=D.dt*.40;
+  const st=M.u*3.9;for(let i=M.c.length-1;i>=0;i--){const q=M.c[i];q.s=(q.o+M.u)%M.len}const o=M.c.map((q,i)=>i).sort((a,b)=>M.c[b].s-M.c[a].s);for(const i of o){const q=M.c[i];if(i===S.i){const [X,Y]=M.at(q.s);D.spr('s',q.c*2,X,Y+1,1,{flip:1});continue}this.one(D,q,q.s,floor(st+q.f))}
+  D.lay('front');D.folk();D.dust('f',{n:18,c:'#e4ecc0',a:.5,y0:250,y1:440,vx:1.5,vy:-1.5,p:.9});D.edge()}},
 
 {id:'babel',no:4,kc:693,name:'巴别塔',cap:'塔还没有完工，所有的人都听得懂所有的人',bg:'#8f8260',air:{wind:5},
  at:{qin:[-222,1],lu:[-120,1],vera:[-44,1],lin:[24,-1],eino:[116,-1],shen:[204,-1],cat:[70,-1,2]},light:{lo:'#6a6450',hi:'#d2ba88',rim:'#ffe8b0',rk:.45,side:-1},

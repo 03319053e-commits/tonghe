@@ -32,4 +32,6 @@ export const WEAR={
  lu:['白短袖，背带，红领巾，风镜','学员上衣，斜挎带，红领巾','翻毛皮夹克，长围巾，风镜','连帽厚大衣，长围巾，手套'],
  cat:['铃铛项圈','铃铛项圈','铃铛项圈','薇拉织的围巾']};
 export const BY=Object.fromEntries(CAST.map(p=>[p.id,p]));
+// 第一站的两位（气密门后面），不进名册
+BY.qy={id:'qy',name:'秦守一',call:'秦守一',role:'见习观测员',c:'#465a64',v:132};BY.vy={id:'vy',name:'薇拉',call:'薇拉',role:'报务员',c:'#7a2a2d',v:236};
 export const doing=(p,h)=>{let s=p.day[0][1];for(const [a,t] of p.day)if(h>=a)s=t;return s};

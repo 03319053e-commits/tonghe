@@ -33,7 +33,7 @@ export class Folk{
   lips(o,bl){const t=this.sc.time;if(o.talk===1){const i=F(t*7.3)%3;return o.mood?(i?'k':'j'):i===0?'u':i===1?'t':'n'}return o.mood&&o.talk?'j':bl?'b':'n'}
   opX(o){return this.sc.at(POP)+R(o.off+o.at/PC*POP)}
   // —— 坐着的四个人 ——
-  op(ctx,o){const S=this.sc,l=this.L[o.id],x=this.opX(o),y=YO-S.top;if(x<-64||x>S.V+64)return;const st=R(o.p),t=S.time,br=Math.sin(t*1.3+o.at)>.4?1:0,U=S.pulse,bl=o.bl<0,left=o.sd<0;
+  op(ctx,o){const S=this.sc,l=this.L[o.id],x=this.opX(o),y=YO-S.top;if(x<-64||x>S.V+64)return;if(o.id==='qin'&&S.door?.g){const q=this.L['q'+(S.wearing??1)];if(q){this.shadow(ctx,x,y,15);this.put(ctx,q,'c0',x,y,o.dir<0);this.put(ctx,q,'+c0',x,y,o.dir<0)}return}const st=R(o.p),t=S.time,br=Math.sin(t*1.3+o.at)>.4?1:0,U=S.pulse,bl=o.bl<0,left=o.sd<0;
     const beat=U.on?U.nod(o.id):o.id==='lin'&&S.playing&&!o.look&&Math.sin(t*3.6)>.55?1:0;this.shadow(ctx,x,y,17);
     if(st===0){const fb=o.dir<0;let h='hw',fh=fb; // 手伸向哪边，就不往那边扭头，免得手挡着脸
       if(o.look&&!(o.arm&&o.look===(o.arm===2?o.dir:-o.dir))){h='h9'+(bl?'b':'n');fh=o.look<0}else if(o.id==='lin'&&(U.on||S.playing))h=beat?(o.k&1?'hw-':'hw+'):'hw';this.doll(ctx,l,x,y,o.arm?'u'+(o.arm-1):'w'+br,h,{fb,fh,dy:beat})}
@@ -57,7 +57,7 @@ export class Folk{
     if(w.pose==='c'){const s=t%5.6<3.2;this.doll(ctx,l,x,y,s?'c'+(F(t*5)&1):'c0',s?(bl?'hdb':'hdn'):bl?'h0b':'h0n',{dy,fb:f});return}
     this.doll(ctx,l,x,y,'s'+br,bl?'h0b':'h0n',{dy,fb:f});if(w.em)this.em.push([w.em,x+(f?-19:19),y-l.fr.hfn[5]+(w.em==='sweat'?14:8),w.eu])}
   // —— 埃诺：沿着窗子走，停下来看外面 ——
-  patrol(ctx,on=0){const S=this.sc,p=this.pt,l=this.L.eino,x=S.mx(p.x,1.05),y=YE-S.top,t=S.time,f=p.dir<0,bl=p.bl<0,br=F(t*.6)%2;if(x<-30||x>S.V+30)return;if(on)this.shadow(ctx,R(x),y-1,13);
+  patrol(ctx,on=0){this.sc.door?.man(ctx,on);const S=this.sc,p=this.pt,l=this.L.eino,x=S.mx(p.x,1.05),y=YE-S.top,t=S.time,f=p.dir<0,bl=p.bl<0,br=F(t*.6)%2;if(x<-30||x>S.V+30)return;if(on)this.shadow(ctx,R(x),y-1,13);
     if(p.turn>0){this.doll(ctx,l,x,y,'t0','h9',{fb:f});return}if(p.talk){this.doll(ctx,l,x,y,'f'+br,'hf'+this.lips(p,bl),{fb:f});return}
     if(p.st==='walk')this.doll(ctx,l,x,y,'w'+(F(p.f)&7),bl?'hsb':'hsn',{fb:f});else{this.doll(ctx,l,x,y,'b'+br,'hb');this.emote(ctx,'dots',x+13,y-l.fr.hb[5]+4,p.eu-1.4,2)}}
   // —— 窗边的老收音机：平时指示管半睁着，离整点、半点越近越亮 ——
@@ -86,7 +86,7 @@ export class Folk{
   walkTo(sx){const S=this.sc,w=this.wk;if(this.meal.job)return;w.to=cl(sx-S.V/2+S.camW*PW,-1310,1310);if(w.st!=='walk'){w.st='walk';w.turn=.09}}
   walkStop(){const w=this.wk;if(this.meal.job)return;if(w.st==='walk'){w.st='stand';w.turn=.09;w.pose='s';w.box=false}w.t=Math.max(w.t,4)}
   // 某个人在画面里的位置：头顶、半宽、身高
-  person(id){const S=this.sc,o=this.ops.find(o=>o.id===id),f=x=>x+S.tf/(S.q||1),B=(x,y,l,h,w)=>{const u=l.fr[h][5];return{x:f(x),y:y-u-S.top,w,h:u}};
+  person(id){const S=this.sc,g=id==='qin'&&S.door?.person();if(g)return g;const o=this.ops.find(o=>o.id===id),f=x=>x+S.tf/(S.q||1),B=(x,y,l,h,w)=>{const u=l.fr[h][5];return{x:f(x),y:y-u-S.top,w,h:u}};
     if(o){const p=B(this.opX(o),YO,this.L[id],'h3n',20);p.h-=26;return p}if(id==='eino')return B(S.mx(this.pt.x,1.05),YE,this.L.eino,'hfn',12);if(id==='lu')return B(S.mx(this.wk.x,PW),YL,this.L.lu,'hfn',17);
     if(id==='cat')return B(S.sx(this.kitty.x,PC),R(this.kitty.y)+1,this.L.cat,'u0',15);return null}
   // —— 每帧：各忙各的 ——
