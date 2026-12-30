@@ -6,7 +6,7 @@ const warm=(r,g,b)=>r>225&&g>190&&b>110&&r>b+18;
 export const A=[
 {id:'expo',no:1,kc:571,name:'世博会',cap:'一八九几年的夜里，所有的灯第一次一齐亮',bits:['wheel','wstand'],bg:'#0a1218',air:{wind:2},
  at:{qin:[-196,1],vera:[-128,1],lin:[-34,1],lu:[36,-1],shen:[150,-1],eino:[232,-1],cat:[86,-1,2]},light:{lo:'#4a5a62',hi:'#b0a488',rim:'#ffdc9a',rk:.42},
- init(D){D.m.fw=[];D.m.nf=2.5;D.m.b1=D.bright('palace',warm,120);D.m.b0=D.bright('far',warm,60);D.m.ppl=Array.from({length:44},(_,i)=>({x:(D.R()-.5)*620,y:293+D.R()*7,k:[0,1,2,0][D.R()*4|0],v:(D.R()<.5?-1:1)*(3+D.R()*4),s:1,f:D.R()*6,p:.24,c:[['#20272c','#8c8672','#b89a7c'],['#3a2a2c','#b0a890','#c0a080'],['#1c2a2c','#7a3034','#b89a7c'],['#2c2a22','#8a9a8c','#c0a080']][i&3]}))},
+ init(D){D.m.fw=[];D.m.nf=2.5;D.m.b1=D.bright('palace',warm,120);D.m.b0=D.bright('far',(r,g,b)=>r>205&&g>184&&r>b+44,60);D.m.ppl=Array.from({length:44},(_,i)=>({x:(D.R()-.5)*620,y:293+D.R()*7,k:[0,1,2,0][D.R()*4|0],v:(D.R()<.5?-1:1)*(3+D.R()*4),s:1,f:D.R()*6,p:.24,c:[['#20272c','#8c8672','#b89a7c'],['#3a2a2c','#b0a890','#c0a080'],['#1c2a2c','#7a3034','#b89a7c'],['#2c2a22','#8a9a8c','#c0a080']][i&3]}))},
  fire(D){const M=D.m,g=D.g;M.nf-=D.dt;if(M.nf<0){M.nf=2.6+D.R()*4.6;const c=[['#ffd890','#c8803a'],['#e8a080','#8c3434'],['#b8dcc0','#4a7a6a'],['#f0e8d0','#8a8a78']][D.R()*4|0],n=26+(D.R()*22|0);M.fw.push({x:-250+D.R()*500,y:150+D.R()*70,t:-1.1,c,n,r:20+D.R()*22,s:D.R()*6})}
   for(const f of M.fw){f.t+=D.dt;if(f.t<0){const u=1+f.t/1.1;D.dot('#ffe8b8',f.x,lerp(292,f.y,1-(1-u)*(1-u)),.05,1,2);continue}const u=f.t/2.6;if(u<.12)D.glow(f.x,f.y,.05,round(26+f.r),f.c[0],.5*(1-u/.12));const e=1-Math.pow(1-min(1,u*1.3),3);for(let i=0;i<f.n;i++){const a=i/f.n*TAU+f.s,k=.45+.55*((i*37)%11)/10,x=f.x+cos(a)*f.r*e*k,y=f.y+sin(a)*f.r*e*k*.92+u*u*20;if(u>.55&&((i+floor(D.t*14))&1))continue;D.dot(u<.35?'#fff4d8':u<.7?f.c[0]:f.c[1],x,y,.05);if(u<.5){g.globalAlpha=.5;D.dot(f.c[1],lerp(f.x,x,.86),lerp(f.y,y,.86),.05);g.globalAlpha=1}}}M.fw=M.fw.filter(f=>f.t<2.6)},
  draw(D){const M=D.m,t=D.t;D.lay('sky');for(const [x,a,b,s]of[[-190,-.3,.42,.13],[205,.25,.46,.11],[60,.0,.5,.08]])D.beam(x,276,.07,a+sin(t*s*2+x)*b,.05,300,'#a8bcae',.10);this.fire(D);D.lay('far');
@@ -38,7 +38,7 @@ export const A=[
 {id:'cats',no:3,kc:648,name:'猫的夜行',cap:'全世界的猫排成一队，走得很整齐',bg:'#0a1218',air:{wind:1},
  at:{lin:[-150,1],vera:[-84,1],eino:[-18,1],lu:[64,-1],qin:[158,-1],shen:[224,-1],cat:[22,1,3]},light:{lo:'#3e5054',hi:'#90a090',rim:'#e4ecc4',rk:.5,side:1},
  road:x=>292-620*((4.7+.85*sin(x*.05484*.085+.6)+.42*sin(x*.05484*.21+2))+.5-9)/34,
- init(D){const R=D.R,q=(n,s)=>Array.from({length:n},(_,i)=>({o:i*s+R()*s*.34,c:R()*8|0,f:R()*12,k:.92+R()*.16}));D.m.a=q(34,46);D.m.b=q(17,82);D.m.g=[{o:0,c:0,f:0},{o:520,c:2,f:5},{o:1010,c:4,f:9}];D.m.w=D.bright('roofs',warm,40);D.m.st={i:-1,t:0,n:9}},
+ init(D){const R=D.R,q=(n,s)=>Array.from({length:n},(_,i)=>({o:i*s+R()*s*.34,c:R()*8|0,f:R()*12,k:.92+R()*.16}));D.m.a=q(34,46);D.m.b=q(17,82);D.m.g=[{o:0,c:0,f:0},{o:520,c:2,f:5},{o:1010,c:4,f:9}];D.m.w=D.bright('roofs',(r,g,b)=>r>182&&g>132&&r>b+88,40);D.m.st={i:-1,t:0,n:9}},
  draw(D){const t=D.t,M=D.m,go=v=>((v%1564)+1564)%1564-782;D.lay('sky');
   // 最远的比楼还高，慢慢走过月亮前面
   for(const q of M.g){const x=782-((t*11+q.o)%1564);D.spr('g'+q.c,floor(t*4.4+q.f),x,330,.05)}

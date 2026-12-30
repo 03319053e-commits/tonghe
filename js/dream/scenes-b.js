@@ -7,7 +7,7 @@ function glyph(R){const G=Array.from({length:7},()=>Array(7).fill(0)),h=(y,a,b)=
 export const B=[
 {id:'alex',no:9,kc:955,name:'亚历山大',cap:'书还都在架子上，太阳先不忙着下山',bg:'#d8a070',air:{wind:4},
  at:{shen:[-196,1],qin:[-120,1],vera:[-40,1],lin:[32,-1],lu:[112,-1],eino:[196,-1],cat:[74,1,2]},light:{lo:'#6a6864',hi:'#d4a884',rim:'#ffdca4',rk:.5,side:-1},
- init(D){D.m.w=D.bright('city',warm,60);D.m.s=Array.from({length:9},(_,i)=>({x:-430+i*104+D.R()*40,y:298+D.R()*15,v:(i%3?1:-1)*(.8+D.R()),c:i%2?'#b84a3c':'#e8dcb8',f:D.R()*6}));D.m.l=D.bright('stage',(r,g,b,x,y)=>r>235&&g>170&&b<190&&y>380,14)},
+ init(D){D.m.w=D.bright('city',(r,g,b)=>r>226&&g>160&&b<112,60);D.m.s=Array.from({length:9},(_,i)=>({x:-430+i*104+D.R()*40,y:298+D.R()*15,v:(i%3?1:-1)*(.8+D.R()),c:i%2?'#b84a3c':'#e8dcb8',f:D.R()*6}));D.m.l=D.bright('stage',(r,g,b,x,y)=>r>232&&g>186&&b<170&&y>380,14)},
  draw(D){const t=D.t,g=D.g,M=D.m;D.lay('sky');D.flock('a',{n:9,p:.05,y:196,v:7,c:'#5a4a40',gap:8});D.mirror(293,362,{a:.86,tint:'#a87a58',amp:.5});
   for(let i=0;i<46;i++){const y=295+((i*37)%50),x=((i*97.3+t*(2+i%5))%900)-450,w=2+((i*7)%6);g.globalAlpha=.35+.3*sin(t*1.4+i);D.dot(i%3?'#ffe4b0':'#7a5a4c',x,y,.08,w,1)}g.globalAlpha=1;
   D.lay('harbor');for(const s of M.s){const x=((s.x+s.v*t+480)%960+960)%960-480,y=s.y+sin(t*.8+s.f)*.6,k=s.y>306?1.5:1;D.dot('#3a2a24',x-5*k,y,.11,round(10*k),2);D.dot('#3a2a24',x,y-9*k,.11,1,round(9*k));for(let j=0;j<6*k;j++)D.dot(s.c,x-round((1+j*.62)),y-round(8*k)+j,.11,round(2+j*1.2),1)}
@@ -18,7 +18,7 @@ export const B=[
 
 {id:'nave',no:10,max:330,kc:1003,name:'教堂',cap:'石头很重，往上长的时候看不出来',bits:['monk0','monk1','monk2'],bg:'#0a0e0e',air:{wind:0},
  at:{vera:[-46,1],eino:[34,-1],lin:[-108,1],qin:[106,-1],shen:[-330,1],lu:[326,-1],cat:[2,1,4]},light:{lo:'#4c4a3c',hi:'#a89a74',rim:'#ffd890',rk:.4},
- init(D){D.m.p=[];for(let i=0;i<14;i++)D.m.p.push({z:17+i*3.1,s:i&1?1:-1,f:D.R()*6});D.m.f=D.bright('stage',(r,g,b,x,y)=>r>240&&g>190&&b<215&&y<430,80);D.m.n=D.bright('near',(r,g,b)=>r>245&&g>215&&b>140,60);D.m.g=D.bright('mid',(r,g,b)=>r>245&&g>215&&b>140,60)},
+ init(D){D.m.p=[];for(let i=0;i<14;i++)D.m.p.push({z:17+i*3.1,s:i&1?1:-1,f:D.R()*6});D.m.f=D.bright('stage',(r,g,b,x,y)=>r>240&&g>190&&b<215&&y<430,80);D.m.n=D.bright('near',(r,g,b)=>r>245&&g>215&&b>140,60);D.m.g=D.bright('mid',(r,g,b)=>r>230&&g>190&&b<150,60)},
  monk(D,q){const Y=HZ+470*3.435/q.z,h=470*1.75/q.z,n=h>42?0:h>25?1:2,k=h/[52,31,19][n];D.spr('monk'+n,floor(D.t*1.1+q.f)&1,q.s*1.25*470/q.z,Y,pr(Y),{k:round(k*8)/8});D.glow(q.s*1.25*470/q.z+h*.17,Y-h*.80,pr(Y),max(5,round(h*.34)),'#ffc870',.55,1.5)},
  draw(D){const t=D.t,M=D.m;D.lay('apse');D.glow(0,205,.10,70,'#c8b480',.20+.03*sin(t*.4),1.8);D.lay('mid');for(const q of M.p){q.z+=D.dt*.42;if(q.z>60)q.z=17}const P=[...M.p].sort((a,b)=>b.z-a.z);for(const q of P)if(q.z>=24)this.monk(D,q);D.flick(M.g.slice(0,24),.26,8,'#e8a850',.4);
   D.lay('near');for(const q of P)if(q.z<24)this.monk(D,q);
@@ -62,7 +62,7 @@ export const B=[
 
 {id:'whales',no:13,kc:1206,name:'雪城的鲸',cap:'雪往上飘，鲸从云里下来看我们',bg:'#2c4048',air:{wind:6},
  at:{lin:[-34,1],eino:[42,-1],qin:[-118,1],vera:[128,-1],lu:[-204,1],shen:[212,-1],cat:[2,1,2]},light:{lo:'#46585e',hi:'#a4aca0',rim:'#e4ece0',rk:.42},
- init(D){D.m.s=Array.from({length:260},()=>[D.R(),D.R(),D.R(),D.R()*6]);D.m.w=D.bright('city',warm,90)},
+ init(D){D.m.s=Array.from({length:260},()=>[D.R(),D.R(),D.R(),D.R()*6]);D.m.w=D.bright('city',(r,g,b)=>r>206&&g>164&&b<134,90)},
  snow(D,a,b,p,z){const g=D.g;g.fillStyle='#e4ece8';for(let i=a;i<b;i++){const [u,v,w,f]=D.m.s[i],h=D.H+20,y=((v-D.t*(.022+.02*w)*(p+.4))%1+1)%1*h-10,x=((u+D.t*.008*p-D.cam/800*p)%1+1)%1*(D.W+20)-10+sin(D.t*.8+f)*4*p;g.globalAlpha=.35+.5*w;const k=z>1&&w>.5?2:1;g.fillRect(D.S.rq(x),D.S.rq(y),k,k)}g.globalAlpha=1},
  draw(D){const t=D.t,M=D.m,n=D.L.big.n,go=(o,v,w)=>w/2-((t*v+o)%w+w)%w;D.lay('sky');for(const [o,y,v,f]of[[120,150,5,0],[620,196,4,5]])D.spr('mid',floor(t*1.5+f)%n,go(o,v,1000),y+sin(t*.25+f)*8,.07,{a:.8});D.lay('far');D.spr('mid',floor(t*1.7+3)%n,go(420,7,1100),212+sin(t*.3)*9,.14);this.snow(D,0,80,.3,1);
   D.lay('city');D.twinkle(M.w,.24,'#ffe8b8',.06);D.flick(M.w.slice(0,20),.24,7,'#d8a060',.22,.3);{const x=go(240,10.5,1300);D.spr('big',floor(t*1.45)%n,x,196+sin(t*.22)*14,.42);D.spr('mid',floor(t*2.1+2)%n,x+150,262+sin(t*.31+1)*10,.40)}
