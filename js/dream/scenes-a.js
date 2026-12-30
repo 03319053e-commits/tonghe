@@ -23,13 +23,16 @@ export const A=[
 
 {id:'biplane',no:2,kc:612,name:'双翼',cap:'飞机把天空一层一层地叠起来，没有一架要去哪里',bits:['planem','planes'],bg:'#8a9088',air:{wind:11},
  at:{shen:[-210,1],eino:[-140,1],lu:[-28,1],lin:[34,-1],qin:[118,-1],vera:[206,-1],cat:[-74,1,2]},light:{lo:'#5c6a70',hi:'#d0b490',rim:'#ffe4b4',rk:.5,side:1},
- init(D){const R=D.R,W=D.m.w=[];const F=[[.05,'planes',150,14,9],[.06,'planes',206,11,7],[.05,'planes',118,12,11],[.12,'planem',170,22,7],[.14,'planem',118,26,6],[.13,'planem',222,20,5],[.34,'plane',150,44,3],[.30,'plane',226,38,3]];F.forEach(([p,n,y,v,k],i)=>{const a=[];for(let j=0;j<k;j++){const s=j&1?1:-1,q=Math.ceil(j/2);a.push([q*(n==='plane'?64:n==='planem'?34:19)*(1+.1*R()),s*q*(n==='plane'?22:n==='planem'?13:7)*(.7+.5*R()),R()*6])}W.push({p,n,y,v,a,o:R()*900,f:[0,1,2,0,1,2,1,0][i],d:i%3===2?-1:1,span:n==='plane'?1500:n==='planem'?1000:820})})},
+ init(D){const R=D.R,W=D.m.w=[],F=[];
+  // 十层远的、七层中等的、三队近的，各有各的方向
+  for(let i=0;i<10;i++)F.push([.045+.003*i,'planes',44+i*23+R()*8,8+R()*6,9+(R()*8|0)]);for(let i=0;i<7;i++)F.push([.115+.011*i,'planem',62+i*29+R()*8,17+R()*11,5+(R()*4|0)]);F.push([.34,'plane',150,44,3],[.30,'plane',226,38,3],[.32,'plane',66,41,5]);
+  F.forEach(([p,n,y,v,k],i)=>{const a=[],q0=R()<.35;for(let j=0;j<k;j++){const s=j&1?1:-1,q=Math.ceil(j/2),e=n==='plane'?[64,22]:n==='planem'?[34,13]:[19,7];a.push(q0&&n!=='plane'?[(j-k/2)*e[0]*.9,j*e[1]*.34*(1+.2*R()),R()*6]:[q*e[0]*(1+.1*R()),s*q*e[1]*(.7+.5*R()),R()*6])}W.push({p,n,y,v,a,o:R()*3000,f:[0,1,2,0,1,2,1,0][i%8],d:R()<.42?-1:1,span:n==='plane'?1500:n==='planem'?1040:860})})},
  wing(D,w){const t=D.t,u=((t*w.v+w.o)%w.span)-w.span/2;for(const [dx,dy,f]of w.a){const x=-w.d*(u-dx),y=w.y+dy+sin(t*.6+f)*2.4+sin(t*.17+w.o)*10,b=sin(t*.5+f+w.o);
    // 影子落在云上，却朝着太阳那一边
    if(w.p<.2){const g=D.g;g.globalAlpha=.30;const s=w.n==='planes'?3:6;D.dot('#39474a',x+60,300+(w.y-110)*.16,w.p,s*2,1);D.dot('#39474a',x+60+s*.5,299+(w.y-110)*.16,w.p,s,3);g.globalAlpha=1}
    D.spr(w.n,abs(b)>.82&&w.n!=='planes'?(b>0?8:9):w.f+(b>.4?1:0),x,y,w.p,{flip:w.d<0})}},
- draw(D){const t=D.t,W=D.m.w;D.lay('sky');W.slice(0,3).forEach(w=>this.wing(D,w));D.lay('sea');W.slice(3,6).forEach(w=>this.wing(D,w));
-  D.spr('ship',0,((t*3.2+820)%1500)-620,166+sin(t*.12)*5,.11);D.lay('bank');W.slice(6).forEach(w=>this.wing(D,w));
+ draw(D){const t=D.t,W=D.m.w;D.lay('sky');for(const w of W)if(w.p<.1)this.wing(D,w);D.lay('sea');for(const w of W)if(w.p>.1&&w.p<.2)this.wing(D,w);
+  D.spr('ship',0,((t*3.2+820)%1500)-620,166+sin(t*.12)*5,.11);D.lay('bank');for(const w of W)if(w.p>.2)this.wing(D,w);
   D.glow(250,236,.03,96,'#ffd890',.28,1.8);D.lay('stage');D.folk();D.dust('w',{n:26,c:'#fff4dc',a:.35,vx:-90,vy:3,y0:130,y1:470,p:1.1,sway:0,span:1100,tw:0});D.edge()}},
 
 {id:'cats',no:3,kc:648,name:'猫的夜行',cap:'全世界的猫排成一队，走得很整齐',bg:'#0a1218',air:{wind:1},
