@@ -34,4 +34,6 @@ export const WEAR={
 export const BY=Object.fromEntries(CAST.map(p=>[p.id,p]));
 // 第九站的两位（气密门后面），不进名册
 BY.qy={id:'qy',name:'秦守一',call:'秦守一',role:'见习观测员',c:'#465a64',v:132};BY.vy={id:'vy',name:'薇拉',call:'薇拉',role:'报务员',c:'#7a2a2d',v:236};
+// 偶尔坐直升机来的那一位，也不进名册
+BY.guest={id:'guest',name:'来客',call:'来客',role:'不报名字',c:'#33363c',v:72};
 export const doing=(p,h)=>{let s=p.day[0][1];for(const [a,t] of p.day)if(h>=a)s=t;return s};

@@ -69,6 +69,7 @@ static float march(V o,V d,int*mt){float t=TMIN;for(int i=0;i<STEPS;i++){V p=add
 static V grad(V p,float t){float e=mx(.001f,EPS*t*1.4f);V a=v3(1,-1,-1),b=v3(-1,-1,1),c=v3(-1,1,-1),d=v3(1,1,1);return nrm(add(add(mul(a,dst(add(p,mul(a,e)))),mul(b,dst(add(p,mul(b,e))))),add(mul(c,dst(add(p,mul(c,e)))),mul(d,dst(add(p,mul(d,e)))))));}
 static float shadow(V p,V n,float t){float r=1,s=mx(.02f,t*.004f);p=add(p,mul(n,s*.6f));for(int i=0;i<70;i++){float q=dst(add(p,mul(SUN,s)));if(q<.0004f*t)return 0;r=mn(r,SHK*q/s);s+=cl(mn(q*.95f,LIM),t*.003f,SHMAX*.12f);if(s>SHMAX)break;}return r*r*(3-2*r);}
 static float occl(V p,V n){float o=0,k=1,z=1;if(AOK){float e=.06f*AOR;z=cl(dst(add(p,mul(n,e)))/e,.35f,1);}for(int i=1;i<=AOS;i++){float h=AOR*i*i*.16f,q=dst(add(p,mul(n,h)))/z;o+=mx(h-q,0)*k/AOR;k*=.62f;}return cl(1-1.5f*o,0,1);}
+#ifndef RM_LIB // 只借形状和噪声用的话（tools/home/hm.h），下面这段不要
 typedef struct{uint8_t m;float s,z;}Px;
 static void shot(float x,float y,Px*o){V d=ray(x,y),E=CAM;if(ORTHO){d=v3(0,0,1);E=v3(CAM.x+x/F,CAM.y+(YH-y)/F,CAM.z);}int m;float t=march(E,d,&m);o->m=0;o->z=TMAX;o->s=0;if(!m)return;V p=add(E,mul(d,t)),n=grad(p,t);float a=occl(p,n),nl=mx(dot(n,SUN),0),sh=nl>0&&SHAD?shadow(p,n,t):nl>0;
   float s=AMB*a*(.62f+.38f*n.y)+KEY*nl*sh*(.55f+.45f*a)+BOU*a*mx(-n.y,0)+RIM*powf(1-mx(-dot(n,d),0),3)*a;skin(p,n,t,&m,&s);o->m=m;o->s=s;o->z=t*(CYLP?1:d.z);}
@@ -78,3 +79,4 @@ int main(int c,char**v){int k=c>1?atoi(v[1]):0,ss=c>3?atoi(v[3]):0;L=k;if(!layer
       int hit=0;for(int a=0;a<N;a++)hit+=s[a].m>0;if(hit*2>N&&!s[b].m){bc=0;for(int a=0;a<N;a++){if(!s[a].m)continue;int e=0;for(int u=0;u<N;u++)e+=s[u].m==s[a].m;if(e>bc){bc=e;b=a;}}} // 多数命中就算有
       Px*o=B+j*W+i;if(hit*2<=N){o->m=0;continue;}float S=0,Z=0;int e=0;for(int a=0;a<N;a++)if(s[a].m==s[b].m){S+=s[a].s;Z+=s[a].z;e++;}o->m=s[b].m;o->s=S/e;o->z=Z/e;}_exit(0);}
   while(wait(0)>0);FILE*f=fopen(v[2],"wb");int hd[8]={W,H,X0,Y0,(int)YH,(int)F,0,0};fwrite(hd,4,8,f);for(size_t i=0;i<n;i++)fputc(B[i].m,f);for(size_t i=0;i<n;i++)fwrite(&B[i].s,4,1,f);for(size_t i=0;i<n;i++)fwrite(&B[i].z,4,1,f);fclose(f);return 0;}
+#endif

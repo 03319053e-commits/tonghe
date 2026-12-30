@@ -207,7 +207,7 @@ this.lifeD=n.life;this.life.set(n.life,n.S);for(const k of['far1','far2','mid3',
     // 关着灯放音乐：每盏吊灯的灯丝管一段频率，暗暗地亮
     const fil=U.k*(1-Math.min(1,lampA*3));if(fil>.05)LX.forEach((X,i)=>{const x=this.sx(X,LPAR),y=LY+1-top;if(x<-70||x>V+70)return;const v=U.band(i,8);if(v<.1)return;const a=Math.round(fil*v*8)/8;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;ctx.drawImage(glow(19,'#ff9c44',1.7,.62),x-19,y-19);ctx.globalAlpha=a*(.25+.45*env.night);ctx.drawImage(this.cone(40,120,12,'#d08a48',.13),x-40,y+1);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle=a>.7?'#ffe0a0':a>.35?'#ffb45c':'#c8702c';ctx.fillRect(x-5,y-1,10,1);if(a>.5)ctx.fillRect(x-3,y,6,1)});
     if(!this.noBoard)this.dev.board(ctx,t,dt);
-    const C=L.cons;ctx.drawImage(C.c,this.sx(-C.ox,PC),C.y0-top);this.dev.cons(ctx,t,dt);this.folk.set(ctx);
+    const C=L.cons;ctx.drawImage(C.c,this.sx(-C.ox,PC),C.y0-top);this.dev.cons(ctx,t,dt);this.bits?.draw(ctx,t,dt);this.folk.set(ctx);
     // 台灯光
     {ctx.globalCompositeOperation='lighter';for(const [X,Y,r] of this.A.desklamps){const x=this.sx(X,PC),y=Y-top,dl=Math.max(lampA,X<0?(this.desk||0)*.95:0);if(dl<.05||x<-60||x>V+60)continue;ctx.globalAlpha=dl*(.3+.7*env.night);ctx.drawImage(glow(r/2|0,'#ffcf80',1.5,.42),x-(r/2|0),y-(r/2|0)+6);ctx.drawImage(this.cone(r*.62|0,44,9,'#ffc878',.26),x-(r*.62|0),y+1)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
     if(H>500){const r=L.rail,p=3.4;const y=Math.max(518,H-78)-top;for(let X=-1680;X<1700;X+=420){const x=this.sx(X,p);if(x>V||x+420<0)continue;ctx.drawImage(r.c,x,y)}}
@@ -228,14 +228,16 @@ this.lifeD=n.life;this.life.set(n.life,n.S);for(const k of['far1','far2','mid3',
     {const b=this.folk.bowl;if(Math.abs(X-b.x)<11&&y>b.y-11&&y<b.y+4)return'bowl'}
     for(const id of['qin','lin','shen','vera','lu','eino']){const p=this.person(id);if(!p||Math.abs(x-p.x)>p.w)continue;const yy=y-this.top;if(yy<p.y||yy>p.y+p.h)continue;if(id==='eino'&&y>356)continue;return'p:'+id}
     if(Math.abs(X-SET[0])<30&&y>SET[1]-68&&y<SET[1]+4)return'set';
+    {const k=this.bits?.at(x,y,'c');if(k)return'b:'+k}
     {const [a,b,w,h]=A.crew;if(X>=a-3&&X<=a+w+3&&y>=b-3&&y<=b+h+2)return'crew'}
     for(const k in A.dev){const [a,b,w,h]=A.dev[k];if(X>=a-3&&X<=a+w+3&&y>=b&&y<=b+h+6)return k}
     const B=x-V/2+this.camW*1.25;if(Math.abs(B)<101&&y>28+this.boardDy&&y<78+this.boardDy)return'board';
+    {const k=this.bits?.at(x,y,'l')||this.bits?.at(x,y,'w');if(k)return'b:'+k}
     const W=x-V/2+this.camW,mp=A.map;if(W>=mp[0]-6&&W<=mp[0]+mp[2]+6&&y>=mp[1]-8&&y<=mp[1]+mp[3]+24)return'map';
     if(W>-700&&W<-612&&y>78&&y<176)return'clocks';if(this.pic&&W>PIC[0]-5&&W<PIC[0]+PIC[2]+5&&y>PIC[1]-5&&y<PIC[1]+PIC[3]+5)return'photo';if(this.door?.at(W,y))return'door';
     if(y>TOP&&y<BOT)for(const [p,q] of A.bays)if(W>p&&W<q)return'window';
     return null}
-  devRect(k){const A=this.A,V=this.V;if(k.startsWith('p:')||k==='cat'){const p=this.person(k==='cat'?k:k.slice(2));return p?[Math.round(p.x-p.w),p.y,p.w*2,Math.min(p.h,k==='p:eino'?36:p.h)]:null}if(k==='bowl'){const b=this.folk.bowl;return[this.sx(b.x-8,PC),b.y-9-this.top,16,10]}if(k==='set')return[this.sx(SET[0]-26,PC),SET[1]-65-this.top,52,64];if(A.dev[k]){const [a,b,w,h]=A.dev[k];return[this.sx(a,PC),b-this.top,w,h]}if(k==='crew'){const [a,b,w,h]=A.crew;return[this.sx(a,PC),b-this.top,w,h]}if(k==='map'){const m=A.map;return[this.sx(m[0]-6,1),m[1]-8-this.top,m[2]+12,m[3]+30]}if(k==='board')return[this.sx(-101,1.25),30-this.top+this.boardDy,202,46];if(k==='clocks')return[this.sx(-699,1),78-this.top,86,98];if(k==='door')return this.door.rect();if(k==='photo')return[this.sx(PIC[0],1),PIC[1]-this.top,PIC[2],PIC[3]];return null}
+  devRect(k){const A=this.A,V=this.V;if(k.startsWith('b:'))return this.bits.rect(k.slice(2));if(k.startsWith('p:')||k==='cat'){const p=this.person(k==='cat'?k:k.slice(2));return p?[Math.round(p.x-p.w),p.y,p.w*2,Math.min(p.h,k==='p:eino'?36:p.h)]:null}if(k==='bowl'){const b=this.folk.bowl;return[this.sx(b.x-8,PC),b.y-9-this.top,16,10]}if(k==='set')return[this.sx(SET[0]-26,PC),SET[1]-65-this.top,52,64];if(A.dev[k]){const [a,b,w,h]=A.dev[k];return[this.sx(a,PC),b-this.top,w,h]}if(k==='crew'){const [a,b,w,h]=A.crew;return[this.sx(a,PC),b-this.top,w,h]}if(k==='map'){const m=A.map;return[this.sx(m[0]-6,1),m[1]-8-this.top,m[2]+12,m[3]+30]}if(k==='board')return[this.sx(-101,1.25),30-this.top+this.boardDy,202,46];if(k==='clocks')return[this.sx(-699,1),78-this.top,86,98];if(k==='door')return this.door.rect();if(k==='photo')return[this.sx(PIC[0],1),PIC[1]-this.top,PIC[2],PIC[3]];return null}
   // 让某台仪器进入画面中央
   // d：面板靠边停时让出的半宽（场景像素）；side：面板已经停在左边（true）或右边（false），不给就自己定。返回面板该不该停在左边
   focus(k,d=0,side){const A=this.A;let X=null,q=1;if(A.dev[k]){const [a,,w]=A.dev[k];X=a+w/2}else if(k==='map'){X=(A.map[0]+A.map[2]/2)*PC;q=PC}else if(k==='clocks'||k==='photo'){X=-656*PC;q=PC}else if(k==='board')X=0;else if(k==='crew')X=A.crew[0]+17;else if(k==='set')X=SET[0];else if(k==='window'){this.camT=d?cl(this.camT,-120,560):cl(this.camT,-420,420);return false}if(X===null)return false;const L=side??(d>0&&X+d*q>this.camMax);this.camT=cl(X+(L?-d:d)*q,-this.camMax,this.camMax);return L}

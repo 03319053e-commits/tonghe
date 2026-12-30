@@ -22,12 +22,14 @@ export class Door{
   need(){return this.pk??=loadFolk('assets/folk-q.bin?v=1').then(L=>this.S.join(L)).catch(e=>{this.pk=null;throw e})}
   // —— 敲 ——
   knock(hx,hy){if(this.gone)return;this.hx=hx;this.hy=hy;const t=performance.now()/1000;if(!this.st&&t-this.last>10)this.n=0;this.last=t;this.n++;this.sh=1;this.lamp=1;this.H.sfx('knock');clearTimeout(this.rt);for(let i=0;i<5;i++)this.dust.push({x:DX+6+Math.random()*(DW-12),y:DY-6+Math.random()*4,v:4+Math.random()*8,t:0});
-    const again=this.H.found();if(!this.st){if(this.n===2)this.echo(900);if(this.n===3){this.need().catch(()=>{});this.H.say(again?['qin:……又去？']:['qin:那扇门，别敲。'])}if(this.n>=(again?4:5))this.come(again);return}
+    const again=this.H.found();if(!this.st){if(this.n===2)this.echo(900);if(this.n===3){this.need().catch(()=>{});this.H.say(this.H.here?.('qin')===false?this.told():again?['qin:……又去？']:['qin:那扇门，别敲。'])}if(this.n>=(again?4:5))this.come(again);return}
     if(this.st==='come'||this.st==='back'){if(this.st==='back')this.come(again);return}
     // 他站在门跟前了
     this.m++;const L=again?[,['qin:替我看看，炉子灭了没有。']]:[,['qin:别敲了。'],['lu:……里头有人敲回来了','qin:是管子。'],['qin:里头是储藏室。'],['qin:……您手不疼吗。'],['qin:……就一会儿。','qin:他们怕生。']],k=Math.min(this.m,L.length-1);if(this.m===2&&!again)this.echo(260);this.H.say(L[k]);if(this.m>=L.length-1)this.give()}
+  // 老秦不当班的时候，在屋里的人替他说一句
+  told(){const T={lin:'那扇门，老秦不让敲。',shen:'那是储藏室。秦师傅交代过，别敲。',vera:'别敲啦。他隔着三道门都听得见。',eino:'别敲。',lu:'那扇门敲不得的我刚来那天敲了一下秦师傅看了我一下午'},w=Object.keys(T).find(i=>this.H.here(i));return w?[w+':'+T[w]]:[]}
   echo(ms){this.rt=setTimeout(()=>{this.H.sfx('reply');this.lamp=.6},ms)}
-  come(again){this.st='come';this.m=0;this.look();this.at0=this.spot([-765,-792,-738,-834,-690]);this.H.say(again?['qin:等我一下。']:['lu:谁在敲门呀','qin:我去。']);this.need().then(()=>{if(this.st!=='come'||this.g)return;const S=this.S;this.g={x:Math.min(S.V/2+S.camW*PG+34,-60),dir:-1,f:0,w:1,to:()=>this.gx(this.at0),bl:2}}).catch(()=>{this.st='here';this.t=0})}
+  come(again){this.st='come';this.m=0;this.look();this.at0=this.spot([-765,-792,-738,-834,-690]);this.H.say(again?['qin:等我一下。']:this.H.here?.('qin')===false?['qin:听见了。来了。']:['lu:谁在敲门呀','qin:我去。']);this.need().then(()=>{if(this.st!=='come'||this.g)return;const S=this.S;this.g={x:Math.min(S.V/2+S.camW*PG+34,-60),dir:-1,f:0,w:1,to:()=>this.gx(this.at0),bl:2};this.H.call?.()}).catch(()=>{this.st='here';this.t=0})}
   // 让开，转轮子，开门
   give(){this.st='open';this.t=0;this.a1=0;this.S.hl=null;this.at1=this.spot([-692,-838,-668]);if(this.g){this.g.to=()=>this.gx(this.at1);this.g.w=1}}
   leave(){this.st='back';if(this.g){this.g.to=()=>this.S.V/2+this.S.camW*PG+40;this.g.w=1}else this.st=''}

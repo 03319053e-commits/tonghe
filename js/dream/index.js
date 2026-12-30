@@ -64,7 +64,7 @@ export class Dreams{
     const G=this.stage;if(!this.ph&&!this.hold&&!BY[this.id].door){if(this.t0>3.6&&!this.down){this.down=1;G.liftT=0;this.upAt=this.t0+34}if(this.down&&this.t0>this.upAt){const up=G.liftT<1&&!this.talk.busy();G.liftT=up?Math.min(110,Math.max(0,500-S.H)):0;this.upAt=this.t0+(up?13:36)}}
     if(!this.ph)this.talk.update(dt,!document.hidden);if(!this.ph)this.ending();
     if(this.shown>0&&(this.shown-=dt)<=0)this.ctl(false)}
-  frame(dt){if(this.view){this.stage.frame(dt);this.S.home(1)}else this.S.frame(dt);if(this.mos>1)this.mosaic(this.mos);if(this.lid>0)this.ph?.w?this.wash(this.lid,this.ph.w,this.ph.k==='close'&&!this.out):this.lids(this.lid)}
+  frame(dt){if(this.view){this.stage.frame(dt);this.S.home(1)}else this.H.base(dt);if(this.mos>1)this.mosaic(this.mos);if(this.lid>0)this.ph?.w?this.wash(this.lid,this.ph.w,this.ph.k==='close'&&!this.out):this.lids(this.lid)}
   // 从门里走过去：那一头的光漫过来，盖满，再退下去。回来的时候是暗的。from：从门那儿漫开
   wash(v,w,from){const S=this.S,g=S.ctx,V=S.V+1,Hh=S.H,c=w===1?'#d9ab68':'#0a100f',E=8;S.home(1);const [dx,dy,dw,dh]=from&&this.H.door?this.H.door.rect():[V/2,Hh/2,0,0],X=dx+dw/2,Y=dy+dh/2,far=Math.hypot(Math.max(X,V-X),Math.max(Y,Hh-Y))||1,s=from?1.5:.25;const pt=n=>{this.wz??={};return this.wz[c+n]??=(()=>{const [q,x]=mk(4,4),B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];x.fillStyle=c;for(let i=0;i<16;i++)if(B[i]<n)x.fillRect(i&3,i>>2,1,1);return g.createPattern(q,'repeat')})()};
     for(let y=0;y<Hh;y+=E){let x0=0,n0=-1;for(let x=0;x<=V+E;x+=E){const d=Math.hypot(x+E/2-X,y+E/2-Y)/far,n=x>V?-2:cl(Math.round((v*(1+s)-s*d)*16),0,16);if(n!==n0){if(n0>0){g.fillStyle=n0>15?c:pt(n0);g.fillRect(x0,y,x-x0,E)}x0=x;n0=n}}}}

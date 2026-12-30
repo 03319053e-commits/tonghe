@@ -4,7 +4,7 @@ import {h,btn} from '../ui/dom.js';
 import {store} from '../data/api.js';
 import {BY} from './cast.js';
 // 头像由 tools/say 画好：一人一行，一格 128×100，横着四帧是闭嘴、半张、张开、眨眼
-const PW=128,PH=100,ROW=['qin','lu','shen','lin','vera','eino','cat','qy','vy'];
+const PW=128,PH=100,ROW=['qin','lu','shen','lin','vera','eino','cat','qy','vy','guest'];
 const R=Math.round,F=Math.floor,cl=(v,a,b)=>v<a?a:v>b?b:v,dpr=()=>window.devicePixelRatio||1,REST='，。…？！：；、—“”（） ';
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.setAttribute('aria-hidden','true');return[c,c.getContext('2d')]};
 // 往下一条一条暗下去，条与条之间两行网点过渡。[占全高的几分之一, 多暗]
@@ -24,7 +24,7 @@ export class Win{
     this.bx=h('div.bx',h('div.hd',this.nm,this.rl,this.sz),h('i.ln'),h('div.tx',{onclick:nx},this.tx),this.pp);
     this.el=h('div#say',h('i.vl'),h('div.st',this.b,this.a),this.bx);document.body.append(this.el)}
   // 头像没下载到也照样说话，只是没有像
-  load(){return this.im??=new Promise(ok=>{const i=new Image();i.onload=()=>{this.src=i;ok()};i.onerror=()=>{this.src=null;ok();setTimeout(()=>{this.im=null},2e4)};i.src='assets/say/cast.png?v=1'})}
+  load(){return this.im??=new Promise(ok=>{const i=new Image();i.onload=()=>{this.src=i;ok()};i.onerror=()=>{this.src=null;ok();setTimeout(()=>{this.im=null},2e4)};i.src='assets/say/cast.png?v=2'})}
 
   // —— 大小 ——  头像一格、字一格各占几个物理像素，都取整，才清楚
   range(k){const d=dpr(),{W,H}=this.geo;return k==='p'?[Math.max(1,Math.ceil(1.3*d)),Math.max(2,F(Math.min(5.5,H*.66/PH,W*.8/PW)*d))]:[Math.max(1,Math.ceil(1.15*d)),Math.max(2,F(Math.min(4.5,W/132)*d))]}
@@ -65,7 +65,7 @@ export class Win{
   say(c,S){const w=c.w,P=BY[w],A=S.who||[],hum=i=>i&&i!==w&&i!=='cat';if(this.set!==A){this.set=A;this.was='';this.nl=0}else if(this.w!==w)this.was=this.w;
     // 右边是正听着的人：刚才说话的那位，没有就下一个要开口的
     const o=A.length>1?[this.was,S.q.find(x=>hum(x.w))?.w,...A].find(hum)||A.find(i=>i!==w)||'':'',nw=this.w!==w||!this.on,np=o&&(o!==this.peer||!this.on);
-    this.w=w;this.peer=o;this.cur=c;this.look();this.nm.textContent=P.call;this.rl.textContent=P.role;this.a.style.display=this.src?'':'none';this.b.style.display=o&&this.src?'':'none';this.t1.textContent='';this.t2.textContent=c.s.join('');this.cs.style.display='none';this.n=0;this.bl[0]=2+Math.random()*3;if(np)this.bl[1]=1+Math.random()*3;this.place();this.lines();this.frames(0);
+    this.w=w;this.peer=o;this.cur=c;this.look();this.nm.textContent=P.call;this.rl.textContent=(S.wire&&S.here&&!S.here(w)&&S.wire(w))||P.role;this.a.style.display=this.src?'':'none';this.b.style.display=o&&this.src?'':'none';this.t1.textContent='';this.t2.textContent=c.s.join('');this.cs.style.display='none';this.n=0;this.bl[0]=2+Math.random()*3;if(np)this.bl[1]=1+Math.random()*3;this.place();this.lines();this.frames(0);
     if(!this.still){const e=n=>({duration:n,easing:'steps(6,end)'});if(nw)this.a.animate([{transform:'translateX(calc(var(--pw)*-.05))',opacity:0},{transform:'none',opacity:1}],e(320));if(np)this.b.animate([{opacity:0},{opacity:1}],e(460))}}
   show(v){if(v===this.on)return;this.on=v;this.el.classList.toggle('on',v);document.body.classList.toggle('talking',v);if(!v){this.cur=null;this.nl=0;this.menu(false)}}
   // 点台词：没打完就一口气打完，打完了就下一句。正开着大小就先合上

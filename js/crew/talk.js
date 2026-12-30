@@ -18,24 +18,28 @@ export class Crew{
   fill(s,c){return s.replace(/\{(\w+)\}/g,(m,k)=>({T:()=>String(Math.round(c.T)).replace('-','零下'),F:()=>String(Math.round(c.F)).replace('-','零下'),vis:()=>c.vis<1?Math.round(c.vis*100)*10+'米':(c.vis<10?c.vis.toFixed(1):Math.round(c.vis))+'公里',sd:()=>Math.round(c.sd),pm:()=>Math.round(c.pm),kp:()=>c.kp.toFixed(1),dp:()=>Math.abs(c.dp).toFixed(1),p:()=>Math.round(c.p),cloud:()=>Math.round(c.cloud),clear:()=>100-Math.round(c.cloud),wind:()=>c.wind.toFixed(1),to:()=>c.to,from:()=>c.from,place:()=>c.place,hm:()=>c.hm,wx:()=>c.wx,term:()=>c.term,bpm:()=>c.bpm,n:()=>c.n,jiu:()=>c.jiu,left50:()=>2050-c.y}[k]?.()??m))}
   start(t,c=this.ctx()){this.free();this.cur=null;this.q=t.t.map(([w,s])=>({w,s:this.fill(s,c),k:t}));this.who=[...new Set(t.t.map(x=>x[0]))];
     // 实习生要是不在画面里，先走过来再说
-    const S=this.S,w=S.wk;this.wait=null;if(this.who.includes('lu')&&w){const o=this.who.find(i=>i!=='lu'&&this.seen(i)),p=S.person('lu');if(p.x<14||p.x>S.V-14||(o&&Math.abs(S.person(o).x-p.x)>S.V*.6)){const a=o?S.person(o).x:S.V/2;S.walkTo(cl(a+(a<S.V/2?1:-1)*(54+Math.random()*30),24,S.V-24));this.wait=5}else S.walkStop()}
+    const S=this.S,w=S.wk;this.wait=null;if(this.who.includes('lu')&&this.here('lu')&&w&&S.person('lu')){const o=this.who.find(i=>i!=='lu'&&this.seen(i)),p=S.person('lu');if(p.x<14||p.x>S.V-14||(o&&Math.abs(S.person(o).x-p.x)>S.V*.6)){const a=o?S.person(o).x:S.V/2;S.walkTo(cl(a+(a<S.V/2?1:-1)*(54+Math.random()*30),24,S.V-24));this.wait=5}else S.walkStop()}
     this.gap=.3}
+  // 轮班以后不是人人都在屋里。不在的人醒着，就从内线的喇叭里插话；睡着的、洗澡的不行
+  here(w){return w==='cat'||!this.S.folk?.off?.[w]}
+  can(t){let n=0;for(const [w]of t.t){if(this.here(w)){if(w!=='cat')n++}else if(!this.wire?.(w))return false}return n>0}
   seen(id){const p=this.S.person(id);return!!p&&p.x>-8&&p.x<this.S.V+8}
   remember(id){this.said=[id,...this.said.filter(x=>x!==id)].slice(0,420);store.set('said',this.said)}
   pick(){const c=this.ctx();if(!c)return null;const S=this.said,old=new Set(S),G={},hot=[];
-    for(const g in this.deck){const A=this.deck[g].filter(t=>!old.has(t.id)&&t.when(c));if(A.length)G[g]=A;for(const t of A)if(t.w>=20)hot.push(t)}
+    for(const g in this.deck){const A=this.deck[g].filter(t=>!old.has(t.id)&&this.can(t)&&t.when(c));if(A.length)G[g]=A;for(const t of A)if(t.w>=20)hot.push(t)}
     // 这个地方的掌故说完一遍，隔得够久了可以再说
-    if(!G.p){const A=this.deck.p.filter(t=>S.indexOf(t.id)>80&&t.when(c));if(A.length)G.p=A}
-    const K=Object.keys(G);if(!K.length){this.said=S.slice(0,60);return null}
+    if(!G.p){const A=this.deck.p.filter(t=>S.indexOf(t.id)>80&&this.can(t)&&t.when(c));if(A.length)G.p=A}
+    if(!Object.keys(G).length){const A=Object.values(this.deck).flat().filter(t=>S.indexOf(t.id)>40&&this.can(t)&&t.when(c));if(A.length)G.d=A}
+    const K=Object.keys(G);if(!K.length)return null;
     const roll=(L,w)=>{const q=L.map(w);let r=Math.random()*q.reduce((a,b)=>a+b,0);for(let i=0;i<L.length;i++)if((r-=q[i])<0)return L[i];return L[0]};
     // 过节、交节气这样只有一天的话，先说
     let A=null;if(hot.length&&Math.random()<.6)A=hot;else{let g='p';if(this.local>0&&G.p)this.local--;else{this.local=0;g=roll(K,k=>MIX[k]*(k===this.lg?.35:1))}this.lg=g;A=G[g]}
     // 说话的人在画面里的优先；掌故换着门类说
-    const t=roll(A,t=>{const w=[...new Set(t.t.map(x=>x[0]))],n=w.filter(i=>i==='lu'||this.seen(i)).length;return t.w*(n===w.length?2.4:n?1:.12)*(t.k&&t.k===this.lk?.35:1)});if(t.k)this.lk=t.k;return t}
+    const t=roll(A,t=>{const w=[...new Set(t.t.map(x=>x[0]))],n=w.filter(i=>i==='lu'&&this.here(i)||this.seen(i)).length;return t.w*(n===w.length?2.4:n?1:.12)*(w.every(i=>this.here(i))?1:.62)*(t.k&&t.k===this.lk?.35:1)});if(t.k)this.lk=t.k;return t}
   event(kind){if(!this.on)return;if(!this.ctx()){this.pend=kind;return} // 资料还没到，先不开口
-    this.pend=null;const L=kind==='open'?OPEN:MOVE;let t=L[Math.random()*L.length|0];if(kind==='open'&&!store.get('met81')){t=OPEN[0];store.set('met81',1)}this.start(t);this.gap=kind==='open'?1.2:.8;this.local=kind==='open'?1:2} // 刚到一个地方，先聊聊它
+    this.pend=null;const L=(kind==='open'?OPEN:MOVE).filter(t=>this.can(t));let t=L[Math.random()*L.length|0];if(kind==='open'&&!store.get('met81')){if(this.can(OPEN[0]))t=OPEN[0];store.set('met81',1)}if(!t){this.gap=2.5;return}this.start(t);this.gap=kind==='open'?1.2:.8;this.local=kind==='open'?1:2} // 刚到一个地方，先聊聊它
   // 开饭了：by 是谁喂的，n 是今天第几顿。正说着话就不插嘴
-  feed(L,by,n){if(!this.on||this.busy()||!this.ctx())return;const c={...this.ctx(),by,n},A=L.filter(t=>t.when(c)&&!this.said.includes(t.id));if(!A.length){this.said=this.said.filter(i=>!i.startsWith('fd-'));return}this.start(A[Math.random()*A.length|0],c);this.gap=1.1}
+  feed(L,by,n){if(!this.on||this.busy()||!this.ctx())return;const c={...this.ctx(),by,n},A=L.filter(t=>t.when(c)&&this.can(t)&&!this.said.includes(t.id));if(!A.length){this.said=this.said.filter(i=>!i.startsWith('fd-'));return}this.start(A[Math.random()*A.length|0],c);this.gap=1.1}
   // 点到某个人
   poke(id){const c=this.ctx()||{};const A=SOLO[id];if(!A)return null;const P=this.solo[id]??=[];let L=A.map((x,i)=>[...x,i]).filter(([w,,i])=>(!w||w(c))&&!P.includes(i));if(!L.length){P.length=0;L=A.map((x,i)=>[...x,i]).filter(([w])=>!w||w(c))}const S1=L.filter(x=>x[0]),X=S1.length&&Math.random()<.55?S1:L,x=X[Math.random()*X.length|0];P.push(x[2]);if(P.length>8)P.shift();return this.fill(x[1],c)}
   // 马上说几句（谁:说什么），打断正在说的

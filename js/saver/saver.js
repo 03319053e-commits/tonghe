@@ -32,11 +32,11 @@ export class Saver{
     this.keep={cam:S.cam,lamp:S.lampI,place:H.app.place,view:{...H.app.view},quiet:document.body.classList.contains('quiet')};
     const c=document.body.classList;c.remove('quiet');c.add('saver');const want=full??(by==='hand'&&this.o.full);this.own=false;if(want&&!H.full.el()&&H.full.can()){this.own=true;Promise.resolve(H.full.enter()).catch(()=>{this.own=false})}
     if(this.o.hear!=='off'&&H.ear.kind==='off')H.ear.open('own'); // 选了电脑里的声音但还没接上，就先跟站内配乐
-    this.build();this.lamps(this.o.lamp);this.seen=[H.app.place?.name];this.hopAt=this.t0+this.o.every*6e4*(this.o.tour==='none'?1/0:by==='url'?.02:.12);this.bag={};this.wt=0;this.cut(this.pick('open'),true);H.wake();H.onstart?.()}
-  stop(){if(!this.on)return;const H=this.H,S=H.scene,K=this.keep;this.book(false);this.on=false;clearTimeout(this.pt);this.up=false;document.body.classList.remove('peek');this.bar?.remove();this.bar=null;this.last=Date.now();this.shot=null;this.tr=null;S.veil=0;S.noBoard=false;S.pad=null;S.glide=false;S.fk=0;this.sp=null;document.body.classList.remove('saver');if(this.asleep){this.asleep=false;H.sound.wake();H.sound.fade(1)}
-    this.el?.remove();this.el=null;clearTimeout(this.lt);S.desk=0;if(S.lampI!==K.lamp)this.light([[.4,60],[.1,90],[K.lamp,0]]);
+    this.build();this.lamps(this.o.lamp);this.seen=[H.app.place?.name];this.hopAt=this.t0+this.o.every*6e4*(this.o.tour==='none'?1/0:by==='url'?.02:.12);this.bag={};this.wt=0;const hm=H.home?.();this.life=!!hm&&(this.o.shots==='life'||hm.on);if(this.life){this.shot=null;H.fit();hm.show(true)}else this.cut(this.pick('open'),true);H.wake();H.onstart?.()}
+  stop(){if(!this.on)return;const H=this.H,S=H.scene,K=this.keep;this.book(false);this.on=false;const lf=this.life;this.life=false;clearTimeout(this.pt);this.up=false;document.body.classList.remove('peek');this.bar?.remove();this.bar=null;this.last=Date.now();this.shot=null;this.tr=null;S.veil=0;S.noBoard=false;S.pad=null;S.glide=false;S.fk=0;this.sp=null;document.body.classList.remove('saver');if(this.asleep){this.asleep=false;H.sound.wake();H.sound.fade(1)}
+    this.el?.remove();this.el=null;clearTimeout(this.lt);S.desk=S.bits?.dark?1:0;if(S.lampI!==K.lamp)this.light([[.4,60],[.1,90],[K.lamp,0]]);
     if(H.ear.kind==='own')H.ear.open('off');if(this.touring){this.touring=false;Object.assign(H.app.view,K.view);H.setPlace(K.place,true)}
-    H.fit();if(!H.dreaming?.())S.cam=S.camT=K.cam;if(this.own&&H.full.el())H.full.leave();this.own=false;H.wake();H.onstop?.()}
+    H.fit();if(!H.dreaming?.()&&!lf)S.cam=S.camT=K.cam;if(lf)H.home().show(false);if(this.own&&H.full.el())H.full.leave();this.own=false;H.wake();H.onstop?.()}
   // —— 灯 ——
   light(L){clearTimeout(this.lt);const S=this.H.scene,[v,w]=L[0];S.setLamp(v);this.H.sound.sfx('tube');if(L.length>1)this.lt=setTimeout(()=>this.light(L.slice(1)),w)}
   dark(){const o=this.o.lamp;return o==='off'||o==='night'&&(this.H.scene.env?.night??1)>.5}
@@ -59,7 +59,7 @@ export class Saver{
     // 匀速平移，并把速度凑成窗墙隔整数帧挪一步，步子才均匀；多留几秒，换镜头时不会先停住
     const n=Math.abs(s.c[1]-s.c[0])/1.9*S.q,r=n/(s.T+3),R=[60,30,20,15,12,10,7.5,6,5,4,3].reduce((a,b)=>Math.abs(Math.log(b/r))<Math.abs(Math.log(a/r))?b:a);s.pan=s.id==='still'||n<1?1e9:n/R;if(s.pan<1e8)s.T=Math.max(8,s.pan-3)}
   // 梦醒了，从头挑一个镜头
-  again(){if(!this.on)return;this.tr=null;this.set(this.pick('open'))}
+  again(){if(!this.on||this.life)return;this.tr=null;this.set(this.pick('open'))}
   refit(){if(this.shot){const u=this.shot;this.list().forEach(s=>{if(s.id===u.id){u.s=s.s;u.top=s.top}})}}
   // —— 每帧 ——
   tick(dt){if(!this.on)return;const S=this.H.scene,s=this.shot,t=performance.now(),dm=this.H.dreaming?.();
@@ -78,7 +78,7 @@ export class Saver{
   // —— 巡回 ——
   // 追雨雪要先有全球站网的资料：没到就等，等一分半钟还没有，先按各地轮流
   hop(t){const H=this.H,a=H.app;if(this.o.tour==='wet'&&!a.wd?.v&&this.wt++<6){H.world?.();this.hopAt=t+15e3;return}this.wt=0;this.hopAt=t+this.o.every*6e4;const p=nextStop(this.o.tour,a.wd?.v,this.seen);if(!p)return;if(!this.touring){this.touring=true;Object.assign(a.view,{time:'live',wx:'live',aurora:'live',rg:'auto',rv:'',se:-1})}
-    this.seen=[p.name,...this.seen].slice(0,40);prune(30);this.cut(this.pick('hop'));H.setPlace(p,true);this.wantCap=p.name}
+    this.seen=[p.name,...this.seen].slice(0,40);prune(30);if(!this.life)this.cut(this.pick('hop'));H.setPlace(p,true);this.wantCap=p.name}
   // —— 画面上的字 ——
   build(){this.el?.remove();this.fc=new FlipClock();this.fc1=true;const c=this.cv=this.fc.c,d=this.ln=h('div'),k=this.ck=h('div.ck',c,d),m=this.cap=h('div.cap');this.el=h('div#sv',{'aria-hidden':'true'},h('div.dim'),m,k);this.bar?.remove();this.bk=btn('值班记录',()=>this.book(),{cls:'dk',icon:'log',pressed:false,title:'值班记录（L）'});this.bar=h('div#svb',this.bk,btn('回控制室',()=>{const d=this.H.dreaming?.();this.stop();if(d)this.H.rouse?.()},{cls:'rd'}));this.bar.inert=true;document.body.append(this.el,this.bar);this.nextUi=0;this.corner=this.H.scene.crew?.on?3:0;this.zz=false;this.moveAt=performance.now()+rnd(3,4.5)*6e4;this.track=null;this.key='';this.place()}
   place(){const k=this.ck,c4=this.corner%4,i=this.lg?innerWidth<innerHeight?c4<2?5-c4-2:c4:c4===1?0:c4===2?3:c4:c4,x=Math.round(rnd(0,10)),y=Math.round(rnd(0,10));if(!k)return;const m=(v,q)=>`calc(max(var(--u)*${v},${q}) + var(--u)*${i?x:0})`;k.style.cssText=(i===0||i===3?'left:':'right:')+m(16,'5vw')+';'+(i<2?'bottom:':'top:')+`calc(max(var(--u)*16,5.5vh) + env(safe-area-inset-${i<2?'bottom':'top'},0px) + var(--u)*${i?y:0})`;k.classList.toggle('r',i===1||i===2);this.cap.classList.toggle('top',i<2)}

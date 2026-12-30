@@ -127,14 +127,7 @@ export class Nine{
     this.sp=dn;this.pt=(x,y,p)=>{if(p===0)dn(1);else if(p===2)dn(0)};const b=h('button.btn.rd',{type:'button'},'按住');b.addEventListener('pointerdown',e=>{b.setPointerCapture?.(e.pointerId);dn(1)});for(const k of['pointerup','pointercancel'])b.addEventListener(k,()=>dn(0));this.btns(b);
     this.pic=(g,t,dt)=>{now+=dt;if(!on&&seq&&!win&&now>lim){seq='';this.hi.textContent='停久了，那边以为是别的字。从头来。'}const d=on?3:0;R(g,0,0,208,132,'#17120d');for(let i=0;i<14;i++)R(g,0,40+i*5,208,1,'#1a140f');R(g,0,10,208,20,'#8a7a54');R(g,0,11,208,18,'#d2c8a4');for(const [a,b2]of[...tape,...(on?[[t0,now]]:[])]){const x1=170-(now-b2)*46,x0=170-(now-a)*46;if(x1<0)continue;R(g,round(max(0,x0)),18,max(2,round(x1-max(0,x0))),4,'#2a2f4a')}R(g,170,6,3,28,'#5a4426');R(g,171,16+d,1,8,'#c0c8bc');
       tx(g,'九',22,38,'#d3ba92',12);[...W].forEach((c,i)=>{const x=40+i*18,on2=i<seq.length;R(g,x,43,c==='-'?13:4,4,on2?(seq[i]===c?'#9ad6aa':'#ca6661'):'#5a4c34')});
-      // 键：木座、铜底板、支架和铜臂、黑胶木钮，右边两只接线柱
-      R(g,26,110,156,12,'#3a2614');R(g,26,110,156,1,'#7a5832');R(g,26,111,156,1,'#54381c');for(let i=0;i<9;i++)R(g,30+i*17,114+i*5%7,11,1,'#2c1c0e');R(g,28,122,152,3,'#160e08');R(g,40,106,124,4,'#6a4e26');R(g,40,106,124,1,'#c49a50');for(const x of[44,157])R(g,x,107,3,1,'#f0dca0');
-      const Dy=on?4:0,ly=x=>round(86+Dy*(100-x)/52);R(g,50,100,14,6,'#7a5a2c');R(g,50,100,14,1,'#c49a50');R(g,54,97,6,3,'#d8dcd0');R(g,138,99,12,7,'#7a5a2c');R(g,138,99,12,1,'#c49a50'); // 前后两个触点座
-      R(g,92,90,4,16,'#a07a3c');R(g,110,90,4,16,'#7a5a2c');R(g,92,90,1,16,'#e8cc88');R(g,95,102,16,4,'#8a6a36');for(let y=94;y<102;y+=2)R(g,121,y,5,1,'#b4beb4'); // 支架、弹簧
-      for(let x=48;x<152;x++){const y=ly(x);R(g,x,y,1,6,'#b8924e');R(g,x,y,1,1,'#fbe9b8');R(g,x,y+1,1,1,'#d8b468');R(g,x,y+5,1,1,'#5a4220')}R(g,55,ly(56)+6,4,2,'#d8dcd0');D(g,102.5,ly(102)+3,3,'#6a4e26');D(g,102,ly(102)+2.5,2,'#e8cc88');for(const x of[122,143]){R(g,x,ly(x)-5,3,5,'#a07a3c');R(g,x-2,ly(x)-7,7,2,'#e0c078')}
-      {const y=ly(56);R(g,53,y-4,7,4,'#8a6a36');R(g,44,y-7,25,3,'#0e0b0a');R(g,42,y-10,29,3,'#1c1816');R(g,46,y-14,21,4,'#262020');R(g,48,y-16,17,2,'#3a3230');R(g,49,y-15,8,1,'#8a8078')}
-      for(const x of[160,170]){R(g,x,100,5,10,'#8a6a36');R(g,x,100,1,10,'#e0c078');R(g,x-1,98,7,3,'#c49a50')}for(let i=0;i<40;i++){R(g,round(163+i*.95),round(97-sin(i/40*PI)*10+i*.2),1,1,'#7a2c2c');R(g,round(173+i*.9),round(97-sin(i/36*PI)*6+i*.3),1,1,'#3c5a50')}
-      if(on){R(g,55,95,5,3,'#fff0c0');R(g,52,96,11,1,'#ffd070')}
+      brassKey(g,on);
       const L=on||this.lit;D(g,186,54,8,'#3a2e1c');D(g,186,54,6,L?'#ffd888':'#5a3c20');R(g,183,50,3,2,L?'#fff6dc':'#8a6a48');if(this.lit)tx(g,'来报',186,66,'#d3ba92',10,'center')}}
   // 发出去以后：那边回了一个七；他写的预报应验；她想照一张相
   after(){if(!this.on)return;this.got.s=1;this.fill('s');this.o.sent++;this.o.last={k:this.wk,...this.w};this.save();this.D.H.log?.(`第九站，傍晚的报发出去了：气压 ${one(this.w.P)} 毫米，气温 ${one(this.w.T)} ℃，${this.w.dir}风 ${one(this.w.v)} 米，${CLOUD[this.w.c][0]}。那边回了一个“七”`);this.close(1);this.clk=3600;this.sfx('strike');const F=this.w.f,first=this.o.sent===1;
@@ -222,6 +215,15 @@ function clouds(k,w,q,s){const [c,g]=mk2(w,q),I=g.createImageData(w,q),d=I.data,
     const C=[lerp(52,238,lit),lerp(60,206,lit),lerp(66,164,lit)],n=8,o=[0,1,2].map(i=>{const m=lerp(sk[i],C[i],v)/255*n*2;return min(255,(floor(m)+((m%1)>B8[(y&7)*8+(x&7)]?1:0))/(n*2)*255)}),i=(y*w+x)*4;
     // 底下留一条屋顶
     const xx=x/z,rf=q-9*z-7*z*floor(3*h2(floor(xx/13),1,s+9))/2-(abs(xx-61)<8?16*z*Math.sqrt(max(0,1-((xx-61)/8)**2)):0);if(y>rf){d[i]=20;d[i+1]=26;d[i+2]=28}else{d[i]=o[0];d[i+1]=o[1];d[i+2]=o[2]}d[i+3]=255}g.putImageData(I,0,0);return c}
+// 电键：木座、铜底板、支架和铜臂、黑胶木钮，右边两只接线柱。第七站的那只也是这一种
+export function brassKey(g,on){R(g,26,110,156,12,'#3a2614');R(g,26,110,156,1,'#7a5832');R(g,26,111,156,1,'#54381c');for(let i=0;i<9;i++)R(g,30+i*17,114+i*5%7,11,1,'#2c1c0e');R(g,28,122,152,3,'#160e08');R(g,40,106,124,4,'#6a4e26');R(g,40,106,124,1,'#c49a50');for(const x of[44,157])R(g,x,107,3,1,'#f0dca0');
+  const Dy=on?4:0,ly=x=>round(86+Dy*(100-x)/52);R(g,50,100,14,6,'#7a5a2c');R(g,50,100,14,1,'#c49a50');R(g,54,97,6,3,'#d8dcd0');R(g,138,99,12,7,'#7a5a2c');R(g,138,99,12,1,'#c49a50'); // 前后两个触点座
+  R(g,92,90,4,16,'#a07a3c');R(g,110,90,4,16,'#7a5a2c');R(g,92,90,1,16,'#e8cc88');R(g,95,102,16,4,'#8a6a36');for(let y=94;y<102;y+=2)R(g,121,y,5,1,'#b4beb4'); // 支架、弹簧
+  for(let x=48;x<152;x++){const y=ly(x);R(g,x,y,1,6,'#b8924e');R(g,x,y,1,1,'#fbe9b8');R(g,x,y+1,1,1,'#d8b468');R(g,x,y+5,1,1,'#5a4220')}R(g,55,ly(56)+6,4,2,'#d8dcd0');D(g,102.5,ly(102)+3,3,'#6a4e26');D(g,102,ly(102)+2.5,2,'#e8cc88');for(const x of[122,143]){R(g,x,ly(x)-5,3,5,'#a07a3c');R(g,x-2,ly(x)-7,7,2,'#e0c078')}
+  {const y=ly(56);R(g,53,y-4,7,4,'#8a6a36');R(g,44,y-7,25,3,'#0e0b0a');R(g,42,y-10,29,3,'#1c1816');R(g,46,y-14,21,4,'#262020');R(g,48,y-16,17,2,'#3a3230');R(g,49,y-15,8,1,'#8a8078')}
+  for(const x of[160,170]){R(g,x,100,5,10,'#8a6a36');R(g,x,100,1,10,'#e0c078');R(g,x-1,98,7,3,'#c49a50')}for(let i=0;i<40;i++){R(g,round(163+i*.95),round(97-sin(i/40*PI)*10+i*.2),1,1,'#7a2c2c');R(g,round(173+i*.9),round(97-sin(i/36*PI)*6+i*.3),1,1,'#3c5a50')}
+  if(on){R(g,55,95,5,3,'#fff0c0');R(g,52,96,11,1,'#ffd070')}}
+export {R as box,D as disc,L_ as seg,O as arc,B_ as rim,clouds,B8,fb,h2,mk2};
 const BC={a:'#6c7c84',b:'#4c5a64',c:'#8c9a9c',g:'#3c6454',e:'#e08a3c',k:'#2a3238',f:'#b0584a',w:'#b8c4c0'};
 const BIRD={sit:['.........bb..','........bbeb.','........ggbk.','......cagg...','...caaaaa....','.caabbaaa....','kbbbaaaa.....','.kk.aaa......','.....f.f.....'],peck:['.............','.............','......ca.....','...caaaaa....','.caabbaaagg..','kbbbaaaa.gbb.','.kk.aaa...ebk','.....f.f.....','.....f.f.....'],
  up:['....cc.......','....ccb..bb..','....cbb.bbeb.','.....bb.ggbk.','......bagg...','...caaaaa....','.caaaaaa.....','kbb.aaa......','.............'],dn:['.........bb..','........bbeb.','........ggbk.','......cagg...','...caaaaa....','.caabbaaa....','kbb.cbbb.....','.....cbb.....','......cc.....']};

@@ -17,7 +17,24 @@ export class Folk{
     this.ops=[{id:'qin',off:-62,at:-264},{id:'lin',off:-84,at:0},{id:'shen',off:86,at:459},{id:'vera',off:-66,at:-518}].map((o,i)=>({...o,dir:o.off<0?1:-1,sd:1,face:0,p:0,look:0,arm:0,t:1+i*1.7,ta:2+i*2.1,bl:1+i*.9,hob:0,th:[20,8,32,44][i],k:0,talk:0,lis:0,mood:0}));
     this.pt={x:-120,dir:1,st:'walk',t:9,f:0,talk:0,turn:0,bl:2,mood:0};this.kitty={st:'sleep',t:22,mv:70,bl:2,x:A.cat[0],y:A.cat[1],go:null,dir:1,f:0,eu:9};this.spots=[A.cat[0],8,-278];
     this.bowl={x:299,y:352,amt:0};this.meal={job:null,next:55+sc.R()*30,at:''};
-    this.wk={x:-90,to:-90,st:'stand',pose:'c',t:7,f:0,dir:1,box:false,bl:2,talk:0,turn:0,mood:0}}
+    this.wk={x:-90,to:-90,st:'stand',pose:'c',t:7,f:0,dir:1,box:false,bl:2,talk:0,turn:0,mood:0};this.off={}}
+  // —— 谁在屋里 ——  轮班以后不是人人都在。不在的，椅子空着；来的人从画面边上走进来坐下，走的人站起来走出去
+  // 值班的衣服另有一份能走的（assets/home/d-冷热档.bin），只挑用得着的几张拼成一小张
+  suit(L,T){if(this.dT===T)return;this.dT=T;const N=['w0','w1','w2','w3','w4','w5','w6','w7','t0','e0','+e0','hsn','hsb','hfn','hfb','hft','hfu'],J={};for(const id of['qin','lin','shen','vera']){const l=L[id];if(!l)continue;const W=512,fr={};let x=0,y=0,row=0;for(const n of N){const f=l.fr[n];if(!f)continue;if(x+f[2]>W){x=0;y+=row;row=0}fr[n]=[x,y,...f.slice(2)];x+=f[2];row=Math.max(row,f[3])}const H=y+row,m=new Uint8Array(W*H);for(const n in fr){const [a,b,w,h]=fr[n],[u,v]=l.fr[n];for(let j=0;j<h;j++)m.set(l.m.subarray((v+j)*l.w+u,(v+j)*l.w+u+w),(b+j)*W+a)}J['f_d'+id]={name:'f_d'+id,w:W,h:H,pal:l.pal,fr,m}}this.sc.join(J)}
+  // L 在屋里的人；now：不用走，直接换过来
+  here(L,now){for(const id of['qin','lin','shen','vera','lu','eino']){const v=L.includes(id);if(v!==!this.off[id])v?this.come(id,now):this.leave(id,now)}}
+  edge(x,m=46){return x<this.sc.V/2?-m:this.sc.V+m}
+  shows(x){return x>-60&&x<this.sc.V+60}
+  leave(id,now){this.off[id]=1;const o=this.ops.find(o=>o.id===id),S=this.sc;if(o){o.hob=o.talk=o.lis=0;if(now||!this.L['d'+id]||!this.shows(S.camX(o.off+o.at/PC*POP,POP))){o.w=null;return}o.w={x:o.off+o.at/PC*POP,st:'up',t:0,f:0,dir:1};return}
+    const w=id==='lu'?this.wk:this.pt,x=S.camX(w.x,id==='lu'?PW:1.05);w.talk=0;if(id==='lu'&&this.meal.job){if(!this.meal.job.ok)this.fill();this.meal.job=null}if(now||!this.shows(x)){w.out=1;w.lv=0;return}w.lv=x<S.V/2?-1:1;w.turn=.09;w.st='walk';w.box=false}
+  come(id,now){delete this.off[id];const o=this.ops.find(o=>o.id===id),S=this.sc;if(o){const X=o.off+o.at/PC*POP,x=S.camX(X,POP);if(now||!this.L['d'+id]||!this.shows(x)){o.w=null;o.p=0;return}const a=o.w?o.w.x:X-x+this.edge(x);o.w={x:a,st:'in',t:0,f:0,dir:a<X?1:-1};return}
+    const w=id==='lu'?this.wk:this.pt,p=id==='lu'?PW:1.05;if(!w.out){w.lv=0;return}w.out=w.lv=0;const x=S.camX(w.x,p);if(!now){const e=this.edge(x+(S.R()-.5)*S.V),X=e-S.camX(0,p);if(id==='lu'||Math.abs(X)<900){w.x=cl(X,id==='lu'?-1500:-900,id==='lu'?1500:900);w.dir=e<0?1:-1;w.st='walk';w.turn=0;w.f=0;w.t=id==='lu'?9:14;if(id==='lu')w.to=S.camW*PW+(S.R()-.5)*S.V*.5}}}
+  // 走出画面了没有
+  gone(id){const o=this.ops.find(o=>o.id===id);return o?!o.w:!!(id==='lu'?this.wk:this.pt).out}
+  // 站起来、走、坐下
+  stroll(o,dt){const w=o.w,S=this.sc,X=o.off+o.at/PC*POP;w.t+=dt;if(w.st==='up'){if(o.p<2){o.p=Math.min(2,o.p+dt/SPIN);if(o.p>=2)w.t=0;return}if(w.t<.34)return;const x=S.camX(X,POP);w.st='out';w.dir=x<S.V/2?-1:1;return}
+    if(w.st==='sit'){if(w.t>.22){o.w=null;o.p=2}return}const v=62*dt;w.f+=v/6.2;if(w.st==='out'){w.x+=v*w.dir;if(!this.shows(S.camX(w.x,POP)))o.w=null;return}
+    const d=X-w.x;w.dir=d<0?-1:1;if(Math.abs(d)<=v){w.x=X;w.st='sit';w.t=0;o.sd=o.dir;return}w.x+=v*w.dir;if(!this.shows(S.camX(X,POP)))o.w=null}
   // 图集里的一张，以脚下为准
   put(ctx,l,n,x,y,flip){const f=l.fr[n];if(!f)return;const [a,b,w,h,ox,oy]=f;if(!flip){ctx.drawImage(l.c,a,b,w,h,x-ox,y-oy,w,h);return}ctx.save();ctx.translate(x,0);ctx.scale(-1,1);ctx.drawImage(l.c,a,b,w,h,-ox,y-oy,w,h);ctx.restore()}
   // 身子、头、挡在脸前的东西，依次叠上去；头跟着身子起伏
@@ -33,7 +50,7 @@ export class Folk{
   lips(o,bl){const t=this.sc.time;if(o.talk===1){const i=F(t*7.3)%3;return o.mood?(i?'k':'j'):i===0?'u':i===1?'t':'n'}return o.mood&&o.talk?'j':bl?'b':'n'}
   opX(o){return this.sc.at(POP)+R(o.off+o.at/PC*POP)}
   // —— 坐着的四个人 ——
-  op(ctx,o){const S=this.sc,l=this.L[o.id],x=this.opX(o),y=YO-S.top;if(x<-64||x>S.V+64)return;if(o.id==='qin'&&S.door?.g){const q=this.L['q'+(S.wearing??1)];if(q){this.shadow(ctx,x,y,15);this.put(ctx,q,'c0',x,y,o.dir<0);this.put(ctx,q,'+c0',x,y,o.dir<0)}return}const st=R(o.p),t=S.time,br=Math.sin(t*1.3+o.at)>.4?1:0,U=S.pulse,bl=o.bl<0,left=o.sd<0;
+  op(ctx,o){const S=this.sc,l=this.L[o.id],x=this.opX(o),y=YO-S.top;if(o.w)this.sway(ctx,o,x,y);if(x<-64||x>S.V+64||o.w&&o.w.st!=='up'||o.w?.st==='up'&&o.p>=2)return;if(this.off[o.id]&&!o.w){const q=this.L['d'+o.id];if(q){this.shadow(ctx,x,y,15);this.put(ctx,q,'e0',x,y,o.dir<0);this.put(ctx,q,'+e0',x,y,o.dir<0)}return}if(o.id==='qin'&&S.door?.g){const q=this.L['q'+(S.wearing??1)];if(q){this.shadow(ctx,x,y,15);this.put(ctx,q,'c0',x,y,o.dir<0);this.put(ctx,q,'+c0',x,y,o.dir<0)}return}const st=R(o.p),t=S.time,br=Math.sin(t*1.3+o.at)>.4?1:0,U=S.pulse,bl=o.bl<0,left=o.sd<0;
     const beat=U.on?U.nod(o.id):o.id==='lin'&&S.playing&&!o.look&&Math.sin(t*3.6)>.55?1:0;this.shadow(ctx,x,y,17);
     if(st===0){const fb=o.dir<0;let h='hw',fh=fb; // 手伸向哪边，就不往那边扭头，免得手挡着脸
       if(o.look&&!(o.arm&&o.look===(o.arm===2?o.dir:-o.dir))){h='h9'+(bl?'b':'n');fh=o.look<0}else if(o.id==='lin'&&(U.on||S.playing))h=beat?(o.k&1?'hw-':'hw+'):'hw';this.doll(ctx,l,x,y,o.arm?'u'+(o.arm-1):'w'+br,h,{fb,fh,dy:beat})}
@@ -46,8 +63,10 @@ export class Folk{
       else{b='p'+(F(t*3.4)&1);if(u%7>5.2)h='hpj'}
       this.doll(ctx,l,x,y,b,h,{fb:left,dy:o.id==='lin'?0:beat});if(o.id==='qin'&&b==='p0')this.steam(ctx,x+(left?-7:7),y-57);
       const T=o.id==='lin'?[4.4,.6]:o.id==='vera'?[7,5.2]:o.id==='shen'?[9.2,3]:null;if(T)this.em.push([o.id==='shen'?'dots':'note',x+(left?-19:19),y-l.fr[h][5]+(o.id==='vera'?20:6),u%T[0]-T[1]])}}
+  // 走着的人：椅子先空在那儿，人从旁边过
+  sway(ctx,o,x,y){const w=o.w,q=this.L['d'+o.id],S=this.sc;if(!q||w.st==='up'&&o.p<2)return;if(x>-64&&x<S.V+64){this.shadow(ctx,x,y,15);this.put(ctx,q,'e0',x,y,o.dir<0);this.put(ctx,q,'+e0',x,y,o.dir<0)}const X=this.sc.at(POP)+R(w.x),f=w.dir<0,st=w.st==='up'||w.st==='sit';this.shadow(ctx,X,y,16);this.doll(ctx,q,X,y,st?'t0':'w'+(F(w.f)&7),st?'hfn':o.bl<0?'hsb':'hsn',{fb:f})}
   // —— 小陆：在控制台前走来走去 ——
-  walker(ctx){const S=this.sc,w=this.wk,l=this.L.lu,x=S.mx(w.x,PW),y=YL-S.top,t=S.time;if(x<-50||x>S.V+50)return;const bl=w.bl<0,f=w.dir<0,br=F(t*.7)%2,U=S.pulse;this.shadow(ctx,x,y,16);
+  walker(ctx){if(this.wk.out)return;const S=this.sc,w=this.wk,l=this.L.lu,x=S.mx(w.x,PW),y=YL-S.top,t=S.time;if(x<-50||x>S.V+50)return;const bl=w.bl<0,f=w.dir<0,br=F(t*.7)%2,U=S.pulse;this.shadow(ctx,x,y,16);
     const J=this.meal.job;if(J?.st==='lift'){const u=J.t,b=u<.35||u>1.15&&u<1.4?'k0':u<1.15?'k1':'k2';this.doll(ctx,l,x,y,b,'hk',{fb:f});
       if(u>.42&&u<.95){const q=cl((u-.45)/.5,0,1),y0=y-91,y1=this.bowl.y+1-S.top;this.put(ctx,this.L.cat,'o3',R(x+(S.sx(this.bowl.x,PC)-x)*q),R(y0+(y1-y0)*q-Math.sin(q*Math.PI)*9))}return}
     if(w.st==='walk'&&w.turn<=0){const i=F(w.f)&7;this.doll(ctx,l,x,y,(J?'y':w.box?'x':'w')+i,bl?'hsb':i%4===2?'hsh':'hsn',{fb:f,over:w.box?'x0':''});return}
@@ -57,7 +76,7 @@ export class Folk{
     if(w.pose==='c'){const s=t%5.6<3.2;this.doll(ctx,l,x,y,s?'c'+(F(t*5)&1):'c0',s?(bl?'hdb':'hdn'):bl?'h0b':'h0n',{dy,fb:f});return}
     this.doll(ctx,l,x,y,'s'+br,bl?'h0b':'h0n',{dy,fb:f});if(w.em)this.em.push([w.em,x+(f?-19:19),y-l.fr.hfn[5]+(w.em==='sweat'?14:8),w.eu])}
   // —— 埃诺：沿着窗子走，停下来看外面 ——
-  patrol(ctx,on=0){this.sc.door?.man(ctx,on);const S=this.sc,p=this.pt,l=this.L.eino,x=S.mx(p.x,1.05),y=YE-S.top,t=S.time,f=p.dir<0,bl=p.bl<0,br=F(t*.6)%2;if(x<-30||x>S.V+30)return;if(on)this.shadow(ctx,R(x),y-1,13);
+  patrol(ctx,on=0){this.sc.door?.man(ctx,on);if(this.pt.out)return;const S=this.sc,p=this.pt,l=this.L.eino,x=S.mx(p.x,1.05),y=YE-S.top,t=S.time,f=p.dir<0,bl=p.bl<0,br=F(t*.6)%2;if(x<-30||x>S.V+30)return;if(on)this.shadow(ctx,R(x),y-1,13);
     if(p.turn>0){this.doll(ctx,l,x,y,'t0','h9',{fb:f});return}if(p.talk){this.doll(ctx,l,x,y,'f'+br,'hf'+this.lips(p,bl),{fb:f});return}
     if(p.st==='walk')this.doll(ctx,l,x,y,'w'+(F(p.f)&7),bl?'hsb':'hsn',{fb:f});else{this.doll(ctx,l,x,y,'b'+br,'hb');this.emote(ctx,'dots',x+13,y-l.fr.hb[5]+4,p.eu-1.4,2)}}
   // —— 窗边的老收音机：平时指示管半睁着，离整点越近越亮 ——
@@ -80,20 +99,20 @@ export class Folk{
   // 开饭：碗里倒满，猫过来吃。返回 full 碗里还有
   fill(){const b=this.bowl;if(b.amt>.05)return'full';b.amt=1;const k=this.kitty;if(k.st==='sleep')k.eu=0;k.st='up';k.t=30;k.call=.9;return'ok'}
   // 叫小陆端一碗过来；碗不在画面里就直接算喂过了
-  order(){const m=this.meal,w=this.wk,x=this.sc.camX(this.bowl.x,PC);if(m.job||this.bowl.amt>.05)return false;if(x<-10||x>this.sc.V+10||w.talk){if(w.talk){m.next=8;return false}this.fill();this.sc.onFeed?.('lu',false);return true}m.job={st:'come',t:0};w.box=false;w.st='walk';w.turn=.09;w.em='';return true}
+  order(){const m=this.meal,w=this.wk,x=this.sc.camX(this.bowl.x,PC);if(m.job||this.bowl.amt>.05)return false;if(w.out||w.lv){this.fill();this.sc.onFeed?.(['vera','lin','shen','eino','qin'].find(i=>!this.off[i])||'lu',false);return true}if(x<-10||x>this.sc.V+10||w.talk){if(w.talk){m.next=8;return false}this.fill();this.sc.onFeed?.('lu',false);return true}m.job={st:'come',t:0};w.box=false;w.st='walk';w.turn=.09;w.em='';return true}
   // 控制台前后的人依次画好，气泡最后画
   draw(ctx,dt){this.em=[];this.cat(ctx,dt);this.walker(ctx);for(const o of this.ops)this.op(ctx,o);for(const e of this.em)this.emote(ctx,...e)}
-  walkTo(sx){const S=this.sc,w=this.wk;if(this.meal.job)return;w.to=cl(sx-S.V/2+S.camW*PW,-1310,1310);if(w.st!=='walk'){w.st='walk';w.turn=.09}}
-  walkStop(){const w=this.wk;if(this.meal.job)return;if(w.st==='walk'){w.st='stand';w.turn=.09;w.pose='s';w.box=false}w.t=Math.max(w.t,4)}
+  walkTo(sx){const S=this.sc,w=this.wk;if(this.meal.job||w.out||w.lv)return;w.to=cl(sx-S.V/2+S.camW*PW,-1310,1310);if(w.st!=='walk'){w.st='walk';w.turn=.09}}
+  walkStop(){const w=this.wk;if(this.meal.job||w.out||w.lv)return;if(w.st==='walk'){w.st='stand';w.turn=.09;w.pose='s';w.box=false}w.t=Math.max(w.t,4)}
   // 某个人在画面里的位置：头顶、半宽、身高
-  person(id){const S=this.sc,g=id==='qin'&&S.door?.person();if(g)return g;const o=this.ops.find(o=>o.id===id),f=x=>x+S.tf/(S.q||1),B=(x,y,l,h,w)=>{const u=l.fr[h][5];return{x:f(x),y:y-u-S.top,w,h:u}};
+  person(id){const S=this.sc,g=id==='qin'&&S.door?.person();if(g)return g;const o=this.ops.find(o=>o.id===id),f=x=>x+S.tf/(S.q||1),B=(x,y,l,h,w)=>{const u=l.fr[h][5];return{x:f(x),y:y-u-S.top,w,h:u}};if(id!=='cat'){if(o?.w)return this.L['d'+id]?B(S.at(POP)+R(o.w.x),YO,this.L['d'+id],'hfn',17):null;if(this.off[id]&&(o||(id==='lu'?this.wk:this.pt).out))return null}
     if(o){const p=B(this.opX(o),YO,this.L[id],'h3n',20);p.h-=26;return p}if(id==='eino')return B(S.mx(this.pt.x,1.05),YE,this.L.eino,'hfn',12);if(id==='lu')return B(S.mx(this.wk.x,PW),YL,this.L.lu,'hfn',17);
     if(id==='cat')return B(S.sx(this.kitty.x,PC),R(this.kitty.y)+1,this.L.cat,'u0',15);return null}
   // —— 每帧：各忙各的 ——
   act(dt){const S=this.sc,U=S.pulse,rn=()=>S.R(),blink=o=>{o.bl-=dt;if(o.bl<-.13)o.bl=2.2+rn()*3.8};
     if(U.on&&U.tick)for(const o of this.ops){o.k++;if(o.p>.5)continue;const n=U.n;if(o.id==='lin'||o.id==='vera'){o.arm=1+(n&1);o.ta=1.1}else if(o.id==='qin'&&!(n&1)){o.arm=o.arm?0:1;o.ta=2}}
     if(U.k>0&&!this.wasU&&this.kitty.st==='sleep'&&this.kitty.go==null){this.kitty.st='up';this.kitty.t=7;this.kitty.eu=0}this.wasU=U.k>0;
-    for(const o of this.ops){blink(o);if(o.lis>0)o.lis-=dt;const busy=o.talk||o.lis>0,to=busy?3:o.hob>0?4:0;
+    for(const o of this.ops){blink(o);if(o.w){this.stroll(o,dt);continue}if(this.off[o.id])continue;if(o.lis>0)o.lis-=dt;const busy=o.talk||o.lis>0,to=busy?3:o.hob>0?4:0;
       if(to&&o.p<.5)o.sd=busy?o.face||o.dir:o.dir;else if(busy&&o.face)o.sd=o.face;
       if(o.p!==to){const d=dt/SPIN;o.p=o.p<to?Math.min(to,o.p+d):Math.max(to,o.p-d)}
       if(o.hob>0&&!busy){o.hob-=dt;o.hu=(o.hu||0)+dt}
@@ -102,13 +121,14 @@ export class Folk{
       o.th-=dt;if(o.th<0){o.th=20+rn()*44;if(this.ops.filter(q=>q.hob>0).length<2){o.hob=12+rn()*9;o.hu=0;o.hk=rn()<.35}}
       o.t-=dt;if(o.t<0){if(o.look){o.look=0;o.t=3+rn()*6}else{o.look=rn()<.5?-1:1;o.t=1+rn()*2}}
       o.ta-=dt;if(o.ta<0){if(o.arm){o.arm=0;o.ta=3+rn()*7}else{o.arm=rn()<.5?1:2;o.ta=.8+rn()*1.8}}}
-    const w=this.wk,J=this.meal.job;blink(w);w.eu=(w.eu||0)+dt;if(J){const X=cl(this.bowl.x+S.camW*(PW-PC),-1310,1310);J.t+=dt;if(J.st==='come'){w.to=X;w.st='walk';if(Math.abs(w.x-X)<1.5||J.t>14){J.st='lift';J.t=0;w.x=X;w.st='stand'}}
+    const w=this.wk,J=this.meal.job;blink(w);w.eu=(w.eu||0)+dt;if(w.lv&&!w.out){w.dir=w.lv;const v=74*dt;w.turn=0;w.st='walk';w.x+=v*w.lv;w.f+=v/5;if(!this.shows(S.camX(w.x,PW)))w.out=1}
+    if(w.out||w.lv);else if(J){const X=cl(this.bowl.x+S.camW*(PW-PC),-1310,1310);J.t+=dt;if(J.st==='come'){w.to=X;w.st='walk';if(Math.abs(w.x-X)<1.5||J.t>14){J.st='lift';J.t=0;w.x=X;w.st='stand'}}
       else{w.x=X;if(!J.ok&&J.t>.95){J.ok=1;this.fill();S.onFeed?.('lu',true)}if(J.t>1.75){this.meal.job=null;w.pose='s';w.t=9;w.em='';w.turn=.09;w.dir=-1}}}
-    if(J&&J.st==='lift');else if(w.turn>0)w.turn-=dt;else if(w.st==='walk'){const d=w.to-w.x,v=Math.min(Math.abs(d),56*dt);w.dir=d<0?-1:1;w.x+=v*w.dir;w.f+=v/5;if(Math.abs(d)<1&&!J){w.st='stand';w.turn=.09;w.t=6+rn()*11;w.pose=w.box?'s':'smc'[rn()*3|0];w.em=w.box?'sweat':w.pose==='s'&&rn()<.5?'ask':'';w.eu=-.5;w.box=false}}
+    if(w.out||w.lv||J&&J.st==='lift');else if(w.turn>0)w.turn-=dt;else if(w.st==='walk'){const d=w.to-w.x,v=Math.min(Math.abs(d),56*dt);w.dir=d<0?-1:1;w.x+=v*w.dir;w.f+=v/5;if(Math.abs(d)<1&&!J){w.st='stand';w.turn=.09;w.t=6+rn()*11;w.pose=w.box?'s':'smc'[rn()*3|0];w.em=w.box?'sweat':w.pose==='s'&&rn()<.5?'ask':'';w.eu=-.5;w.box=false}}
     else{w.t-=dt;if(w.t<0&&!w.talk){const c=S.camW*PW;let q;for(let i=0;i<6;i++){q=cl(c+(rn()-.5)*S.V*1.5,-1310,1310);if(Math.abs(q-w.x)>70)break}w.to=q;w.dir=q<w.x?-1:1;w.st='walk';w.turn=.09;w.box=rn()<.3}}
     // 埃诺不停在雷达机柜后面，那里只露得出帽子
-    const p=this.pt;blink(p);p.t-=dt;p.eu=(p.eu||0)+dt;if(p.turn>0)p.turn-=dt;const tk=p.talk?1:0;if(tk!==(p.tk||0)){p.tk=tk;p.turn=.1;if(!tk){p.st='look';p.t=Math.max(p.t,8)}} // 说完先不走，等对方把话说完
-    if(p.talk)p.t=Math.max(p.t,1.5);else if(p.st==='walk'){const v=13*dt;p.f+=v/2.7;p.x+=p.dir*v;if(p.x>540){p.x=540;p.dir=-1;p.turn=.1}if(p.x<-540){p.x=-540;p.dir=1;p.turn=.1}if(p.t<0&&Math.abs(p.x+S.cam*(1-1.05/PC))>62){p.st='look';p.turn=.1;p.t=9+rn()*15;p.eu=0}}else if(p.t<0){p.st='walk';p.turn=.1;p.t=7+rn()*16;if(rn()<.4)p.dir*=-1}
+    const p=this.pt;blink(p);p.t-=dt;p.eu=(p.eu||0)+dt;if(p.turn>0)p.turn-=dt;if(p.lv&&!p.out){const v=30*dt;p.st='walk';p.dir=p.lv;p.f+=v/2.7;p.x+=v*p.lv;if(!this.shows(S.camX(p.x,1.05))||Math.abs(p.x)>930)p.out=1}if(p.out||p.lv){this.feline(dt,blink,rn);return}const tk=p.talk?1:0;if(tk!==(p.tk||0)){p.tk=tk;p.turn=.1;if(!tk){p.st='look';p.t=Math.max(p.t,8)}} // 说完先不走，等对方把话说完
+    if(p.talk)p.t=Math.max(p.t,1.5);else if(p.st==='walk'){const v=13*dt;p.f+=v/2.7;const x0=p.x;p.x+=p.dir*v;if(p.x>540&&x0<=540){p.x=540;p.dir=-1;p.turn=.1}if(p.x<-540&&x0>=-540){p.x=-540;p.dir=1;p.turn=.1}if(Math.abs(p.x)>560)p.dir=p.x>0?-1:1;if(p.t<0&&Math.abs(p.x+S.cam*(1-1.05/PC))>62){p.st='look';p.turn=.1;p.t=9+rn()*15;p.eu=0}}else if(p.t<0){p.st='walk';p.turn=.1;p.t=7+rn()*16;if(rn()<.4)p.dir*=-1}
     this.feline(dt,blink,rn)}
   // 猫的一天：睡、醒、挪窝、听见开饭就过来
   feline(dt,blink,rn){const S=this.sc,k=this.kitty,b=this.bowl,M=this.meal;blink(k);k.eu=(k.eu??9)+dt;k.mv-=dt;const seen=x=>{const q=S.camX(x,PC);return q>-24&&q<S.V+24};

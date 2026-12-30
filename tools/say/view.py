@@ -3,7 +3,7 @@ import os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from px import *
 import mat
 W,H,K,OX,OY=128,100,.66,64,11
-TOP=dict(lin=13,shen=11,qin=10,eino=17,lu=13,vera=20,qy=19,vy=20,cat=4)
+TOP=dict(lin=13,shen=11,qin=10,eino=17,lu=13,vera=20,qy=19,vy=20,cat=4,guest=11)
 def go(n,m=0,b=0,k=K,w=W,h=H,ox=OX,oy=None,seed=7):
     oy=TOP.get(n,OY) if oy is None else oy
     M=importlib.import_module("young" if n in ("qy","vy") else n);A=Art(w,h,k,ox,oy);getattr(M,n)(A,m,b);return mat.paint(A,seed)
