@@ -1,4 +1,4 @@
-# 十六个梦的开场曲，加上气密门后面那张唱片：每首一分钟上下，写进 assets/audio/d-*.mp3。python3 dreams.py [编号或名字 …]，不写就全做
+# 十六个梦的开场曲，加上气密门后面那三张唱片：每首一分钟上下，写进 assets/audio/d-*.mp3。python3 dreams.py [编号或名字 …]，不写就全做
 # 音阶、节拍各走各的：世博会是跑了一点音的圆舞曲，双翼 5/4，猫 7/8，亚历山大 10/8，天体仪是 3:4:5:7 四套齿轮
 import sys,os
 _d=os.path.dirname(os.path.abspath(__file__))
@@ -499,7 +499,67 @@ def first():
     R=Mix(n/SR-3.6,6);R.bus('g',1.,-.12,.20,0,lpf=5200);R.put('g',0,[y,np.roll(y,int(.0005*SR))]);R.sec=n/SR-2.2
     return R.master(rt=.55,damp=.6,size=.55,revg=.9,fade=3.2,lufs=-18,warm=.4,glue=False)
 
-META=[('expo','世博会',expo),('biplane','双翼',biplane),('cats','猫的夜行',cats),('babel','巴别塔',babel),('ruins','绿地',ruins),('icelake','冰湖',icelake),('fleet','无畏舰',fleet),('elephant','巨象',elephant),('alex','亚历山大',alex),('nave','教堂',nave),('harvest','丰收祭',harvest),('neon','霓虹游行',neon),('whales','雪城的鲸',whales),('orrery','天体仪',orrery),('lanterns','一万盏河灯',lanterns),('train','海上夜车',train),('first','石灯路',first)]
+# 第九站留声机上的另外两张。灌片、转盘、沙沙声都照“石灯路”那张的办法；J 是跳针的时刻（秒）
+def shellac(O,T,J=(),rpm=78.,seed=0,wear=1.):
+    x=f32((O[0]+O[1])*.5);x=x[:int((T+1.2)*SR)];rev=60/rpm
+    x=hp(hp(lp(lp(x,3300,.8),3900,.7),230,.8),190,.7);x=peak(peak(peak(x,640,3.5,1.6),1150,3.,2.),2350,4.,1.6);x=np.tanh(x*2.4)/2.0
+    lead_=1.7;tail=4.6;n=int(lead_*SR)+len(x)+int(tail*SR);y=np.zeros(n);y[int(lead_*SR):int(lead_*SR)+len(x)]=x;t=np.arange(n)/SR
+    d=.0011*np.sin(2*np.pi*t/rev+seed)+.0004*np.sin(2*np.pi*2*t/rev+1);i=np.clip(np.arange(n)+d*SR,0,n-2);y=np.interp(i,np.arange(n),y)
+    c=np.zeros(n);end=lead_+len(x)/SR-.6
+    for p in rg.integers(int(.5*SR),n-400,int(n/SR*11*wear)): c[p:p+60]+=rg.normal(0,1,60)*np.exp(-np.arange(60)/7)*rg.random()**3*.16
+    for u in np.arange(.75,n/SR-.1,rev):
+        for o_,g in ((0,.10),(.27,.05)): p=int((u+o_)*SR);p<n-90 and c.__setitem__(slice(p,p+80),c[p:p+80]+rg.normal(0,1,80)*np.exp(-np.arange(80)/9)*g)
+        if u>end: p=int(u*SR);z=min(1800,n-p);w=np.arange(z)/SR;c[p:p+z]+=.13*np.sin(2*np.pi*120*w)*np.exp(-w/.018)+rg.normal(0,1,z)*np.exp(-w/.004)*.10
+    for u,g in ((.55,.42),*((lead_+j,.26) for j in J)): p=int(u*SR);w=np.arange(2600)/SR;c[p:p+2600]+=g*(np.sin(2*np.pi*95*w)*np.exp(-w/.022)+rg.normal(0,1,2600)*np.exp(-w/.005)*.6)
+    e=np.clip((t-.5)/.3,0,1);hs_=bp(rg.normal(0,1,n),2100,.5)*.020*wear*e*(1+.35*np.sin(2*np.pi*t/rev));y=f32(y*.62+lp(f32(c),5200)*.8+hs_)
+    R=Mix(n/SR-3.6,6);R.bus('g',1.,-.12,.20,0,lpf=5200);R.put('g',0,[y,np.roll(y,int(.0005*SR))]);R.sec=n/SR-2.2
+    return R.master(rt=.55,damp=.6,size=.55,revg=.9,fade=3.2,lufs=-18,warm=.4,glue=False)
+def tram(): # 末班三路：慢探戈，车轮过接缝当鼓点
+    S=P(112,28,4,.5);m=S.m;q=S.q
+    m.bus('bs',.82,0,.10,0,hpf=50);m.bus('ac',.50,-.2,.22,0,hpf=170);m.bus('pn',.60,.15,.18,0,hpf=130);m.bus('vn',.62,-.05,.30,0,hpf=190);m.bus('cl',.50,.12,.24,0);m.bus('rl',.40,0,.16,0);m.bus('be',.40,.2,.30,0)
+    C={'Dm':('D3','A2','A3 D4 F4'),'Dm/C':('C3','A2','A3 D4 F4'),'Gm/B':('Bb2','G2','G3 D4 E4'),'A7':('A2','E3','G3 C#4 E4'),'Bb7':('Bb2','F3','Ab3 D4 F4'),'F':('F2','C3','A3 C4 F4'),'C7':('C3','G2','Bb3 E4 G4'),'D7':('D3','A2','A3 C4 F#4'),'Gm':('G2','D3','Bb3 D4 G4'),'Dm/A':('A2','D3','A3 D4 F4'),'E7':('E2','B2','B3 D4 G#4'),'Gm6':('G2','D3','Bb3 E4 G4')}
+    A='Dm Dm/C Gm/B A7 Dm Bb7 A7 Dm'.split();B='F C7 F D7 Gm Dm/A E7 A7'.split();A2='Dm D7 Gm Gm6 Dm/A A7 Dm Dm'.split()
+    MA='0,A4,1.5 1.5,D5,.5 2,F5,1 3,E5,1 4,D5,1.5 5.5,C5,.5 6,D5,1.9 8,Bb4,1.5 9.5,D5,.5 10,G5,1 11,F5,1 12,E5,1.5 13.5,C#5,.5 14,A4,1.9 16,A4,1.5 17.5,D5,.5 18,A5,1 19,G5,1 20,F5,1.5 21.5,D5,.5 22,Bb5,1 23,G#5,1 24,A5,1 25,G5,.5 25.5,F5,.5 26,E5,1 27,C#5,1 28,D5,2.8'
+    MB='0,C5,1.5 1.5,F5,.5 2,A5,1 3,C6,1 4,Bb5,1.5 5.5,G5,.5 6,E5,1.9 8,F5,1.5 9.5,G5,.5 10,A5,1 11,F5,1 12,F#5,1.5 13.5,A5,.5 14,D6,1.9 16,D6,1 17,Bb5,.5 17.5,A5,.5 18,G5,1 19,Bb5,1 20,A5,1.5 21.5,F5,.5 22,D5,1.9 24,E5,1 25,G#5,.5 25.5,B5,.5 26,D6,1 27,B5,1 28,C#6,1.5 29.5,Bb5,.5 30,A5,1.8'
+    MC='0,A4,1.5 1.5,D5,.5 2,F5,1 3,A5,1 4,C6,1.5 5.5,A5,.5 6,F#5,1.9 8,G5,1.5 9.5,Bb5,.5 10,D6,1 11,Bb5,1 12,E5,1.5 13.5,G5,.5 14,Bb5,1.9 16,A5,1.5 17.5,F5,.5 18,D5,1 19,F5,1 20,E5,1 21,C#5,.5 21.5,D5,.5 22,E5,1 23,G5,1 24,F5,1 25,E5,.5 25.5,D5,.5 26,A4,1 27,C#5,1 28,D5,3'
+    def bars(b,L,v=1.,ac=1):
+        for i,c in enumerate(L):
+            r,f5,vo=C[c];t=b+i*4
+            for h,n,g in ((0,r,.66),(1.5,r,.44),(2,f5,.56),(3,f5,.46)): S.hit('bs',t+h,upright(N(n),q*1.1,g*v))
+            for h,g in ((1.5,.24),(2,.34),(3,.30)): S.ch('ac',accordion,t+h,vo,.42,g*v*ac)
+            S.ch('pn',piano,t,vo,.30,.24*v,.006,bright=1.1);S.ch('pn',piano,t+3.5,vo.split()[-1],.24,.16*v)
+            for h,g in ((0,.20),(.25,.13),(2,.16),(2.25,.10)): S.hit('rl',t+h,rim(g*v,1150))
+            S.hit('rl',t+1,brush(.12*v,.07,3000));S.hit('rl',t+3,brush(.16*v,.07,3200))
+    for u in (0,.42): S.hit('be',u,bell(88,1.8,.34,2.0,1.6,1.2))
+    bars(0,['Dm','A7'],.72);b=8;bars(b,A,.92,.8);S.mel('vn',cello,b,MA,.56,att=.06,rel=.2,vib=22)
+    b=40;bars(b,B,1.,1.1);S.mel('cl',clar,b,MB,.54,leg=.94,vib=9);S.mel('vn',cello,b,'4.5,Bb4,.5 5,D5,.5 5.5,E5,2 12.5,A4,.5 13,C5,.5 13.5,D5,2 20.5,F4,.5 21,A4,.5 21.5,D5,2 28,E5,2',.30,att=.1,rel=.2,vib=18)
+    b=72;bars(b,A2,1.,1.);S.mel('vn',cello,b,MC,.60,att=.06,rel=.2,vib=24);S.mel('cl',clar,b,[(a,n-(3 if d>1 else 4),d) for a,n,d in seqp(MC)],.30,leg=.9)
+    for u in (104,104.42): S.hit('be',u,bell(88,2.4,.30,2.0,1.6,1.4))
+    T=S.T(106);m.sec=T+1.;return shellac(m.master(rt=1.,damp=.5,size=.8,revg=.8,fade=2.,lufs=-16,warm=.6),T,rpm=78.,seed=2)
+def waltz(): # 少一拍：唱片上划了一道，每四小节丢一拍。三、三、三、二，跳惯了就照着少的跳
+    S=P(152,50,3,.5);m=S.m;q=S.q
+    m.bus('bs',.80,0,.10,0,hpf=50);m.bus('pn',.72,-.1,.18,0,hpf=130);m.bus('ac',.34,.2,.24,0,hpf=170);m.bus('cl',.60,.1,.24,0);m.bus('vn',.60,-.1,.30,0,hpf=190);m.bus('ce',.40,.15,.34,0)
+    C={'G':('G2','D3','B3 D4 G4'),'Em':('E2','B2','B3 E4 G4'),'Am':('A2','E3','C4 E4 A4'),'D7':('D3','A2','C4 F#4 A4'),'B7':('B2','F#2','D#4 F#4 A4'),'A7':('A2','E3','C#4 E4 G4'),'Cm6':('C3','G2','Eb4 G4 A4'),'G/B':('B2','D3','B3 D4 G4'),'E7':('E2','B2','B3 D4 G#4'),'C':('C3','G2','C4 E4 G4'),'F#h':('F#2','C3','A3 C4 E4'),'Em/D':('D3','B2','B3 E4 G4'),'G/D':('D3','G2','B3 D4 G4')}
+    PH=['G Em Am D7','G B7 Em A7','Am Cm6 G/B E7','Am D7 G D7','C G/B Am G','F#h B7 Em Em/D','C Cm6 G/D E7','A7 A7 Am D7','G Em Am D7','G B7 Em A7','Am Cm6 G/B E7','Am D7 G G']
+    ME=['0,D5,2 2,B4,1 3,G5,2 5,E5,1 6,C5,1 7,E5,1 8,A5,1 9,F#5,1.8','0,G5,2 2,D5,1 3,D#5,2 5,F#5,1 6,B5,1 7,A5,1 8,G5,1 9,E5,1 10,C#5,.8','0,E5,2 2,C5,1 3,Eb5,2 5,G5,1 6,D5,1 7,G5,1 8,B5,1 9,G#5,1.8','0,A5,1 1,G5,1 2,E5,1 3,F#5,2 5,D5,1 6,G5,4',
+        '0,E5,1 1,G5,1 2,C6,1 3,B5,2 5,G5,1 6,A5,1 7,C6,1 8,E6,1 9,D6,1.8','0,C6,2 2,A5,1 3,D#5,1 4,F#5,1 5,A5,1 6,G5,2.8 9,B5,1.8','0,C6,1 1,B5,1 2,A5,1 3,Eb5,2 5,G5,1 6,D5,1 7,G5,1 8,B5,1 9,E5,1.8','0,C#5,1 1,E5,1 2,A5,1 3,G5,2 5,E5,1 6,C5,1 7,E5,1 8,G5,1 9,F#5,1.8',
+        '0,D5,2 2,B4,1 3,G5,2 5,E5,1 6,C5,1 7,E5,1 8,A5,1 9,F#5,1.8','0,G5,2 2,D5,1 3,D#5,2 5,F#5,1 6,B5,1 7,A5,1 8,G5,1 9,E5,1 10,C#5,.8','0,E5,2 2,C5,1 3,Eb5,2 5,G5,1 6,D5,1 7,G5,1 8,B5,1 9,G#5,1.8','0,A5,1 1,F#5,1 2,D5,1 3,C5,1 4,E5,1 5,F#5,1 6,G5,4.6']
+    def ph(b,L,v=1.,ac=0):
+        for i,c in enumerate(L.split()):
+            r,f5,vo=C[c];t=b+i*3;S.hit('bs',t,upright(N(r if i%2==0 else f5 if L.split()[i-1]==c else r),q*1.7,.62*v))
+            for h in ((1,2) if i<3 else (1,)):
+                S.ch('pn',piano,t+h,vo,.40,(.30 if h==1 else .25)*v,.004,bright=1.1)
+                if ac: S.ch('ac',accordion,t+h,vo,.40,.22*v*ac)
+    J=[];ph(0,'G Em Am D7',.75);b=11
+    for k in range(12):
+        J.append(S.T(b));ph(b,PH[k],.92+.08*(k>3),1. if 3<k<8 or k>7 else 0)
+        if k<4: S.mel('cl',clar,b,ME[k],.56,leg=.95,vib=9)
+        elif k<8: S.mel('vn',cello,b,ME[k],.58,att=.07,rel=.2,vib=24);k%2 and S.mel('ce',celesta,b,'9,D6,.5 9.5,F#6,.5 10,A6,.8' if k!=5 else '6,G6,.5 7,B6,.5 8,E6,.8',.34)
+        else: S.mel('vn',cello,b,ME[k],.60,att=.07,rel=.2,vib=24);S.mel('cl',clar,b,[(a,n-(4 if d<1.5 else 3),d) for a,n,d in seqp(ME[k])],.32,leg=.92);S.mel('ce',celesta,b,[(a+1,n+12,.6) for a,n,d in seqp(ME[k]) if d>=1.8 and a<9],.22)
+        b+=11
+    T=S.T(b+2);m.sec=T+1.;return shellac(m.master(rt=1.,damp=.5,size=.8,revg=.8,fade=2.,lufs=-16,warm=.6),T,J=J[1:],rpm=78.,seed=4,wear=1.5)
+
+META=[('expo','世博会',expo),('biplane','双翼',biplane),('cats','猫的夜行',cats),('babel','巴别塔',babel),('ruins','绿地',ruins),('icelake','冰湖',icelake),('fleet','无畏舰',fleet),('elephant','巨象',elephant),('alex','亚历山大',alex),('nave','教堂',nave),('harvest','丰收祭',harvest),('neon','霓虹游行',neon),('whales','雪城的鲸',whales),('orrery','天体仪',orrery),('lanterns','一万盏河灯',lanterns),('train','海上夜车',train),('first','石灯路',first),('tram','末班三路',tram),('waltz','少一拍',waltz)]
 if __name__=='__main__':
     import time
     W=sys.argv[1:]

@@ -84,7 +84,7 @@ void map(V p){
   {V q=sub(p,v3(3.4f,0,PZ+.7f));U(mx(ell(sub(q,v3(0,.13f,0)),v3(.24f,.13f,.24f)),q.y-.13f),CLAY);U(cyl(sub(q,v3(0,.125f,0)),.20f,.008f),MILK);}}
 int layer(int k){YH=292;F=620;SUN=v3(.42f,.52f,.62f);AMB=.42f;KEY=.70f;BOU=.10f;
   if(k==90){road();for(int i=0;i<RN;i++)printf("%.3f %.3f %.3f %.3f\n",RP[i].x,RP[i].y,RP[i].z,RS[i]);return 0;} // 路的样点，给网页用
-  if(k==1){town();CAM=v3(0,3.435f,0);W=1560;H=520;X0=-780;Y0=0;TMAX=640;AOR=.8f;SHMAX=36;SHK=9;STEPS=700;KSTEP=.8f;TMIN=3;AOK=1;return 1;}
+  if(k==1){town();CAM=v3(0,3.435f,0);W=1560;H=640;X0=-780;Y0=0;TMAX=640;AOR=.8f;SHMAX=36;SHK=9;STEPS=700;KSTEP=.8f;TMIN=3;AOK=1;return 1;}
   if(k>=100&&k<440){ORTHO=1;YH=0;CAM=v3(.05f,.0f,-6);TMAX=14;AOR=.14f;SHMAX=2;SHK=10;STEPS=200;KSTEP=.8f;SUN=v3(.30f,.72f,-.42f);AMB=.42f;KEY=.62f;
     if(k>=400){HD=k==400?-.5f:.4f;F=27.5f;W=43;H=48;X0=-20;Y0=-44;return 1;}
     static const float S[6]={24,20,16.7f,12,9,6.4f},Y[4]={-.10f,.52f,1.05f,1.50f};int q=(k-100)/32,e=((k-100)%32)/8;if(q>5)return 0;HD=Y[e];F=S[q];W=2*(int)(F*1.16f)+2;H=(int)(F*1.88f)+2;X0=-W/2;Y0=-(int)(F*1.76f);SUN=v3(.30f*cosf(HD)+.42f*sinf(HD),.72f,-.42f*cosf(HD)+.30f*sinf(HD));SUN=v3(.30f,.72f,-.42f);return 1;}

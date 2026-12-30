@@ -44,7 +44,7 @@ const BX=1250,BY=1000;
 // 风羽：杆指向来风方向；北半球羽在顺风看去的左侧（低压侧），南半球相反
 function barb(g,x,y,d,s,c,south){x=Math.round(x);y=Math.round(y);if(s<1){g.fillStyle=c;for(const [a,b] of [[-1,-2],[0,-2],[1,-2],[2,-1],[2,0],[2,1],[-2,-1],[-2,0],[-2,1],[-1,2],[0,2],[1,2]])g.fillRect(x+a,y+b,1,1);return}const r=d*Math.PI/180,ux=Math.sin(r),uy=-Math.cos(r),L=11;ln(g,x,y,x+ux*L,y+uy*L,c);g.fillStyle=c;g.fillRect(x-1,y-1,2,2);const px=-uy,py=ux;const k=south?-1:1;let v=Math.round(s/2)*2,q=L;const fl=(l,o=0)=>ln(g,x+ux*q,y+uy*q,x+ux*(q+o)+px*l*k,y+uy*(q+o)+py*l*k,c);while(v>=20){for(let i=0;i<3;i++)ln(g,x+ux*(q-i),y+uy*(q-i),x+ux*(q-1)+px*5*k,y+uy*(q-1)+py*5*k,c);q-=4;v-=20}while(v>=4){fl(5,2);q-=2.4;v-=4}if(v>=2){if(q===L)q-=2;fl(3,1)}}
 export {barb};
-export const chart={id:'chart',title:'天气图绘制机',build(app,ui){const el=h('div');el.style.display='contents';let ti=null,layer=sessionStorage.getItem('cl')||'wind',segs=null,prog=0,raf=0,dead=false,lay=null,last=0,key='';
+export const chart={id:'chart',title:'天气图传真机',build(app,ui){const el=h('div');el.style.display='contents';let ti=null,layer=sessionStorage.getItem('cl')||'wind',segs=null,prog=0,raf=0,dead=false,lay=null,last=0,key='';
   const read=h('div.crt',{style:'padding-top:calc(var(--u)*5);padding-bottom:calc(var(--u)*5)'}),seg=h('div.seg'),sl=h('input#cht',{type:'range',min:0,max:15,value:0,'aria-label':'图时',oninput:()=>{ti=+sl.value;make(true)}});
   const px=new Px(w=>Math.round(w*BY/BX),(g,W,H)=>{if(W+'x'+H!==px.sz){px.sz=W+'x'+H;make(true);return}draw(g,W,H)},{label:'海平面气压场天气图'});px.el.style.boxShadow='0 0 0 var(--u) #111415';
   const F=()=>app.fd?.v;const off=()=>app.off;

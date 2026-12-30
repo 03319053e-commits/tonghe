@@ -25,7 +25,7 @@ def cl_(c,X,Y):
         t=noise(1,w,l,1,sd,5)[0];q=Y>b-a*(t[None,:]-.42)*2.2;u=np.clip(1-np.abs(X-MX)/420,0,1)[...,None];cx=hx(cc)*(1+.55*u);c=np.where(q[...,None],cx,c)
     return c
 W=1560
-SK=sky(W,520,0,SKY+[(520,'#26363a')],34,-W//2,cl_)
+SK=sky(W,640,0,SKY+[(520,'#26363a'),(640,'#1f2e32')],34,-W//2,cl_)
 fog=lambda X,Y:grad([(0,'#1c2e36'),(1,'#5a6a5e')],np.clip(1-np.hypot(X-MX,(Y-230)*1.1)/560,0,1))
 r=Raw('cats',1,ss);F=np.minimum(1-np.exp(-np.maximum(r.z-22,0)/360),.70);im=paint(r,ALB,LIGHT,fog,F=F,emit=E,edge=.28,gain=1.05);A=SK.copy();over(A,im,0,0);B.add('all',A,r.x0,r.y0,1,colors=250)
 fr=im.copy();nf=(r.m>0)&(r.z<13.55)&(r.m!=15);fr[~nf]=0;B.add('front',fr,r.x0,r.y0,1,colors=200) # 烟囱、天窗、花盆在女儿墙前面，猫从它们后头走过去

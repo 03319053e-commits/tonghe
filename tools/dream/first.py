@@ -1,4 +1,4 @@
-# 第一气象站：石灯路十七号楼上。屋里、窗外，还有街上走的电车、人力车、小汽车
+# 第九气象站：石灯路九号楼上。屋里、窗外，还有街上走的电车、人力车、小汽车
 import sys
 from paint import *
 from PIL import ImageDraw,ImageFont
@@ -39,11 +39,11 @@ for i,(x,z,w,y0,h,c,_s) in enumerate(SG):
 A=SK.copy();over(A,im,0,0);B.add('out',A,r.x0,r.y0,1,colors=240)
 # —— 屋里 ——
 LI=[(0,'#090c0e'),(.16,'#151d1f'),(.34,'#2c3836'),(.52,'#595846'),(.70,'#967c56'),(.86,'#d4a668'),(1,'#ffe0a6')]
-AI={1:'#93a08a',2:'#94603e',3:'#573a2a',4:'#9c7048',5:'#74262e',6:'#c49c56',7:'#3c4446',8:'#862a32',9:'#e2dabe',10:'#ffffff',11:'#42644e',12:'#ccd0c4',13:'#8c8a7a',15:'#5a685c',16:'#d6cdb2',17:'#983436',18:'#ffffff'}
+AI={1:'#93a08a',2:'#94603e',3:'#573a2a',4:'#9c7048',5:'#74262e',6:'#c49c56',7:'#3c4446',8:'#862a32',9:'#e2dabe',10:'#ffffff',11:'#42644e',12:'#ccd0c4',13:'#8c8a7a',15:'#5a685c',16:'#d6cdb2',17:'#983436',18:'#ffffff',19:'#cdbf96',20:'#2c3438'}
 EI={10:('#d08a3c','#fff0bc'),18:('#1c1a16','#ece2c0')}
 r=Raw('first',9,ss);im=paint(r,AI,LI,None,emit=EI,edge=.28,gain=1.08)
 # 站牌
-t=text('第一氣象站',12);z=14.4;f=620/z;tx=round(4.22*f)-6-r.x0-1;ty=round(292+(3.435-3.42)*f)-t.shape[0]//2-r.y0
+t=text('第九氣象站',12);z=14.4;f=620/z;tx=round(4.22*f)-6-r.x0-1;ty=round(292+(3.435-3.42)*f)-t.shape[0]//2-r.y0
 for j,a in zip(*np.nonzero(t)):
     if r.m[ty+j,tx+a]==16: im[ty+j,tx+a,:3]=step(hx('#241814'))
 B.add('room',im,r.x0,r.y0,1,colors=250)

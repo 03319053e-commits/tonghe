@@ -28,7 +28,7 @@ void map(V p){
   if(k==3){U(bx(sub(p,v3(0,1.0f,0)),1.25f,.8f,.7f),WOOD2);U(mx(ab(p.z)*.62f+(p.y-1.8f)*.78f-.60f,mx(ab(p.x)-1.5f,1.7f-p.y)),ROOF);U(bx(sub(p,v3(.8f,2.6f,.1f)),.15f,.5f,.15f),STONE);for(int s=-1;s<=1;s+=2)U(bx(sub(p,v3(s*.66f,1.05f,-.71f)),.24f,.22f,.03f),LIT);U(bx(sub(p,v3(0,.75f,-.71f)),.20f,.52f,.03f),DARK);U(cap(p,v3(-2.6f,-.1f,0),v3(-2.6f,1.2f,0),.04f),WOOD);U(cap(p,v3(-2.2f,.9f,0),v3(-3.0f,.9f,0),.03f),WOOD);}
   if(k==4){for(int s=-1;s<=1;s+=2)U(cap(p,v3(s*.55f,0,0),v3(s*.40f,3.4f,0),.05f),IRON);for(int i=0;i<5;i++)U(mn(cap(p,v3(-.5f+.03f*i,.5f+i*.6f,0),v3(.5f-.03f*i,1.0f+i*.6f,0),.022f),cap(p,v3(.5f-.03f*i,.5f+i*.6f,0),v3(-.5f+.03f*i,1.0f+i*.6f,0),.022f)),IRON);U(bx(sub(p,v3(0,3.5f,0)),.62f,.07f,.3f),IRON);U(sph(sub(p,v3(-.32f,3.85f,-.05f)),.19f),LAMP);U(sph(sub(p,v3(.32f,3.85f,-.05f)),.19f),RED);U(cap2(p,v3(.0f,3.0f,-.1f),v3(1.5f,3.5f,-.1f),.09f,.12f),RED);}}
 int layer(int k){YH=292;F=620;SUN=v3(-.3f,.6f,-.55f);AMB=.42f;KEY=.34f;BOU=.14f;SHAD=0;
-  if(k==9){STAGE W=300;H=520;X0=-150;Y0=0;STEPS=460;KSTEP=.8f;AMB=.46f;KEY=.34f;TMIN=4;TMAX=22;AOR=.22f;AOK=1;return 1;}
+  if(k==9){STAGE W=440;H=640;X0=-220;Y0=0;STEPS=460;KSTEP=.8f;AMB=.46f;KEY=.34f;TMIN=4;TMAX=22;AOR=.22f;AOK=1;return 1;}
   if(k>=11&&k<=25){static const float S[3]={14,7,3.6f};int q=(k-11)/5;ORTHO=1;YH=0;TMAX=30;AOR=.3f;STEPS=200;KSTEP=.8f;CAM=v3(0,0,-12);F=S[q];W=(int)(9.6f*F)+2;H=(int)(7.2f*F)+2;X0=-W/2;Y0=-H+1;return 1;}return 0;}
 void skin(V p,V n,float t,int*m,float*s){
   if(L!=9)return;

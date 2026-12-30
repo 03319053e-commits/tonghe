@@ -4,7 +4,7 @@ import {mk} from '../scene/fx.js';
 import {B4} from '../scene/shade.js';
 import {cl,lerp,FOOT} from './stage.js';
 const F=Math.floor,R=Math.round,IDS=['qin','lin','shen','vera','lu','eino'],hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
-const got={};const need=(k='d')=>got[k]??=loadFolk(`assets/folk-${k}.bin?v=1`).catch(e=>{delete got[k];throw e});
+const got={};const need=(k='d')=>got[k]??=loadFolk(`assets/folk-${k}.bin?v=2`).catch(e=>{delete got[k];throw e});
 export {need as loadCast};
 // 上色：暗处一种光，亮处一种光，迎光的那一侧描一道边
 function tint(l,C){const {w:W,h:H,m,pal}=l,[c,g]=mk(W,H),im=g.createImageData(W,H),d=new Uint32Array(im.data.buffer),P=pal.map(hex),lo=hex(C.lo),hi=hex(C.hi),rim=hex(C.rim),rk=C.rk??.4,sd=C.side||0,N=6,T=[];
@@ -26,10 +26,10 @@ export class Cast{
   act(dt){const rn=()=>this.D.R();for(const o of this.ops){o.s+=dt;o.bl-=dt;if(o.bl<-.16)o.bl=2.6+rn()*4.5;if(o.lis>0)o.lis-=dt;const to=o.talk?4:o.lis>0?2:o.q;if(o.talk&&o.face)o.sd=o.face;else if(o.lis>0&&o.face)o.sd=o.face;else if(o.p<.2)o.sd=o.dir;
       if(o.p!==to){const d=dt/.13;o.p=o.p<to?Math.min(to,o.p+d):Math.max(to,o.p-d)}
       o.tu-=dt;if(o.tu<0){o.up=o.up?0:1;o.tu=o.up?4+rn()*6:6+rn()*12}o.tq-=dt;if(o.tq<0){o.q=o.q?0:1;o.dir=rn()<.3?-o.dir:o.dir;o.tq=12+rn()*22}}
-    for(const o of this.ops)if(o.front){o.pt-=dt;if(o.pt<0){o.pt=7+rn()*9;if(rn()<.5)o.ps=o.ps?0:1;else o.shy=1.8+rn()*1.6}if(o.shy>0)o.shy-=dt;if(o.sal<0){o.sal+=dt;if(o.sal>=0)o.sal=2.4}else if(o.sal>0)o.sal=Math.max(0,o.sal-dt)}
+    for(const o of this.ops)if(o.front){if(o.tx!=null&&o.x!==o.tx){const v=dt*22,e=o.tx-o.x;o.x=Math.abs(e)<=v?o.tx:o.x+Math.sign(e)*v;o.hp=o.x===o.tx?0:Math.abs(Math.sin(o.x*.42))>.55?-1:0}o.pt-=dt;if(o.pt<0){o.pt=7+rn()*9;if(rn()<.5)o.ps=o.ps?0:1;else o.shy=1.8+rn()*1.6}if(o.shy>0)o.shy-=dt;if(o.sal<0){o.sal+=dt;if(o.sal>=0)o.sal=2.4}else if(o.sal>0)o.sal=Math.max(0,o.sal-dt)}
     const c=this.cat;if(!c)return;c.s+=dt;c.t-=dt;if(c.look>0)c.look-=dt;c.tf-=dt;if(c.tf<0){c.wag=c.wag?0:1;c.tf=c.wag?2+rn()*2:4+rn()*8;if(rn()<.18)c.look=2.4}}
   draw(D){if(!this.im)return;const g=this.ctx,top=D.top,t=D.t,b=Math.round(D.bob);this.act(D.dt);const A=[...this.ops,...(this.cat?[{...this.cat,id:'cat'}]:[])].sort((p,q)=>p.y-q.y);
-    for(const o of A){const x=D.X(o.x,1),y=Math.round(o.y-top)+b;if(x<-60||x>this.V+60)continue;const c=o.id==='cat';g.fillStyle='rgba(4,7,9,.42)';const r=c?10:17;for(let j=-2;j<=3;j++){const q=R(Math.sqrt(1-(j-.5)*(j-.5)/12)*r);g.fillRect(x-q,y+j,q*2,1)}
+    for(const o of A){const x=D.X(o.x,1),y=Math.round(o.y-top)+b+(o.hp||0);if(x<-60||x>this.V+60)continue;const c=o.id==='cat';g.fillStyle='rgba(4,7,9,.42)';const r=c?10:17;for(let j=-2;j<=3;j++){const q=R(Math.sqrt(1-(j-.5)*(j-.5)/12)*r);g.fillRect(x-q,y+j,q*2,1)}
       if(c){const n=this.kitty.said>0||o.look>0?'l0':o.wag?'b'+(F(t*2.2)%3):'b0';this.put('cat',this.kitty.said>0?(F(t*2)%7===3?'f1':'f0'):n,x,y,o.dir<0);continue}
       const br=Math.sin(o.s*1.15)>.35?1:0,p=R(o.p),fl=o.front?o.dir<0:o.sd<0,bl=o.bl<0;
       // 面朝我们的：站得笔直，听的时候看一眼对方，又低下头；敬礼的胳膊盖在脸前面
@@ -37,6 +37,6 @@ export class Cast{
       if(p<=0)this.doll(o,x,y,'b'+br,o.up?'hbu':'hb',fl);else if(p===1)this.doll(o,x,y,'q'+br,o.up?'hqu':'hq',fl);else if(p===2)this.doll(o,x,y,'q'+br,'hp',fl);else if(p===3)this.doll(o,x,y,'t0','h1',fl);
       else this.doll(o,x,y,'f'+br,'h3'+(o.talk===1?['n','t','u'][F(t*6.1)%3]:bl?'b':'n'),fl)}
     if(this.kitty.said>0)this.kitty.said-=D.dt}
-  // 给说话的气泡用：某人的头在哪里
+  // 某人的头在哪里：看他在不在画面里，也用来认点的是谁
   person(id){if(!this.D||!this.src)return null;const o=id==='cat'?this.cat:this.ops.find(o=>o.id===id);if(!o)return null;const h=this.fr(id,id==='cat'?'f0':'h3n')[5];return{x:this.S.camX(o.x,1.9),y:o.y-h-this.S.top+Math.round(this.D.bob),w:id==='cat'?14:19,h:id==='cat'?h:h}}
 }

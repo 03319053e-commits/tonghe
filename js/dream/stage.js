@@ -6,7 +6,7 @@ import {PC} from '../scene/room.js';
 export const HZ=292,FOOT=474,WIDE=1150; // 地平线、人脚下、景最宽能铺多少格
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;
 export {cl,lerp,TAU,glow,mk,rgba,rng};
-const V='?v=2',got=new Map();
+const V='?v=3',got=new Map();
 const img=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>(i.decode?i.decode().catch(()=>{}):Promise.resolve()).then(()=>ok(i));i.onerror=()=>no(Error('读不到 '+src));i.src=src});
 // 一个梦要用的图：自己的一套，外加零碎里挑几样
 export function load(id,bits=[]){const k=id;if(got.has(k))return got.get(k);const one=async(id,only)=>{const r=await fetch(`assets/dream/${id}.json${V}`);if(!r.ok)throw Error('dream '+r.status);const j=await r.json(),L=j.layers;for(const n in L)if(only&&!only.includes(n))delete L[n];await Promise.all(Object.keys(L).map(async n=>{L[n].im=await img(`assets/dream/${id}-${n}.webp${V}`)}));if(!only)Object.defineProperty(L,'$',{value:j});return L};

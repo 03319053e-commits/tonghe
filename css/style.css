@@ -138,6 +138,26 @@ input[type=range]::-moz-range-thumb{width:calc(var(--u)*12);height:calc(var(--u)
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* —— 说话的窗 —— */
+/* 位置和大小由 js/crew/window.js 算好：--tz 是台词的像素格，--nz 是名字的，--pw --ph 是头像，--say 是窗顶离画面底边多高 */
+#say{--tz:2px;--nz:3px;--lh:38px;--pb:26px;--nl:2;position:fixed;z-index:19;left:var(--sl);right:var(--sr);bottom:var(--sb);pointer-events:none;visibility:hidden;opacity:0;transition:opacity .3s steps(5),visibility 0s .3s,bottom .35s steps(8)}#say.on{visibility:visible;opacity:1;transition-delay:0s}
+#say .vl{position:absolute;left:0;right:0;bottom:0;height:var(--vh);background:var(--vi) 0 0/var(--vs) repeat-x;image-rendering:pixelated}
+#say .st canvas{position:absolute;bottom:0;left:var(--pl);width:var(--pw);height:var(--ph);pointer-events:auto;cursor:pointer}#say .st canvas:first-child{left:auto;right:var(--po);transform:scaleX(-1)}
+#say .bx{position:relative;margin-left:var(--tl);width:var(--tw);padding-bottom:calc(var(--pb) + var(--sa))}
+#say .hd{display:flex;align-items:flex-end;gap:calc(var(--tz)*8);white-space:nowrap}#say .nm{font-size:calc(var(--nz)*12);line-height:calc(var(--nz)*18);color:var(--c1)}#say .rl,#say .sz{font:calc(var(--tz)*10)/calc(var(--tz)*17) FP10,FP12,FP12X,monospace;color:var(--c3)}
+#say .sz{margin-left:auto;padding:0 calc(var(--tz)*3);pointer-events:auto;position:relative}#say .sz:before{content:"";position:absolute;inset:-12px -8px -8px}@media(hover:hover){#say .sz:hover{color:var(--c1)}}body.saver #say .sz{display:none}
+#say .ln{display:block;height:var(--tz);margin:calc(var(--tz)*3) 0 calc(var(--tz)*5);background:linear-gradient(90deg,#7c2a31 0 calc(var(--tz)*36),#484436 calc(var(--tz)*36),rgba(72,68,54,0))}
+#say .tx{height:calc(var(--nl)*var(--lh));overflow:hidden;pointer-events:auto;cursor:pointer}#say p{margin:0;font-size:calc(var(--tz)*12);line-height:var(--lh);color:var(--c2);overflow-wrap:anywhere;user-select:none;-webkit-user-select:none}#say .no{opacity:0}
+#say:not(.tall) .hd,#say:not(.tall) p{text-shadow:0 var(--tz) 0 #060a0a}
+#say .cs{display:inline-block;vertical-align:middle;width:calc(var(--nz)*5);height:calc(var(--nz)*5);margin-left:calc(var(--tz)*4);animation:cs 1.2s steps(3) infinite}@keyframes cs{50%{opacity:.25}}
+#say.tall .vl{bottom:auto;top:0}#say.tall .st{position:relative;height:var(--ph);overflow:hidden}
+#say.tall .bx{position:static;margin:0;width:auto;background:#070b0c;border-top:var(--tz) solid #484436;padding:calc(var(--tz)*3) calc(var(--tz)*12) calc(var(--pb) + var(--sa)) calc(var(--tz)*14)}#say.tall .ln{position:absolute;left:0;top:var(--ph);width:calc(var(--tz)*44);margin:0;background:#7c2a31}#say.tall .hd{margin-bottom:calc(var(--tz)*2)}
+/* 点“大小”出来的小格子 */
+#say .pp{position:absolute;right:0;bottom:100%;margin-bottom:calc(var(--u)*6);padding:calc(var(--u)*7) calc(var(--u)*8);display:grid;gap:calc(var(--u)*6);width:max-content;pointer-events:auto;color:#b6ac8f;background:#0b100f;box-shadow:0 0 0 var(--u) #4f3f25,0 0 0 calc(var(--u)*2) var(--ink)}#say .pp[hidden]{display:none}#say.tall .pp{right:calc(var(--u)*8)}#say .pp .v{width:calc(var(--u)*30);text-align:center;color:#877e66}#say .pp .grow{min-width:calc(var(--u)*40)}
+@media(pointer:coarse){#say .pp .btn{min-height:max(calc(var(--u)*30),42px)}#say .pp .btn.ic{width:max(calc(var(--u)*32),44px)}}
+/* 说话时，别的字和按钮让到窗的上面去 */
+body.talking #dream .ctl,body.talking #svb{bottom:calc(var(--say) + var(--u)*10)}body.talking #toast{bottom:calc(var(--say) + var(--u)*10)}body.talking #sv .cap:not(.top){bottom:calc(var(--sayp) + var(--u)*8)}
+
 /* —— 屏保 —— */
 #bar #bsv{width:calc(var(--u)*30);padding:0}#bar #bsv span{display:none}#bar.tiny #bsv{display:none}@media(min-width:620px){#bar #bsv{width:auto;flex:1 1 0;max-width:calc(var(--u)*110)}#bar #bsv span{display:inline}}
 body.saver #bar,body.dreaming #bar{transform:translateY(calc(100% + var(--u)*40 + env(safe-area-inset-bottom,0px)))}body.saver #toast{display:none}body.saver:not(.peek),body.saver:not(.peek) *{cursor:none!important}
@@ -161,6 +181,21 @@ body.dreaming #stage.hot{cursor:pointer}
 #dream .ttl.on{opacity:1;transition-duration:2.4s}#dream .nm{font-size:calc(var(--u)*24);line-height:calc(var(--u)*30);letter-spacing:calc(var(--u)*4);margin-right:calc(var(--u)*-4)}#dream .no{color:#d8b878}#dream .cp{color:#d8d0b8}
 #dream .ctl{position:absolute;left:0;right:0;bottom:max(calc(var(--u)*14),calc(env(safe-area-inset-bottom,0px) + var(--u)*8));display:flex;justify-content:center;gap:calc(var(--u)*6);opacity:0;transition:opacity .5s steps(5)}#dream .ctl.on{opacity:1}#dream .ctl.on .btn{pointer-events:auto}
 @media (pointer:coarse){#dream .ctl .btn{min-height:max(calc(var(--u)*30),40px);padding:0 max(calc(var(--u)*9),14px)}}
+/* —— 第九站：观测簿，和凑近看的仪器 —— */
+#nine{position:fixed;inset:0;z-index:25;pointer-events:none;display:none}#nine.on{display:block}
+#nine .bk{position:absolute;top:max(calc(var(--u)*12),env(safe-area-inset-top,0px));right:calc(var(--u)*12 + env(safe-area-inset-right,0px));width:calc(var(--u)*136);padding:calc(var(--u)*6) calc(var(--u)*8) calc(var(--u)*7);background:#b8ad8a;color:#2a241c;box-shadow:inset 0 0 0 var(--u) #938764,inset calc(var(--u)*4) 0 0 #7a2c2c,0 0 0 var(--u) #14100c,calc(var(--u)*2) calc(var(--u)*3) 0 rgba(0,0,0,.4);padding-left:calc(var(--u)*12);visibility:hidden;opacity:0;transform:translateY(calc(var(--u)*-10));transition:opacity .25s steps(4),transform .25s steps(5),visibility 0s .25s}
+#nine.bkon .bk{visibility:visible;opacity:1;transform:none;pointer-events:auto;transition-delay:0s}
+#nine .bk .t{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:calc(var(--u)*3);border-bottom:var(--u) solid #7a2c2c;color:#6a2424}#nine .bk .t .s{color:#5c5138}
+#nine .bk .r{display:flex;width:100%;justify-content:space-between;align-items:center;min-height:calc(var(--u)*21);border-bottom:var(--u) solid #9d9170}#nine .bk .r:last-child{border-bottom:0}#nine .bk .r .v{color:#27365a}#nine .bk .r.no{color:#867b5e}#nine .bk .r.ok .n{color:#6a5f45}#nine .bk .r:not(.ok):not(.no) .n:after{content:"·";color:#9a2c2c;margin-left:calc(var(--u)*4)}
+@media(hover:hover){#nine .bk .r:hover{background:#c9bf9b}}
+#nine .ins{position:absolute;left:0;right:0;margin:0 auto;display:none;padding:calc(var(--u)*7) calc(var(--u)*8) calc(var(--u)*9);background:#241c14;color:#d6cba8;box-shadow:inset 0 0 0 var(--u) #6e4f2c,inset 0 0 0 calc(var(--u)*2) #1a120b,0 0 0 var(--u) #0b0805,0 calc(var(--u)*5) 0 rgba(0,0,0,.4);pointer-events:auto;gap:calc(var(--u)*6);grid-template-columns:minmax(0,1fr)}
+#nine.ino .ins{display:grid}#nine .ins.wide{grid-template:"c h" auto "c p" 1fr "c b" auto/auto minmax(0,1fr);gap:calc(var(--u)*5) calc(var(--u)*9)}#nine .ins.wide>canvas{grid-area:c}#nine .ins.wide>header{grid-area:h}#nine .ins.wide>p{grid-area:p}#nine .ins.wide>.row{grid-area:b;justify-content:flex-start}#nine .ins>canvas{margin:0 auto}#nine .ins header{display:flex;justify-content:space-between;align-items:center}#nine .ins header .btn{min-height:calc(var(--u)*24);width:calc(var(--u)*28)}
+#nine .ins canvas{align-self:start;cursor:pointer;touch-action:none;box-shadow:0 0 0 var(--u) #0b0805}#nine .ins .btn canvas{box-shadow:none}#nine .ins p{margin:0;min-height:calc(var(--u)*30);color:#b9ad88}#nine .ins .row{justify-content:center;gap:calc(var(--u)*5)}#nine .ins .row:empty{display:none}
+#nine .ins .btn{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+/* 鼠标一动按钮就出来：屋里到处能点，按钮让到左上角，免得正好垫在手底下 */
+@media(hover:hover) and (min-width:700px){body.nine #dream .ctl{top:max(calc(var(--u)*12),env(safe-area-inset-top,0px));bottom:auto;left:calc(var(--u)*12 + env(safe-area-inset-left,0px));right:auto;justify-content:flex-start}}
+@media(pointer:coarse){#nine .ins .row .btn{min-height:max(calc(var(--u)*30),42px);padding:0 max(calc(var(--u)*9),14px)}#nine .ins .row .btn.ic{width:max(calc(var(--u)*32),46px);padding:0}#nine .ins header .btn{min-height:40px;width:46px}#nine .bk .r{min-height:max(calc(var(--u)*24),36px)}}
+#nine.ino .bk{display:none}
 body.dreaming #toast{bottom:auto;top:max(9vh,calc(var(--u)*30))}body.saver #dream .ctl{display:none}
 .crt.flat{padding:0}.tun{display:flex;gap:calc(var(--u)*8);align-items:stretch;flex-wrap:wrap}.tun>.cv,.tun>.crt{flex:1 1 calc(var(--u)*170);min-width:0}.tun .tr{flex:1 1 calc(var(--u)*150);display:flex;flex-direction:column;gap:calc(var(--u)*8);justify-content:space-between}.kcs{min-height:calc(var(--u)*62)}.kcs .x2{color:#e0c890}.btn.un{color:#7c8680}.btn:disabled{opacity:.45;cursor:default}
 

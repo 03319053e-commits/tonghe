@@ -60,7 +60,7 @@ export class Folk{
   patrol(ctx,on=0){this.sc.door?.man(ctx,on);const S=this.sc,p=this.pt,l=this.L.eino,x=S.mx(p.x,1.05),y=YE-S.top,t=S.time,f=p.dir<0,bl=p.bl<0,br=F(t*.6)%2;if(x<-30||x>S.V+30)return;if(on)this.shadow(ctx,R(x),y-1,13);
     if(p.turn>0){this.doll(ctx,l,x,y,'t0','h9',{fb:f});return}if(p.talk){this.doll(ctx,l,x,y,'f'+br,'hf'+this.lips(p,bl),{fb:f});return}
     if(p.st==='walk')this.doll(ctx,l,x,y,'w'+(F(p.f)&7),bl?'hsb':'hsn',{fb:f});else{this.doll(ctx,l,x,y,'b'+br,'hb');this.emote(ctx,'dots',x+13,y-l.fr.hb[5]+4,p.eu-1.4,2)}}
-  // —— 窗边的老收音机：平时指示管半睁着，离整点、半点越近越亮 ——
+  // —— 窗边的老收音机：平时指示管半睁着，离整点越近越亮 ——
   set(ctx){const l=this.L.set,S=this.sc;if(!l)return;const x=S.sx(SET[0],PC),y=SET[1]-S.top;if(x<-50||x>S.V+50)return;ctx.save();ctx.globalAlpha=.16;ctx.translate(0,y*2);ctx.scale(1,-1);this.put(ctx,l,'r0',x,y-1);ctx.restore();this.put(ctx,l,'r0',x,y);
     const t=S.time,n=S.omen||0,on=S.power>.5?1:0,k=on*(.34+.10*Math.sin(t*.9)+n*(.4+.26*Math.sin(t*(2+n*4)))),[ex,ey]=l.eye,[a,b,c,d]=l.dial,X=x+ex,Y=y+ey;if(k<.03)return;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,k*.9+.1);ctx.drawImage(glow(13,'#58d078',1.5,.62),X-13,Y-13);ctx.globalAlpha=.30+.12*n;ctx.drawImage(glow(20,'#d8a050',1.6,.5,9),x+((a+c)>>1)-20,y+((b+d)>>1)-9);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     // 指示管：一圈绿光，中间有一道没合上的缝

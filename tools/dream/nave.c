@@ -45,7 +45,7 @@ void map(V p){
   // 近处：两边靠着柱子各一排烛架，里头一点是跪凳；侧廊里还有一排
   for(int s=-1;s<=1;s+=2){for(int e=0;e<2;e++){V q=sub(p,v3(s*(e?11.1f:5.25f),0,PZ+1.9f));if(ab(q.x)>2.2f){CELL(ab(q.x)-1.9f,.2f);continue;}for(int t_=0;t_<3;t_++){float yy=.55f+t_*.34f,zq=q.z-(t_-1)*.34f;U(mx(ab(q.x)-1.36f,mx(ab(p.y-yy)-.03f,ab(zq)-.09f)),IRON);float x=repn(q.x,.30f,-4,4);int id=(int)roundf(q.x/.30f);float hh=.10f+.15f*hs(id+e*20,t_,s+3);if(hs(id+e*20,t_,s+8)<.92f){U(cyl(v3(x,p.y-yy-.03f-hh,zq),.050f,hh),WAX);U(ell(v3(x,p.y-yy-.13f-hh*2,zq),v3(.032f,.085f,.032f)),FLAME);}}for(int a=-1;a<=1;a+=2)U(cap(q,v3(a*1.26f,0,.1f),v3(a*1.26f,1.25f,.1f),.045f),IRON);}
     V b=sub(p,v3(s*3.05f,0,PZ+1.2f));if(len(b)>2){CELL(len(b)-1.6f,.1f);continue;}U(bx(sub(b,v3(0,.20f,-.18f)),.62f,.06f,.22f)-.02f,CLOTH);U(bx(sub(b,v3(0,.10f,.0f)),.66f,.10f,.42f),WOOD);{V c_=sub(b,v3(0,.62f,.36f));float g=bx(c_,.62f,.44f,.05f);g=mx(g,-mx(gothic(repn(c_.x,.38f,-1,1),c_.y+.30f,.13f,.34f),c_.z+.02f));U(g,WOOD);}{V t_=rX(sub(b,v3(0,1.10f,.26f)),-.42f);U(bx(t_,.68f,.035f,.26f),WOOD);U(bx(sub(t_,v3(0,.06f,-.01f)),.30f,.025f,.20f),WAX);}}}
-int layer(int k){if(k!=1)return 0;YH=292;F=620;SUN=v3(-.62f,.55f,.18f);AMB=.86f;KEY=.0f;SHAD=0;CAM=v3(0,3.435f,0);W=1560;H=520;X0=-780;Y0=0;TMAX=130;AOR=.75f;STEPS=460;KSTEP=.75f;TMIN=3;ZB=120;return 1;}
+int layer(int k){if(k!=1)return 0;YH=292;F=620;SUN=v3(-.62f,.55f,.18f);AMB=.86f;KEY=.0f;SHAD=0;CAM=v3(0,3.435f,0);W=1560;H=640;X0=-780;Y0=0;TMAX=130;AOR=.75f;STEPS=460;KSTEP=.75f;TMIN=3;ZB=120;return 1;}
 void skin(V p,V n,float t,int*m,float*s){
   {float z=p.z,x=ab(p.x),y=p.y,v=x-HWN;int k=floorf(z/BAY);float zz=z-BAY*(k+.5f);
     if(*m==GLASS){float u=(z>ZE-1&&x<HWN)?p.x:zz;

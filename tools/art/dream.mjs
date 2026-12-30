@@ -13,7 +13,7 @@ export const LIST={qin:man('qin'),lin:man('lin'),shen:man('shen',1.03),vera:man(
 // 每个人站在离镜头多远（米）：跟 js/dream/scenes-b.js 里 train 的 at 对得上。十一米七是平常画的大小
 export const FAR={vera:10.9,qin:10.9,lin:12.9,lu:12.9,eino:15.6,shen:15.6};
 export const TRAIN=()=>({...Object.fromEntries(Object.entries(FAR).map(([id,z])=>[id,man(id,11.7/z*(id==='shen'||id==='eino'?1.03:1))])),cat:LIST.cat});
-// 第一站的两个年轻人：正对着我们，站得笔直；会敬礼，会互相看一眼，会低头。node tools/art/dream.mjs young → folk-y.bin
+// 第九站的两个年轻人：正对着我们，站得笔直；会敬礼，会互相看一眼，会低头。node tools/art/dream.mjs young → folk-y.bin
 const young=()=>{const s={stand:1,k:1,T:1},L=[],b=(n,o)=>L.push([n,B,{...s,yaw:24,...o}]),h=(n,o)=>L.push([n,H,{...s,yaw:24,...o}]);b('a0',{});b('a1',{br:1});b('f0',{la:'clasp',ra:'clasp'});b('f1',{la:'clasp',ra:'clasp',br:1});b('sal',{ra:'salute'});L.push(['sal','over',{...s,yaw:24,ra:'salute'}]);
   for(const [k,o]of[...FACE,['j',{joy:1}],['k',{joy:1,talk:2}]])h('h3'+k,o);h('h9n',{yaw:78});h('h9b',{yaw:78,blink:1});h('hdn',{nod:12});h('hdb',{nod:12,blink:1});return L};
 export const YOUNG={qy:young(),vy:young()};

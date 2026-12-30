@@ -1,17 +1,14 @@
-// 站里的人说话：先挑一类话，再按当时的地点、天气、钟点、节令挑一段，一句一句排队，画成气泡
+// 站里的人说话：先挑一类话，再按当时的地点、天气、钟点、节令挑一段，一句一句排队。画面由 window.js 管
 // 话分几类：p 本地掌故  a 机构与年代  b 拌嘴  n 站里这一头的新闻  v 窗外的景  w 天气、钟点、节令、曲子  d 平常。数字是说到它的机会
 const MIX={p:36,a:13,b:17,n:10,v:9,w:14,d:10};
-import {BY} from './cast.js';
 import {TALKS,PLACES,OPEN,MOVE,SOLO} from './lines.js';
 import {store} from '../data/api.js';
-import {text} from '../scene/devices.js';
 // 每人说话有多快（字/秒）：话痨最快，寡言的一个字一个字往外掉
 const RATE={lu:20,vera:14,shen:13,lin:12,qin:8,eino:6,cat:12,qy:9,vy:10};
-const cl=(v,a,b)=>v<a?a:v>b?b:v,LH=15,NOHEAD='，。：；、）！？”…》';
-const wrap=(g,s,max)=>{g.font='12px FP12,FP12X,monospace';const L=[''];for(const ch of s){const k=L.length-1;if(L[k]&&Math.round(g.measureText(L[k]+ch).width)>max&&!NOHEAD.includes(ch))L.push(ch);else L[k]+=ch}return L};
+const cl=(v,a,b)=>v<a?a:v>b?b:v,NOHEAD='，。：；、）！？”…》';
 export class Crew{
   // ctx() 给出当时的实况；blip(人) 发出说话声
-  constructor(S,ctx,blip){this.S=S;this.ctx=ctx;this.blip=blip;this.on=store.get('chat',true);this.q=[];this.cur=null;this.gap=9;this.said=store.get('said',[]);this.log=[];this.solo={};this.view=null;this.fast=matchMedia('(prefers-reduced-motion:reduce)').matches;this.onlog=null;
+  constructor(S,ctx,blip){this.S=S;this.ctx=ctx;this.blip=blip;this.on=store.get('chat',true);this.q=[];this.cur=null;this.gap=9;this.said=store.get('said',[]);this.log=[];this.solo={};this.fast=matchMedia('(prefers-reduced-motion:reduce)').matches;this.onlog=null;
     this.deck={d:TALKS.filter(t=>t.any),w:TALKS.filter(t=>!t.any),v:PLACES,p:[],a:[],b:[],n:[]};this.lg=this.lk='';this.local=0}
   // 各地掌故和机构里的事另外成册，场景画好以后才送来
   load(d){Object.assign(this.deck,d)}
@@ -54,19 +51,8 @@ export class Crew{
     if(this.wait!=null){this.wait-=dt;if(this.S.wk.st!=='walk'||this.wait<0)this.wait=null;else return}
     const c=this.cur;if(c){for(const p of this.S.ops)if(p.id!==c.w&&this.who.includes(p.id))p.lis=Math.max(p.lis,.5);if(c.n<c.len){const a=Math.floor(c.n);c.n=this.fast?c.len:Math.min(c.len,c.n+dt*(RATE[c.w]||14)*(this.pace||1));if(Math.floor(c.n)>a&&Math.floor(c.n)%2===1&&!NOHEAD.includes(c.s[Math.floor(c.n)-1]))this.blip(c.w,c.s.join(''),Math.floor(c.n))}else{c.hold-=dt;const S=this.S,op=S.ops.find(p=>p.id===c.w);if(op)op.talk=2;if(c.w==='eino')S.pt.talk=2;if(c.w==='lu')S.wk.talk=2;if(c.hold<0){this.cur=null;this.gap=this.q.length?(c.cut?.05:c.w==='eino'||this.q[0].w==='eino'?.5:.24):this.quick?2.2+Math.random()*1.6:this.local>0?8+Math.random()*6:18+Math.random()*20;if(!this.q.length){this.free();this.who=[]}}}return}
     this.gap-=dt;if(this.gap>0)return;
-    if(this.q.length){const l=this.q.shift();const g=this.S.ctx;const V=this.view?this.view[1]-this.view[0]:this.S.V;const n=[...l.s].length,L=wrap(g,l.s,Math.min(V-34,n>70?300:n>40?244:172)),cut=l.s.endsWith('——'),fit=Math.max(3,Math.floor(this.S.H*.40/LH));
-      // 边打字边能读，长的打完再留一会儿；放不下的往上卷
-      this.cur={...l,L,n:0,len:n,fit,cut,hold:cut?.12:.9+Math.min(n,46)*.075+Math.max(0,n-46)*.05};this.cur.s=[...l.s];if(l.k)this.remember(l.k.id);this.face(l.w);if(l.w==='cat'){const k=this.S.kitty;if(/喵|咪/.test(l.s)&&k.st==='sleep'&&k.go==null){k.st='up';k.t=8}}this.log.push({w:l.w,s:l.s,t:Date.now()});if(this.log.length>40)this.log.shift();this.rec?.(l.w,l.s);this.onlog?.();return}
+    if(this.q.length){const l=this.q.shift(),n=[...l.s].length,cut=l.s.endsWith('——');
+      // 边打字边能读，长的打完再留一会儿
+      this.cur={...l,n:0,len:n,cut,hold:cut?.12:.9+Math.min(n,46)*.075+Math.max(0,n-46)*.05};this.cur.s=[...l.s];if(l.k)this.remember(l.k.id);this.face(l.w);if(l.w==='cat'){const k=this.S.kitty;if(/喵|咪/.test(l.s)&&k.st==='sleep'&&k.go==null){k.st='up';k.t=8}}this.log.push({w:l.w,s:l.s,t:Date.now()});if(this.log.length>40)this.log.shift();this.rec?.(l.w,l.s);this.onlog?.();return}
     if(this.on){const t=this.pick();if(t)this.start(t);else this.gap=20}}
-  draw(g){const c=this.cur;if(!c)return;const S=this.S,a=S.person(c.w),P=BY[c.w];if(!a)return;S.home();const [L,R]=this.view||[0,S.V];if(this.near&&(a.x<L-6||a.x>R+6))return; // 屏保拍近景时，画面外的人说话不出字
-    g.font='12px FP12,FP12X,monospace';let i0=0;if(c.L.length>c.fit){let q=0,k=0;while(k<c.L.length-1&&(q+=[...c.L[k]].length)<c.n)k++;i0=cl(k-c.fit+1,0,c.L.length-c.fit)}const T=c.L.slice(i0,i0+c.fit),nm=P.call,W=Math.max(...c.L.map(s=>Math.round(g.measureText(s).width)));g.font='10px FP10,FP12,FP12X,monospace';const nw=Math.round(g.measureText(nm).width)+8,w=Math.max(W+13,nw+14),h=T.length*LH+8;
-    const off=a.x<L+4?-1:a.x>R-4?1:0;let x=off<0?L+9:off>0?R-w-9:S.rq(cl(a.x-w*.42,L+5,R-w-5)),y=Math.round(off?S.H*.5-h/2:a.y-h-8);y=cl(y,14,Math.max(14,S.H-h-9));
-    const B='#c9c1a8',E='#12110d',F=(c2,X,Y,a,b)=>{g.fillStyle=c2;g.fillRect(X,Y,a,b)};
-    F('rgba(6,8,9,.42)',x+2,y+3,w,h);F(E,x-1,y,w+2,h);F(E,x,y-1,w,h+2);F(B,x,y,w,h);F('#dfd7bf',x+1,y,w-2,1);F('#dfd7bf',x,y+1,1,h-2);F('#9d957c',x+1,y+h-1,w-2,1);F('#9d957c',x+w-1,y+1,1,h-2);
-    // 尾巴：指向说话的人；人在画面外时指向那一侧
-    if(off){for(let i=0;i<6;i++){const k=6-i,X=off<0?x-2-i:x+w+1+i,Y=y+(h>>1);F(E,X,Y-k,1,k*2+1);if(k>1)F(B,X,Y-k+1,1,k*2-1)}F(B,off<0?x-1:x+w,y+(h>>1)-5,1,11)}
-    else{const tx=x+Math.round(cl(a.x-x,9,w-10)),d=cl(a.x-tx,-6,6);for(let i=0;i<7;i++){const k=6-i,X=tx+Math.round(d*i/7);F(E,X-k-1,y+h+i,k*2+3,1);F(B,X-k,y+h+i-1,k*2+1,1)}}
-    // 名牌
-    F(E,x+5,y-9,nw+2,13);F(P.c,x+6,y-8,nw,11);F('rgba(255,255,255,.18)',x+6,y-8,nw,1);text(g,nm,x+10,y-8,'#ece4c8',10);
-    let n=Math.floor(c.n)-c.L.slice(0,i0).reduce((a,s)=>a+[...s].length,0);T.forEach((s,i)=>{const q=[...s],t=q.slice(0,Math.max(0,n)).join('');n-=q.length;if(t)text(g,t,x+7,y+5+i*LH,'#1d1a13',12)})}
 }

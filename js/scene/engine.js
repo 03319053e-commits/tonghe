@@ -16,6 +16,7 @@ export {YH,HE,TOP,BOT,BASE,KG};export const RH=640;
 const DT=Math.round((YH-TOP)*(1-KG)),DB=Math.round((BOT-YH)*(1-KG)); // 窗框比墙面缩进去多少
 const css=u=>`rgb(${u&255},${u>>8&255},${u>>16&255})`;
 
+const PIC=[-680,232,44,32]; // 照片挂在哪儿（墙上的坐标、宽、高）
 export class Scene{
   constructor(canvas){this.cv=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.cam=0;this.camT=0;this.vel=0;this.time=0;this.power=1;this.lampI=1;this.level=0;this.playing=false;this.hover=null;this.quality=1;
     this.want={elev:-20,cloud:.8,vis:18,precip:.2,moon:0};this.cur={...this.want};this.wx={wind:3,n:260,kind:'snow',aurora:0};this.live={};this.dirty=[];this.R=rng(77);this.q=1;this.tf=0;this.fk=0;this.qk=1;this.glide=false}
@@ -87,7 +88,7 @@ this.lifeD=n.life;this.life.set(n.life,n.S);for(const k of['far1','far2','mid3',
     this.cam=cl(this.cam,-this.camMax,this.camMax);if(this.nx&&this.shut>=1)this.swap();if(this.nd&&this.shut>=1)this.redress();this.stepEnv(dt);if(this.fresh&&!this.dirty.length&&!this.nx&&!this.nd&&!this.wait){this.fresh=0;this.shutter(0)}if(this.shut!==this.shutTo){const q=this.shutTo?dt/.95:-dt/1.7;this.shut=this.still?this.shutTo:cl(this.shut+q,0,1)}this.pulse.step(dt);this.folk.act(dt);this.door?.step(dt);
     const {ctx,V,H,top,env}=this,cw=this.camW;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     if(this.shut<1)this.outside(ctx,dt,t);this.windowWall(ctx,t,dt);this.floorAndCeiling(ctx);this.rays.step(t);this.rays.lay(ctx,1);this.banners(ctx,.62);this.folk.patrol(ctx,1);this.near(ctx,t,dt);
-    this.home();this.crew?.draw(ctx);this.home();if(this.veil>0)this.dissolve(ctx,this.veil)}
+    this.home();if(this.veil>0)this.dissolve(ctx,this.veil)}
   // 藏红的旗不给光柱冲成粉色：按原样再盖一层，底边是尖的，逐行收窄
   banners(ctx,a){if(!this.rays.any)return;const W=this.L.wall,B=this.A.bays,y0=TOP+34,h=142,top=this.top;this.home();ctx.globalAlpha=a;for(const X of[B[0][1]+5,B[1][1]+5]){const x=this.sx(X,1),w=22,q=(i,y,n,k)=>ctx.drawImage(W.c,X+W.ox+i,y0+y-W.y0,n,k,x+i,y0+y-top,n,k);if(x<-w||x>this.V)continue;q(0,0,w,h+1);for(let k=1;k<8;k++)q(k,h+k,w-k*2,1)}ctx.globalAlpha=1}
   // 换镜头：按抖动点阵逐级盖黑
@@ -146,7 +147,7 @@ this.lifeD=n.life;this.life.set(n.life,n.S);for(const k of['far1','far2','mid3',
       if(B1>F1)col(F1,B1,false);if(B2<F2)col(B2,F2,true);
       for(let j=0;j<DT;j++){const u=(j+.5)/DT,x0=Math.min(F1,this.rq(lerp(F1,B1,u))),x1=Math.max(F2,this.rq(lerp(F2,B2,u)));ctx.fillStyle=this.cReveal[cl(4+Math.floor(u*9),0,15)];ctx.fillRect(x0,TOP+j-top,x1-x0,1)}
       for(let j=0;j<DB;j++){const u=(j+.5)/DB,x0=Math.min(F1,this.rq(lerp(B1,F1,u))),x1=Math.max(F2,this.rq(lerp(B2,F2,u)));ctx.fillStyle=this.cReveal[15-(j>DB-2?3:0)];ctx.fillRect(x0,BOT-DB+j-top,x1-x0,1)}}
-    const W=L.wall;ctx.drawImage(W.c,this.sx(-W.ox,1),W.y0-top);this.dev.wall(ctx,t,dt);this.door?.draw(ctx);
+    const W=L.wall;ctx.drawImage(W.c,this.sx(-W.ox,1),W.y0-top);this.dev.wall(ctx,t,dt);this.door?.draw(ctx);if(this.pic){const x=this.sx(PIC[0],1),y=PIC[1]-top;if(x>-40&&x<V){ctx.fillStyle='rgba(0,0,0,.42)';ctx.fillRect(x+2,y+2,PIC[2],PIC[3]+1);ctx.drawImage(this.pic,x,y);ctx.fillStyle=`rgba(7,11,10,${(.26+.34*env.night*(1-.55*env.lampOn*this.lampI)).toFixed(2)})`;ctx.fillRect(x,y,PIC[2],PIC[3])}}
     // 壁灯和图上方的灯
     const la=env.lampOn*this.lampI;if(la>.05){ctx.globalCompositeOperation='lighter';for(const [X,Y]of A.sconces){const x=this.sx(X,1),y=Y-top;if(x<-70||x>V+70)continue;ctx.globalAlpha=la*(.4+.6*env.night);ctx.drawImage(glow(60,'#c08a48',2,.40),x-60,y-60);ctx.drawImage(glow(13,'#ffd9a0',1.5,.62),x-13,y-13)}const [mx,my,st,n]=A.maplamps;for(let i=0;i<n;i++){const x=this.sx(mx+i*st,1),y=my-top;if(x<-60||x>V+60)continue;ctx.globalAlpha=la*(.4+.6*env.night);ctx.drawImage(this.cone(30,92,7,'#c9a868',.24),x-30,y);ctx.drawImage(glow(13,'#ffd9a0',1.6,.5,6),x-13,y-6)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
     // 巡视的人：这一遍留给地面的倒影，画完地面再画一遍，靴子才踩在地上
@@ -220,6 +221,8 @@ this.lifeD=n.life;this.life.set(n.life,n.S);for(const k of['far1','far2','mid3',
   get catAt(){return this.folk.catAt}
   makeVig(){const {V,H}=this;const [c,g]=mk(V,H);const im=g.createImageData(V,H),d=new Uint32Array(im.data.buffer);for(let y=0;y<H;y++)for(let x=0;x<V;x++){const u=Math.abs(x/V-.5)*2,v=y/H;let k=Math.pow(u,2.8)*.40+Math.pow(cl((v-.72)/.28,0,1),1.7)*.34+Math.pow(cl((.16-v)/.16,0,1),1.4)*.26;k*=20;const f=Math.floor(k),q=(f+((k-f)>B4[(y&3)*4+(x&3)]?1:0))/20;if(q>0)d[y*V+x]=(Math.round(q*255)<<24)|(0x08<<16)|(0x08<<8)|0x04}g.putImageData(im,0,0);this.vig=c}
   // —— 点击判定 ——
+  // 第九站带回来的照片：配一只旧木框，挂在气密门右手边的墙上
+  hang(img){const [w,h]=PIC.slice(2),[c,g]=mk(w,h),F=(x,y,a,b,q)=>{g.fillStyle=q;g.fillRect(x,y,a,b)};F(0,0,w,h,'#160e08');F(1,1,w-2,h-2,'#5a3a20');F(1,1,w-2,1,'#9a6a3c');F(1,1,1,h-2,'#7a5430');F(2,h-2,w-3,1,'#38220f');F(w-2,2,1,h-3,'#38220f');F(3,3,w-6,h-6,'#d2c7a4');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(img,0,0,img.width,img.height,5,5,w-10,h-10);this.pic=c}
   hit(cssX,cssY){const x=cssX/this.px,y=cssY/this.px+this.top,A=this.A,V=this.V;const X=x-V/2+this.cam;if(this.door?.at(x-V/2+this.camW,y)){if(this.door.gone)return null;if(this.door.g)return'door'} // 老秦挡在门前，敲的还是门
     if(Math.abs(X-this.catAt[0])<15&&y>this.catAt[1]-20&&y<this.catAt[1]+2)return'cat';
     {const b=this.folk.bowl;if(Math.abs(X-b.x)<11&&y>b.y-11&&y<b.y+4)return'bowl'}
@@ -229,11 +232,11 @@ this.lifeD=n.life;this.life.set(n.life,n.S);for(const k of['far1','far2','mid3',
     for(const k in A.dev){const [a,b,w,h]=A.dev[k];if(X>=a-3&&X<=a+w+3&&y>=b&&y<=b+h+6)return k}
     const B=x-V/2+this.camW*1.25;if(Math.abs(B)<101&&y>28+this.boardDy&&y<78+this.boardDy)return'board';
     const W=x-V/2+this.camW,mp=A.map;if(W>=mp[0]-6&&W<=mp[0]+mp[2]+6&&y>=mp[1]-8&&y<=mp[1]+mp[3]+24)return'map';
-    if(W>-700&&W<-612&&y>78&&y<176)return'clocks';if(this.door?.at(W,y))return'door';
+    if(W>-700&&W<-612&&y>78&&y<176)return'clocks';if(this.pic&&W>PIC[0]-5&&W<PIC[0]+PIC[2]+5&&y>PIC[1]-5&&y<PIC[1]+PIC[3]+5)return'photo';if(this.door?.at(W,y))return'door';
     if(y>TOP&&y<BOT)for(const [p,q] of A.bays)if(W>p&&W<q)return'window';
     return null}
-  devRect(k){const A=this.A,V=this.V;if(k.startsWith('p:')||k==='cat'){const p=this.person(k==='cat'?k:k.slice(2));return p?[Math.round(p.x-p.w),p.y,p.w*2,Math.min(p.h,k==='p:eino'?36:p.h)]:null}if(k==='bowl'){const b=this.folk.bowl;return[this.sx(b.x-8,PC),b.y-9-this.top,16,10]}if(k==='set')return[this.sx(SET[0]-26,PC),SET[1]-65-this.top,52,64];if(A.dev[k]){const [a,b,w,h]=A.dev[k];return[this.sx(a,PC),b-this.top,w,h]}if(k==='crew'){const [a,b,w,h]=A.crew;return[this.sx(a,PC),b-this.top,w,h]}if(k==='map'){const m=A.map;return[this.sx(m[0]-6,1),m[1]-8-this.top,m[2]+12,m[3]+30]}if(k==='board')return[this.sx(-101,1.25),30-this.top+this.boardDy,202,46];if(k==='clocks')return[this.sx(-699,1),78-this.top,86,98];if(k==='door')return this.door.rect();return null}
+  devRect(k){const A=this.A,V=this.V;if(k.startsWith('p:')||k==='cat'){const p=this.person(k==='cat'?k:k.slice(2));return p?[Math.round(p.x-p.w),p.y,p.w*2,Math.min(p.h,k==='p:eino'?36:p.h)]:null}if(k==='bowl'){const b=this.folk.bowl;return[this.sx(b.x-8,PC),b.y-9-this.top,16,10]}if(k==='set')return[this.sx(SET[0]-26,PC),SET[1]-65-this.top,52,64];if(A.dev[k]){const [a,b,w,h]=A.dev[k];return[this.sx(a,PC),b-this.top,w,h]}if(k==='crew'){const [a,b,w,h]=A.crew;return[this.sx(a,PC),b-this.top,w,h]}if(k==='map'){const m=A.map;return[this.sx(m[0]-6,1),m[1]-8-this.top,m[2]+12,m[3]+30]}if(k==='board')return[this.sx(-101,1.25),30-this.top+this.boardDy,202,46];if(k==='clocks')return[this.sx(-699,1),78-this.top,86,98];if(k==='door')return this.door.rect();if(k==='photo')return[this.sx(PIC[0],1),PIC[1]-this.top,PIC[2],PIC[3]];return null}
   // 让某台仪器进入画面中央
   // d：面板靠边停时让出的半宽（场景像素）；side：面板已经停在左边（true）或右边（false），不给就自己定。返回面板该不该停在左边
-  focus(k,d=0,side){const A=this.A;let X=null,q=1;if(A.dev[k]){const [a,,w]=A.dev[k];X=a+w/2}else if(k==='map'){X=(A.map[0]+A.map[2]/2)*PC;q=PC}else if(k==='clocks'){X=-656*PC;q=PC}else if(k==='board')X=0;else if(k==='crew')X=A.crew[0]+17;else if(k==='set')X=SET[0];else if(k==='window'){this.camT=d?cl(this.camT,-120,560):cl(this.camT,-420,420);return false}if(X===null)return false;const L=side??(d>0&&X+d*q>this.camMax);this.camT=cl(X+(L?-d:d)*q,-this.camMax,this.camMax);return L}
+  focus(k,d=0,side){const A=this.A;let X=null,q=1;if(A.dev[k]){const [a,,w]=A.dev[k];X=a+w/2}else if(k==='map'){X=(A.map[0]+A.map[2]/2)*PC;q=PC}else if(k==='clocks'||k==='photo'){X=-656*PC;q=PC}else if(k==='board')X=0;else if(k==='crew')X=A.crew[0]+17;else if(k==='set')X=SET[0];else if(k==='window'){this.camT=d?cl(this.camT,-120,560):cl(this.camT,-420,420);return false}if(X===null)return false;const L=side??(d>0&&X+d*q>this.camMax);this.camT=cl(X+(L?-d:d)*q,-this.camMax,this.camMax);return L}
 }
